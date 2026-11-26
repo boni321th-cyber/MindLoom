@@ -1,0 +1,72 @@
+﻿# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Generated cache and audio
+cache/
+assets/audio_cache/
+*.mp3
+*.mp3.part
+
+# Generated exports and reports
+exports/
+reports/
+
+# Local experiments and generated output
+voice_test/
+voice_test2/
+voice_test4/
+test_*.html
+*_demo.html
+diag_out*.txt
+freeze_before.txt
+handoff_dump.txt
+
+# Editor and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Additional generated test artifacts
+voice_test*.html
+test_*.png
+mindloom_matplotlib_test.png
+
+# Large generated graph test artifacts
+test_graph.html
+test_engine_graph.html
+
+# Temporary root-level Python experiments
+ccv2_spike.py
+check_groq_models.py
+chem_test.py
+patch_diagram_notice.py
+phys_test.py
+
+# Standalone HTML prototypes and demos
+diagram_engine_demo.html
+flow_demo.html
+graph_engine.html
+handwriting_demo.html
+photosynthesis_demo.html
+photosynthesis_demo_v2.html
+rdkit_js_test.html
+universal_handwriting.html
+voice_sync.html
