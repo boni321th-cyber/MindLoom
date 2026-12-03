@@ -70,3 +70,9 @@ photosynthesis_demo_v2.html
 rdkit_js_test.html
 universal_handwriting.html
 voice_sync.html
+
+# Manual backups
+_backups/
+*.backup
+*-backup
+*.before-*

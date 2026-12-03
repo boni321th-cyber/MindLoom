@@ -5,16 +5,16 @@ class LessonPlayer:
 
     TEMPLATE = r"""<!DOCTYPE html>
 <html lang="bn"><head><meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=Atma:wght@400;600&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsxgraph@1.14.0/distrib/jsxgraph.css">
 <script src="https://cdn.jsdelivr.net/npm/jsxgraph@1.14.0/distrib/jsxgraphcore.js" charset="UTF-8"></script>
 <style>
  *{box-sizing:border-box;margin:0;padding:0}
  html,body{height:100%}
- body{background:#2b2b2e;font-family:'Atma','Hind Siliguri','Nirmala UI','Segoe UI',sans-serif;color:#222;display:flex;flex-direction:column;padding:6px;gap:6px}
- #page{flex:1;min-height:0;overflow:hidden;background-color:#fffdf5;border-radius:10px;border:2px solid #cfc9b8;padding:0 16px;
-   column-width:460px;column-gap:44px;column-rule:2px solid #b0a58f;column-fill:auto;
-   background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#b7d3ee 35px,#b7d3ee 36px)}
+ body{background:#ffffff;font-family:'Roboto','Hind Siliguri','Nirmala UI','Segoe UI',sans-serif;color:#202124;display:flex;flex-direction:column;padding:0;gap:10px}
+ #page{flex:1;min-height:0;overflow:auto;background-color:#ffffff;border-radius:0;border:0;padding:0 20px;
+   column-width:auto;column-count:1;column-gap:0;column-rule:0;column-fill:auto;
+   background-image:none}
  .block{break-inside:avoid;page-break-inside:avoid}
  .block.cur{background:rgba(255,235,59,.16)}
  .block.more{background:rgba(0,212,170,.14)}
@@ -23,16 +23,16 @@ class LessonPlayer:
  .note{font-size:20px;line-height:36px;color:#c62828;padding-left:14px}
  .gbox{width:100%;height:324px;background:rgba(255,255,255,.88);border:1px dashed #9aa5b1;border-radius:6px;break-inside:avoid}
  .pen{display:inline-block;width:10px;height:10px;background:#ffb300;border-radius:50%;margin-left:5px;vertical-align:middle}
- #cap{background:#1f2933;color:#fff;border-left:4px solid #00d4aa;padding:8px 12px;border-radius:6px;font-size:1.02rem;line-height:1.45;min-height:40px;max-height:76px;overflow:auto;font-family:'Hind Siliguri','Nirmala UI',sans-serif}
+ #cap{background:#f8f9fa;color:#202124;border-left:3px solid #1a73e8;padding:10px 14px;border-radius:8px;font-size:1rem;line-height:1.55;min-height:40px;max-height:76px;overflow:auto;font-family:'Roboto','Hind Siliguri','Nirmala UI',sans-serif}
  .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-family:'Hind Siliguri','Nirmala UI',sans-serif}
- button{background:#00d4aa;color:#0f111a;border:0;border-radius:8px;padding:7px 11px;font-size:.95rem;font-weight:bold;cursor:pointer;font-family:inherit}
- button.alt{background:#3a3d4a;color:#fff}
- .ctl{color:#e3e6ea;font-size:.88rem;display:flex;align-items:center;gap:4px}
+ button{background:#1a73e8;color:#ffffff;border:1px solid #1a73e8;border-radius:8px;padding:8px 13px;font-size:.92rem;font-weight:600;cursor:pointer;font-family:inherit}
+ button.alt{background:#ffffff;color:#3c4043;border:1px solid #dadce0}
+ .ctl{color:#3c4043;font-size:.88rem;display:flex;align-items:center;gap:4px}
  .ctl select{padding:4px 6px;border-radius:6px;font-family:inherit}
  .ctl input[type=range]{width:90px}
- #info{color:#aeb4bd;font-size:.82rem;font-family:'Hind Siliguri','Nirmala UI',sans-serif;line-height:1.2}
+ #info{color:#5f6368;font-size:.82rem;font-family:'Hind Siliguri','Nirmala UI',sans-serif;line-height:1.2}
  .ansrow{display:none;gap:8px}
- .ansrow input{flex:1;padding:8px 12px;border-radius:8px;border:2px solid #00d4aa;background:#1a1a1a;color:#fff;font-size:1rem}
+ .ansrow input{flex:1;padding:8px 12px;border-radius:8px;border:1px solid #dadce0;background:#ffffff;color:#202124;font-size:1rem}
  #fb{font-weight:bold;font-family:'Hind Siliguri','Nirmala UI',sans-serif;min-height:0}
  .wbox{padding:6px 0 10px 4px}
  .weq{font-size:24px;line-height:50px;color:#1a237e}
@@ -636,3 +636,6 @@ requestAnimationFrame(render);
         m = json.dumps(str(meta), ensure_ascii=False).replace("</", "<\\/")
         dj = json.dumps(diagrams or {}, ensure_ascii=False).replace("</", "<\\/")
         return cls.TEMPLATE.replace("__STEPS_JSON__", data).replace("__META_JSON__", m).replace("__DIAGRAMS_JSON__", dj)
+
+
+
