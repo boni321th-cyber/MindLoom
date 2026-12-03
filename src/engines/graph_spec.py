@@ -24,8 +24,10 @@ def _clean(expression):
         return None
     if re.search(r"\*\*\s*-?\d+\s*\*\*", s):
         return None
+    if len(re.findall(r"\)\s*\*\*", s)) > 2:
+        return None
     for m in re.finditer(r"\*\*", s):
-        if not re.match(r"\s*(\(\s*-?\d{1,2}\s*\)|-?\d{1,2})(?![\d.])", s[m.end():]):
+        if not re.match(r"\s*(\(\s*-?\d\s*\)|-?\d)(?![\d.])", s[m.end():]):
             return None
     return s
 
