@@ -2,7 +2,6 @@
 
 The engine is intentionally dependency-free and returns the shared lesson payload.
 """
-import re
 
 
 def _step(say, lines, note=""):
