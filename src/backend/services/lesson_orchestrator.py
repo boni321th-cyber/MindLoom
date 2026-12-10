@@ -2,7 +2,6 @@
 
 import copy
 import hashlib
-import json
 
 from src.core.contracts import validate_lesson
 from src.core.errors import EngineUnavailableError
