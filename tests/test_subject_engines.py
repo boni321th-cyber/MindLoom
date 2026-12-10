@@ -2,6 +2,11 @@ from src.engines.biology import biology_lesson
 from src.engines.statistics import statistics_lesson
 from src.engines.geography import geography_lesson
 from src.core.contracts import validate_lesson
+from src.engines.history import history_lesson
+from src.engines.economics import economics_lesson
+from src.engines.ict import ict_lesson
+from src.engines.language import language_lesson
+
 
 
 def _assert_valid(lesson):
@@ -62,11 +67,6 @@ def test_geography_map_lesson():
 
 def test_geography_unknown_topic_returns_none():
     assert geography_lesson("অজানা বিষয়") is None
-
-from src.engines.history import history_lesson
-from src.engines.economics import economics_lesson
-from src.engines.ict import ict_lesson
-from src.engines.language import language_lesson
 
 
 def test_history_liberation_war_lesson():
