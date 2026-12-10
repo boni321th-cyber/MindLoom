@@ -1,9 +1,12 @@
 """Streamlit lesson-builder UI; delegates all generation to backend services."""
 
+import logging
 import uuid
 import streamlit as st
 
 from src.backend.services.lesson_orchestrator import generate_lesson
+
+logger = logging.getLogger(__name__)
 
 _SUBJECTS = {
     "math": "গণিত (Math)",
@@ -79,4 +82,5 @@ def render_builder_panel(managers):
         except (ValueError, RuntimeError) as exc:
             st.warning(str(exc))
         except Exception:
+            logger.exception("Lesson generation failed for subject=%s", subject)
             st.error("পাঠ তৈরি করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।")
