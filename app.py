@@ -27,9 +27,9 @@ project_root = Path(__file__).parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
-from src.ai_engine import AIEngine
-from src.cache_manager import CacheManager
-from src.rate_limiter import RateLimiter
+from src.backend.services.ai_service import AIEngine
+from src.backend.services.cache_service import CacheManager
+from src.backend.services.rate_limit_service import RateLimiter
 from src.engines.handwriting_engine import HandwritingEngine
 from src.engines.voice_engine import VoiceEngine
 from src.engines.lesson_player import LessonPlayer
