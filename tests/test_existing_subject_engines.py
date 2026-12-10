@@ -26,7 +26,7 @@ def test_physics_projectile_lesson_uses_pure_python_fallback(monkeypatch):
     lesson = physics_lesson("প্রক্ষেপক গতি 20 m/s বেগে 30 ডিগ্রি কোণে")
     _valid(lesson)
     assert "প্রক্ষেপক গতি" in lesson["title"]
-    assert any("পাল্লা" in step.get("text", "") for step in lesson["steps"])
+    assert any("পাল্লা" in (step.get("say", "") + step.get("text", "")) for step in lesson["steps"])
 
 
 def test_linear_equation_engine():
