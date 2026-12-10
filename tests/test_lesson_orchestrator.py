@@ -59,3 +59,19 @@ def test_unavailable_ai_is_reported():
     import pytest
     with pytest.raises(RuntimeError, match="AI service"):
         generate_lesson({}, "statistics", "অজানা উপাত্ত")
+
+def test_registered_deterministic_subjects_route_to_their_engines():
+    cases = [
+        ("biology", "কোষের গঠন"),
+        ("statistics", "2, 4, 4, 8"),
+        ("geography", "মানচিত্রের স্কেল"),
+        ("history", "১৯৭১ সালের মুক্তিযুদ্ধ"),
+        ("economics", "চাহিদা ও যোগান"),
+        ("computer", "কম্পিউটারের মৌলিক অংশ"),
+        ("english", "Parts of speech"),
+        ("bangla", "বাংলা ব্যাকরণ: পদ"),
+    ]
+    for subject, topic in cases:
+        lesson, source = generate_lesson({"ai": NeverAI()}, subject, topic)
+        assert source == "rule", subject
+        assert lesson["steps"], subject
