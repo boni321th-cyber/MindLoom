@@ -58,11 +58,13 @@ _TOPICS = {
 
 def _match(topic):
     text = (topic or "").lower()
+    # Match specific phrases before the broad "কোষ" token so cellular
+    # respiration is not incorrectly classified as cell structure.
     groups = {
-        "cell": ("cell", "কোষ", "কোষের গঠন", "নিউক্লিয়াস"),
+        "respiration": ("cellular respiration", "respiration", "কোষীয় শ্বসন", "কোষীয় শ্বসন", "শ্বসন"),
         "photosynthesis": ("photosynthesis", "সালোকসংশ্লেষণ", "প্রকাশ সংশ্লেষণ"),
         "ecosystem": ("ecosystem", "বাস্তুতন্ত্র", "খাদ্যশৃঙ্খল", "খাদ্য জাল"),
-        "respiration": ("respiration", "শ্বসন", "কোষীয় শ্বসন"),
+        "cell": ("cell structure", "cell", "কোষের গঠন", "নিউক্লিয়াস", "নিউক্লিয়াস", "কোষ"),
     }
     for key, terms in groups.items():
         if any(term in text for term in terms):
