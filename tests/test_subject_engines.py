@@ -37,6 +37,12 @@ def test_statistics_mean_median_mode_range():
     assert "8" in joined
 
 
+def test_statistics_accepts_bengali_digits():
+    lesson = statistics_lesson("উপাত্ত: ২, ৩, ৩, ৭")
+    _assert_valid(lesson)
+    assert "গড়" in " ".join(step["say"] for step in lesson["steps"])
+
+
 def test_statistics_no_numbers_returns_none():
     assert statistics_lesson("কেন্দ্রীয় প্রবণতা") is None
 
