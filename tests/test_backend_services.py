@@ -89,3 +89,18 @@ def test_task_queue_rejects_duplicate_active_task_ids():
     finally:
         release.set()
         queue.shutdown(wait=True)
+
+
+@pytest.mark.parametrize("max_requests,time_window", [(0, 60), (-1, 60), (5, 0), (5, -2)])
+def test_rate_limiter_rejects_invalid_configuration(max_requests, time_window):
+    with pytest.raises(ValueError):
+        RateLimiter(max_requests=max_requests, time_window=time_window)
+
+
+def test_rate_limiter_keeps_users_isolated(monkeypatch):
+    monkeypatch.setattr("src.backend.services.rate_limit_service.time.time", lambda: 10.0)
+    limiter = RateLimiter(max_requests=1, time_window=30)
+    assert limiter.can_request("student-a")
+    assert limiter.can_request("student-b")
+    assert not limiter.can_request("student-a")
+    assert limiter.get_remaining("student-b") == 0
