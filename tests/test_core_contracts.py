@@ -1,5 +1,6 @@
 import pytest
 from src.core.contracts import validate_lesson
+from src.data.lesson_schema import parse_lesson_payload
 
 def test_valid_lesson_passes():
     lesson = {"title": "Demo", "steps": [{"say": "Hello", "draw": {"type": "text", "content": "x"}}]}
@@ -10,7 +11,6 @@ def test_invalid_lesson_fails(lesson):
     with pytest.raises(ValueError):
         validate_lesson(lesson)
 
-from src.data.lesson_schema import parse_lesson_payload
 
 
 def test_data_schema_accepts_valid_lesson():
