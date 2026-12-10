@@ -3,7 +3,7 @@ from src.queue_manager import QueueManager
 
 
 def test_rate_limiter_allows_then_blocks_within_window(monkeypatch):
-    import src.rate_limiter as module
+    import src.backend.services.rate_limit_service as module
     clock = {"now": 100.0}
     monkeypatch.setattr(module.time, "time", lambda: clock["now"])
     limiter = RateLimiter(max_requests=2, time_window=30)
