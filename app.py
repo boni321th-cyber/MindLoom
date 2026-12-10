@@ -14,8 +14,8 @@ import sys
 import base64
 import hashlib
 import json
+import logging
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
 
 import streamlit as st
 
@@ -30,6 +30,8 @@ if str(project_root) not in sys.path:
 from src.backend.services.ai_service import AIEngine
 from src.backend.services.cache_service import CacheManager
 from src.backend.services.rate_limit_service import RateLimiter
+from src.backend.services.task_queue_service import QueueManager
+from src.config.settings import settings
 from src.engines.handwriting_engine import HandwritingEngine
 from src.engines.voice_engine import VoiceEngine
 from src.engines.lesson_player import LessonPlayer
@@ -76,7 +78,8 @@ def init_managers():
             max_requests=settings.rate_limit_requests,
             time_window=settings.rate_limit_window
         ),
-        "voice": VoiceEngine()
+        "voice": VoiceEngine(),
+        "queue": QueueManager(max_workers=4)
     }
 
 
@@ -184,10 +187,14 @@ def _add_audio(item):
 
     audio_b64 = ""
 
-    path = managers["voice"].generate_voice(
-        item["say"],
-        lang="bengali"
-    )
+    try:
+        path = managers["voice"].generate_voice(
+            item["say"],
+            lang="bengali"
+        )
+    except Exception:
+        logging.getLogger(__name__).exception("Voice generation failed")
+        path = None
 
     if (
         path
@@ -202,10 +209,14 @@ def _add_audio(item):
 
     if more:
 
-        mp = managers["voice"].generate_voice(
-            more["say"],
-            lang="bengali"
-        )
+        try:
+            mp = managers["voice"].generate_voice(
+                more["say"],
+                lang="bengali"
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("Supplementary voice generation failed")
+            mp = None
 
         mb = ""
 
@@ -262,10 +273,17 @@ def render_teaching_stage():
 
             with st.spinner("কণ্ঠ প্রস্তুত হচ্ছে..."):
 
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    items = list(
-                        pool.map(_add_audio, raw)
-                    )
+                queue = managers["queue"]
+                task_ids = [f"audio:{key}:{index}" for index in range(len(raw))]
+                futures = [
+                    queue.submit_task(task_id, _add_audio, item)
+                    for task_id, item in zip(task_ids, raw)
+                ]
+                try:
+                    items = [future.result(timeout=60) for future in futures]
+                finally:
+                    for task_id in task_ids:
+                        queue.forget_task(task_id)
 
             st.session_state.player_html = (
                 LessonPlayer.generate_html(
