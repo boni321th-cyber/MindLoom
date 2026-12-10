@@ -38,7 +38,7 @@ def subjects():
 @app.post("/api/lesson/preview")
 def lesson_preview(payload: LessonRequest):
     from fastapi import HTTPException
-    from src.engines import biology, statistics, geography, economics, ict, language
+    from src.engines import biology, statistics, geography, economics, ict, language, astronomy, music, history
     from src.engines.physics_lesson import physics_lesson
     from src.engines.chem_lesson import chem_lesson
     from src.engines.concepts import concept_lesson
@@ -76,7 +76,11 @@ def lesson_preview(payload: LessonRequest):
     elif subject == "science":
         lesson = concept_lesson(topic, level)
     elif subject == "history":
-        lesson = None  # Existing history engine is not yet wired into this API.
+        lesson = history.history_lesson(topic, level)
+    elif subject == "astronomy":
+        lesson = astronomy.astronomy_lesson(topic, level)
+    elif subject == "music":
+        lesson = music.music_lesson(topic, level)
     if not lesson:
         return {
             "accepted": False,
