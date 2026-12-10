@@ -62,6 +62,9 @@ def test_unavailable_ai_is_reported():
 
 def test_registered_deterministic_subjects_route_to_their_engines():
     cases = [
+        ("math", "2x + 3 = 7"),
+        ("physics", "20 m/s বেগে 30° কোণে ছোড়া বল"),
+        ("chemistry", "Fe + O2 -> Fe2O3"),
         ("biology", "কোষের গঠন"),
         ("statistics", "2, 4, 4, 8"),
         ("geography", "মানচিত্রের স্কেল"),
@@ -70,6 +73,7 @@ def test_registered_deterministic_subjects_route_to_their_engines():
         ("computer", "কম্পিউটারের মৌলিক অংশ"),
         ("english", "Parts of speech"),
         ("bangla", "বাংলা ব্যাকরণ: পদ"),
+        ("science", "সালোকসংশ্লেষণ"),
     ]
     for subject, topic in cases:
         lesson, source = generate_lesson({"ai": NeverAI()}, subject, topic)
