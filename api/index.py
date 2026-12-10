@@ -12,23 +12,15 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(title="MindLoom API", version="0.1.0")
 
+from src.engines.registry import SUBJECTS as SUBJECT_REGISTRY
+
+# Diagrams are a shared rendering capability, not a standalone subject.
 SUBJECTS = [
-    {"id": "math", "name": "Mathematics", "engine": "equation_lesson / graph_lesson", "status": "engine_present"},
-    {"id": "physics", "name": "Physics", "engine": "physics_lesson", "status": "engine_present"},
-    {"id": "chemistry", "name": "Chemistry", "engine": "chem_lesson", "status": "engine_present"},
-    {"id": "biology", "name": "Biology", "engine": "biology", "status": "engine_present"},
-    {"id": "statistics", "name": "Statistics", "engine": "statistics", "status": "engine_present"},
-    {"id": "geography", "name": "Geography & Environment", "engine": "geography", "status": "engine_present"},
-    {"id": "economics", "name": "Economics", "engine": "economics", "status": "engine_present"},
-    {"id": "computer", "name": "Computer / ICT", "engine": "ict", "status": "engine_present"},
-    {"id": "english", "name": "English", "engine": "language", "status": "engine_present"},
-    {"id": "bangla", "name": "Bangla", "engine": "language", "status": "engine_present"},
-    {"id": "history", "name": "History", "engine": "history", "status": "engine_present"},
-    {"id": "science", "name": "General Science", "engine": "concepts", "status": "engine_present"},
-    {"id": "astronomy", "name": "Astronomy", "engine": None, "status": "planned"},
-    {"id": "music", "name": "Music", "engine": None, "status": "planned"},
-    {"id": "diagram", "name": "Diagram & Visualisation", "engine": "diagrams", "status": "partial"},
+    {"id": key, "name": value["label"], "engine": value["engine"], "status": "engine_present"}
+    for key, value in SUBJECT_REGISTRY.items()
 ]
+DIAGRAM_CAPABILITIES = ["photosynthesis", "watercycle"]
+
 
 class LessonRequest(BaseModel):
     subject: str = Field(min_length=1, max_length=40)
@@ -45,20 +37,61 @@ def subjects():
 
 @app.post("/api/lesson/preview")
 def lesson_preview(payload: LessonRequest):
+    from fastapi import HTTPException
+    from src.engines import biology, statistics, geography, economics, ict, language
+    from src.engines.physics_lesson import physics_lesson
+    from src.engines.chem_lesson import chem_lesson
+    from src.engines.concepts import concept_lesson
+    from src.engines.equation_lesson import equation_lesson
+    from src.engines.graph_topic import graph_topic_lesson
+    from src.engines.graph_lesson import graph_lesson_steps
+
     subject = payload.subject.strip().lower()
-    allowed = {item["id"] for item in SUBJECTS}
-    if subject not in allowed:
-        from fastapi import HTTPException
+    topic = payload.topic.strip()
+    if subject not in SUBJECT_REGISTRY:
         raise HTTPException(status_code=404, detail="Unknown subject")
-    # This endpoint validates the lesson request contract. Subject-specific
-    # generation is deliberately delegated to the existing engines in later
-    # integration steps; it does not invent lesson content.
+    level = "beginner"
+    lesson = None
+    if subject == "math":
+        lesson = graph_topic_lesson(topic) or equation_lesson(topic, level)
+        if lesson is None:
+            steps = graph_lesson_steps(topic)
+            lesson = {"title": topic, "steps": steps, "_model": "GraphLesson"} if steps else None
+    elif subject == "physics":
+        lesson = physics_lesson(topic, level)
+    elif subject == "chemistry":
+        lesson = chem_lesson(topic, level)
+    elif subject == "biology":
+        lesson = biology.biology_lesson(topic, level)
+    elif subject == "statistics":
+        lesson = statistics.statistics_lesson(topic, level)
+    elif subject == "geography":
+        lesson = geography.geography_lesson(topic, level)
+    elif subject == "economics":
+        lesson = economics.economics_lesson(topic, level)
+    elif subject == "computer":
+        lesson = ict.ict_lesson(topic, level)
+    elif subject in {"english", "bangla"}:
+        lesson = language.language_lesson(subject, topic, level)
+    elif subject == "science":
+        lesson = concept_lesson(topic, level)
+    elif subject == "history":
+        lesson = None  # Existing history engine is not yet wired into this API.
+    if not lesson:
+        return {
+            "accepted": False,
+            "subject": subject,
+            "topic": topic,
+            "message": "এই বিষয়ের জন্য নির্দিষ্ট topic এখনো engine-এ সমর্থিত নয়। অন্যভাবে topic লিখুন।",
+            "diagrams_available": DIAGRAM_CAPABILITIES,
+        }
     return {
         "accepted": True,
         "subject": subject,
-        "topic": payload.topic.strip(),
+        "topic": topic,
         "language": payload.language,
-        "engine_status": next(item["status"] for item in SUBJECTS if item["id"] == subject),
+        "lesson": lesson,
+        "diagrams_available": DIAGRAM_CAPABILITIES,
     }
 
 @app.get("/", response_class=HTMLResponse)
