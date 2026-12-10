@@ -1,6 +1,5 @@
 """Deterministic school-level statistics engine (mean, median, mode, range)."""
 import re
-from collections import Counter
 from statistics import mean, median, multimode
 
 
@@ -22,7 +21,6 @@ def statistics_lesson(topic, level="beginner"):
     ordered = sorted(values)
     avg, mid = mean(values), median(values)
     modes = multimode(values)
-    counts = Counter(values)
     mode_text = ", ".join(_fmt(x) for x in modes) if len(modes) < len(set(values)) else "প্রচুরক নেই (সব মানের বারম্বারতা সমান)"
     lines = [
         "প্রদত্ত উপাত্ত: " + ", ".join(_fmt(x) for x in values),
