@@ -113,12 +113,33 @@ h1{font-size:clamp(38px,6vw,64px);line-height:1.04;letter-spacing:-2.8px;max-wid
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:44px}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:22px;min-height:126px}
 .card h2{font-size:17px;margin:0 0 8px}.card p{font-size:13px;color:#6b7280;margin:0}
+.panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:24px;margin-top:28px}
+label{display:block;font-size:13px;font-weight:650;margin:14px 0 7px}
+input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;background:white;color:#17191c}
+button{margin-top:16px;background:#17191c;color:#fff;cursor:pointer;font-weight:650}
+#lesson-result{white-space:pre-wrap;line-height:1.65;margin-top:18px;color:#303640}
+.step{border-top:1px solid #e5e7eb;padding:14px 0}
+@media(max-width:600px){.wrap{padding:28px 16px}nav{margin-bottom:48px}}
 footer{margin-top:52px;color:#777;font-size:13px}
 </style></head><body><main class="wrap">
 <nav><div class="brand">◉ MindLoom</div><span class="pill">Interactive learning platform</span></nav>
 <h1>Understand more.<br>Learn by exploring.</h1>
 <p class="lead">A learning workspace for clear explanations, visual reasoning and interactive subject tools. The platform foundation is being connected to its subject engines.</p>
 <div class="grid" id="subjects"><article class="card"><h2>Mathematics</h2><p>Equations, graphs and symbolic reasoning</p></article><article class="card"><h2>Physics</h2><p>Concepts, units and simulations</p></article><article class="card"><h2>Chemistry</h2><p>Reactions, molecules and calculations</p></article><article class="card"><h2>Biology</h2><p>Living systems and visual learning</p></article></div>
+<section class="panel"><h2>Start a lesson</h2><form id="lesson-form"><label for="subject">Subject</label><select id="subject" required></select><label for="topic">Topic</label><input id="topic" maxlength="240" placeholder="e.g. কোষের গঠন অথবা y = x² - 3x + 2" required><button type="submit">Generate lesson</button></form><div id="lesson-result" aria-live="polite"></div></section>
 <footer>MindLoom · Preview foundation · API health: <span id="health">checking…</span></footer>
-</main><script>fetch('/api/health').then(r=>r.json()).then(d=>document.getElementById('health').textContent=d.ok?'online':'unavailable').catch(()=>document.getElementById('health').textContent='unavailable');fetch('/api/subjects').then(r=>r.json()).then(d=>{const root=document.getElementById('subjects');root.innerHTML=d.subjects.map(s=>'<article class="card"><h2>'+s.name+'</h2><p>'+s.status.replaceAll('_',' ')+'</p></article>').join('')}).catch(()=>{});</script>
+</main><script>fetch('/api/health').then(r=>r.json()).then(d=>document.getElementById('health').textContent=d.ok?'online':'unavailable').catch(()=>document.getElementById('health').textContent='unavailable');
+fetch('/api/subjects').then(r=>r.json()).then(d=>{
+ const root=document.getElementById('subjects'),sel=document.getElementById('subject');
+ root.innerHTML=d.subjects.map(s=>'<article class="card"><h2>'+s.name+'</h2><p>Subject engine available</p></article>').join('');
+ sel.innerHTML=d.subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('');
+}).catch(()=>{});
+document.getElementById('lesson-form').addEventListener('submit',async e=>{
+ e.preventDefault();const out=document.getElementById('lesson-result');out.textContent='Generating lesson…';
+ try{const r=await fetch('/api/lesson/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:document.getElementById('subject').value,topic:document.getElementById('topic').value,language:'Bengali'})});const d=await r.json();
+ if(!r.ok)throw new Error(d.detail||'Request failed');
+ if(!d.accepted){out.textContent=d.message;return}
+ out.innerHTML='<h3>'+d.lesson.title+'</h3>'+d.lesson.steps.map((s,i)=>'<div class="step"><strong>Step '+(i+1)+': '+(s.say||'')+'</strong><div>'+String(s.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\n/g,'<br>')+'</div></div>').join('');
+ }catch(err){out.textContent='Lesson error: '+err.message}
+});</script>
 </body></html>""")
