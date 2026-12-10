@@ -23,3 +23,12 @@ def test_legacy_service_imports_remain_compatible():
     assert ServiceCache is LegacyCache
     assert ServiceLimiter is LegacyLimiter
     assert ServiceQueue is LegacyQueue
+
+def test_frontend_legacy_imports_remain_compatible():
+    from src.frontend.builder_panel import render_builder_panel as current_builder
+    from src.ui.builder_panel import render_builder_panel as legacy_builder
+    from src.frontend.theme import apply_theme as current_theme
+    from src.ui.theme import apply_theme as legacy_theme
+
+    assert current_builder is legacy_builder
+    assert current_theme is legacy_theme
