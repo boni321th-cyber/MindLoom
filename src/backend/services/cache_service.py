@@ -1,83 +1,102 @@
+"""Bounded two-tier lesson cache with TTL and atomic disk writes."""
+
+import hashlib
 import json
 import threading
-import hashlib
-from pathlib import Path
+from collections import OrderedDict
 from datetime import datetime, timedelta
+from pathlib import Path
+
 
 class CacheManager:
-    """
-    Two-Tier Cache Manager: Ultra-fast thread-safe memory cache + persistent disk cache.
-    Optimized for high-concurrency educational platforms.
-    """
+    """Thread-safe LRU memory cache backed by persistent JSON lesson files."""
+
     def __init__(self, max_size_mb=1000, disk_cache_dir="cache"):
-        self.memory_cache = {}
-        self.max_size_mb = max_size_mb
-        self.lock = threading.Lock()
-        
-        # Disk paths
+        self.max_size_bytes = max(1, int(float(max_size_mb) * 1024 * 1024))
+        self.memory_cache = OrderedDict()
+        self.memory_bytes = 0
+        self.lock = threading.RLock()
         self.base_dir = Path(disk_cache_dir)
         self.lessons_dir = self.base_dir / "lessons"
         self.audio_dir = self.base_dir / "audio"
-        
         self.lessons_dir.mkdir(parents=True, exist_ok=True)
         self.audio_dir.mkdir(parents=True, exist_ok=True)
-    
+
     def _hash_key(self, key: str) -> str:
-        return hashlib.md5(key.encode('utf-8')).hexdigest()
+        return hashlib.sha256(str(key).encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _size(value) -> int:
+        try:
+            return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        except (TypeError, ValueError):
+            return 0
 
     def get(self, key: str):
-        """Retrieve from memory cache first, then disk cache if available."""
         h_key = self._hash_key(key)
-        
-        # 1. Check memory cache
         with self.lock:
-            if h_key in self.memory_cache:
-                item = self.memory_cache[h_key]
-                if item['expires'] and datetime.now() > item['expires']:
+            item = self.memory_cache.get(h_key)
+            if item is not None:
+                if item["expires"] and datetime.now() > item["expires"]:
+                    self.memory_bytes -= item["size"]
                     del self.memory_cache[h_key]
                 else:
-                    return item['value']
-        
-        # 2. Check disk cache
+                    self.memory_cache.move_to_end(h_key)
+                    return item["value"]
+
         disk_file = self.lessons_dir / f"{h_key}.json"
         if disk_file.exists():
             try:
-                with open(disk_file, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                    # Restore to memory
-                    self.set(key, data, ttl_seconds=86400)
-                    return data
-            except Exception:
-                pass
-        
+                with disk_file.open("r", encoding="utf-8") as handle:
+                    data = json.load(handle)
+                self.set(key, data, ttl_seconds=86400)
+                return data
+            except (OSError, json.JSONDecodeError):
+                return None
         return None
-    
+
     def set(self, key: str, value, ttl_seconds=86400):
-        """Save to memory cache and persist to disk."""
         h_key = self._hash_key(key)
-        expires = datetime.now() + timedelta(seconds=ttl_seconds) if ttl_seconds else None
-        
-        with self.lock:
-            self.memory_cache[h_key] = {
-                'value': value,
-                'expires': expires
-            }
-        
-        # Save to disk asynchronously or safely
+        serialized = None
         try:
-            disk_file = self.lessons_dir / f"{h_key}.json"
-            with open(disk_file, 'w', encoding='utf-8') as f:
-                json.dump(value, f, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
+            serialized = json.dumps(value, ensure_ascii=False, indent=2)
+        except (TypeError, ValueError):
+            return False
+
+        size = len(serialized.encode("utf-8"))
+        expires = datetime.now() + timedelta(seconds=ttl_seconds) if ttl_seconds else None
+        with self.lock:
+            previous = self.memory_cache.pop(h_key, None)
+            if previous:
+                self.memory_bytes -= previous["size"]
+            if size <= self.max_size_bytes:
+                self.memory_cache[h_key] = {"value": value, "expires": expires, "size": size}
+                self.memory_bytes += size
+                while self.memory_bytes > self.max_size_bytes and self.memory_cache:
+                    _, removed = self.memory_cache.popitem(last=False)
+                    self.memory_bytes -= removed["size"]
+
+        disk_file = self.lessons_dir / f"{h_key}.json"
+        temporary = disk_file.with_suffix(".json.tmp")
+        try:
+            temporary.write_text(serialized, encoding="utf-8")
+            temporary.replace(disk_file)
+            return True
+        except OSError:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return False
 
     def clear(self):
-        """Flush in-memory and disk cache."""
         with self.lock:
             self.memory_cache.clear()
+            self.memory_bytes = 0
         try:
-            for f in self.lessons_dir.glob("*.json"):
-                f.unlink(missing_ok=True)
-        except Exception:
+            for file_path in self.lessons_dir.glob("*.json"):
+                file_path.unlink(missing_ok=True)
+            for file_path in self.lessons_dir.glob("*.json.tmp"):
+                file_path.unlink(missing_ok=True)
+        except OSError:
             pass
-
