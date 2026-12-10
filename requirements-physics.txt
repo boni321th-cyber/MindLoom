@@ -1,0 +1,2 @@
+# Optional native physics simulation; the engine must retain its pure-Python fallback.
+pymunk>=6.6
