@@ -75,3 +75,12 @@ def test_registered_deterministic_subjects_route_to_their_engines():
         lesson, source = generate_lesson({"ai": NeverAI()}, subject, topic)
         assert source == "rule", subject
         assert lesson["steps"], subject
+
+def test_deterministic_lesson_is_cached():
+    cache = MemoryCache()
+    managers = {"cache": cache, "ai": NeverAI()}
+    first, first_source = generate_lesson(managers, "statistics", "2, 3, 3, 7")
+    second, second_source = generate_lesson(managers, "statistics", "2, 3, 3, 7")
+    assert first_source == "rule"
+    assert second_source == "cache"
+    assert first == second
