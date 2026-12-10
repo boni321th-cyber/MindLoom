@@ -1,0 +1,3 @@
+# Optional tabular and scientific-data features (not required by core app).
+pandas>=2.2
+scipy>=1.13
