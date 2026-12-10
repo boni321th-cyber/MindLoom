@@ -1,40 +1,48 @@
+"""Thread-safe sliding-window request limiter."""
+
+import math
+import threading
 import time
 from collections import defaultdict
-import threading
+
 
 class RateLimiter:
-    """
-    Thread-safe sliding-window rate limiter to protect Groq API and server resources.
-    Designed for scaling up to 10,000+ concurrent users.
-    """
+    """Protect AI providers and server resources with per-user sliding windows."""
+
     def __init__(self, max_requests=10, time_window=60):
-        self.max_requests = max_requests
-        self.time_window = time_window
+        self.max_requests = int(max_requests)
+        self.time_window = float(time_window)
+        if self.max_requests < 1:
+            raise ValueError("max_requests must be at least 1")
+        if not math.isfinite(self.time_window) or self.time_window <= 0:
+            raise ValueError("time_window must be a finite positive number")
         self.user_requests = defaultdict(list)
         self.lock = threading.Lock()
-    
+
     def can_request(self, user_id="default_user") -> bool:
-        """
-        Check if user is within rate limit and record timestamp if allowed.
-        """
+        """Record and allow a request only when the user is under the limit."""
         current_time = time.time()
         with self.lock:
-            # Filter timestamps within sliding window
-            self.user_requests[user_id] = [
-                t for t in self.user_requests[user_id]
-                if current_time - t < self.time_window
+            active = [
+                timestamp
+                for timestamp in self.user_requests[user_id]
+                if current_time - timestamp < self.time_window
             ]
-            
-            if len(self.user_requests[user_id]) >= self.max_requests:
+            if len(active) >= self.max_requests:
+                self.user_requests[user_id] = active
                 return False
-            
-            self.user_requests[user_id].append(current_time)
+            active.append(current_time)
+            self.user_requests[user_id] = active
             return True
 
     def get_remaining(self, user_id="default_user") -> int:
-        """Returns remaining allowed requests in current window."""
+        """Return the remaining request count in the current sliding window."""
         current_time = time.time()
         with self.lock:
-            active = [t for t in self.user_requests[user_id] if current_time - t < self.time_window]
+            active = [
+                timestamp
+                for timestamp in self.user_requests[user_id]
+                if current_time - timestamp < self.time_window
+            ]
+            self.user_requests[user_id] = active
             return max(0, self.max_requests - len(active))
-
