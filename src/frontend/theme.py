@@ -1,10 +1,95 @@
-﻿import streamlit as st
+"""Consistent light theme for the Streamlit workspace."""
 
-GLOBAL_CSS = "\r\n\u003cstyle\u003e\r\n    .stApp {\r\n        background-color: #0f111a;\r\n        color: #ffffff;\r\n    }\r\n\r\n    /* Hide Streamlit Header */\r\n    [data-testid=\"stHeader\"] {\r\n        display: none !important;\r\n    }\r\n\r\n    #MainMenu,\r\n    footer {\r\n        display: none !important;\r\n    }\r\n\r\n    .block-container,\r\n    [data-testid=\"stMainBlockContainer\"] {\r\n        padding-top: 0.4rem !important;\r\n        padding-bottom: 0 !important;\r\n        max-width: 100% !important;\r\n    }\r\n\r\n    [data-testid=\"stVerticalBlock\"] {\r\n        gap: 0 !important;\r\n    }\r\n\r\n    iframe {\n        width: 100% !important;\n        height: 100vh !important;\n        min-height: 100vh !important;\n        border: 0 !important;\n        display: block !important;\n    }\r\n\r\n    [data-testid=\"stButton\"] button {\n        color: #111827 !important;\n        background-color: #e2e8f0 !important;\n        border: 1px solid #cbd5e1 !important;\n    }\n    [data-testid=\"stButton\"] button {\n        color: #111827 !important;\n        background-color: #e2e8f0 !important;\n        border: 1px solid #cbd5e1 !important;\n    }\n    .st-key-builder_toggle button {\n        width: 44px !important;\n        min-width: 44px !important;\n        height: 44px !important;\n        padding: 0 !important;\n        border-radius: 8px !important;\n    }\n    .say-box {\r\n        background: rgba(255, 255, 255, 0.05);\r\n        border-left: 4px solid #00d4aa;\r\n        padding: 14px 18px;\r\n        border-radius: 6px;\r\n        font-size: 1.15rem;\r\n        line-height: 1.6;\r\n        margin-top: 14px;\r\n        margin-bottom: 14px;\r\n        color: #f1f5f9;\r\n    }\r\n\n/* MindLoom Light Theme */\n.stApp,\n[data-testid=\"stAppViewContainer\"],\n[data-testid=\"stMain\"],\n[data-testid=\"stMainBlockContainer\"],\n[data-testid=\"stSidebar\"],\n[data-testid=\"stSidebarContent\"] {\n    background: #ffffff !important;\n    color: #111827 !important;\n}\n\n.stApp p,\n.stApp span,\n.stApp label,\n.stApp h1,\n.stApp h2,\n.stApp h3,\n.stApp h4,\n.stApp li,\n.stApp div,\n[data-testid=\"stSidebar\"] p,\n[data-testid=\"stSidebar\"] span,\n[data-testid=\"stSidebar\"] label {\n    color: #111827;\n}\n\n.stApp input,\n.stApp textarea,\n.stApp select,\n.stApp [data-baseweb=\"select\"] {\n    background: #ffffff !important;\n    color: #111827 !important;\n    border-color: #d1d5db !important;\n}\n\n.stApp [data-testid=\"stMarkdownContainer\"] {\n    color: #111827 !important;\n}\n\r\n\u003c/style\u003e\r\n"
+import streamlit as st
+
+
+GLOBAL_CSS = """
+:root {
+    color-scheme: light;
+    --mindloom-text: #111827;
+    --mindloom-muted: #64748b;
+    --mindloom-border: #e5e7eb;
+    --mindloom-surface: #ffffff;
+    --mindloom-accent: #2563eb;
+}
+
+html, body, .stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"],
+[data-testid="stSidebar"],
+[data-testid="stSidebarContent"] {
+    background: var(--mindloom-surface) !important;
+    color: var(--mindloom-text) !important;
+}
+
+.stApp p, .stApp span, .stApp label,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp li, [data-testid="stMarkdownContainer"] {
+    color: var(--mindloom-text);
+}
+
+[data-testid="stHeader"], #MainMenu, footer {
+    display: none !important;
+}
+
+.block-container,
+[data-testid="stMainBlockContainer"] {
+    max-width: 100% !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 1rem !important;
+}
+
+[data-testid="stVerticalBlock"] {
+    gap: 0.65rem;
+}
+
+.stApp input, .stApp textarea,
+.stApp [data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: var(--mindloom-text) !important;
+    border-color: var(--mindloom-border) !important;
+}
+
+[data-testid="stButton"] button {
+    color: var(--mindloom-text) !important;
+    background: #f8fafc !important;
+    border: 1px solid var(--mindloom-border) !important;
+    border-radius: 0.55rem !important;
+}
+
+[data-testid="stButton"] button[kind="primary"] {
+    color: #ffffff !important;
+    background: var(--mindloom-accent) !important;
+    border-color: var(--mindloom-accent) !important;
+}
+
+.st-key-builder_toggle button {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+}
+
+iframe {
+    width: 100% !important;
+    border: 0 !important;
+    display: block !important;
+}
+
+.say-box {
+    background: #f8fafc;
+    border-left: 4px solid var(--mindloom-accent);
+    padding: 14px 18px;
+    border-radius: 6px;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin: 14px 0;
+    color: var(--mindloom-text);
+}
+"""
 
 
 def apply_theme():
-    st.markdown(
-        f"<style>{GLOBAL_CSS}</style>",
-        unsafe_allow_html=True
-    )
+    st.markdown(f"<style>{GLOBAL_CSS}</style>", unsafe_allow_html=True)
