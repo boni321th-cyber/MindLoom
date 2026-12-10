@@ -1,0 +1,3 @@
+# Optional biology extensions; not needed by the default application.
+biopython>=1.83
+spacy>=3.8
