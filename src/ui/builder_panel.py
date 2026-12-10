@@ -1,115 +1,82 @@
-﻿import streamlit as st
+"""Streamlit lesson-builder UI; delegates all generation to backend services."""
 
-from src.engines.equation_lesson import equation_lesson
-from src.engines.quadratic_lesson import quadratic_lesson
-from src.engines.graph_topic import graph_topic_lesson
-from src.engines.physics_lesson import physics_lesson
-from src.engines.chem_lesson import chem_lesson
-from src.engines.concepts import concept_lesson
-from src.engines.diagram_lesson import diagram_lesson
+import uuid
+import streamlit as st
+
+from src.backend.services.lesson_orchestrator import generate_lesson
+
+_SUBJECTS = {
+    "math": "গণিত (Math)",
+    "physics": "পদার্থবিজ্ঞান (Physics)",
+    "chemistry": "রসায়ন (Chemistry)",
+    "biology": "জীববিজ্ঞান (Biology)",
+    "science": "বিজ্ঞান (Science)",
+    "statistics": "পরিসংখ্যান (Statistics)",
+    "geography": "ভূগোল ও পরিবেশ (Geography)",
+    "history": "ইতিহাস (History)",
+    "bangla": "বাংলা (Bengali)",
+    "english": "ইংরেজি (English)",
+    "economics": "অর্থনীতি (Economics)",
+    "computer": "কম্পিউটার ও ICT",
+}
+
+_PRESETS = {
+    "math": "y = x² - 3x + 2",
+    "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
+    "chemistry": "H2 + O2 -> H2O",
+    "biology": "কোষের গঠন",
+    "science": "সালোকসংশ্লেষণ",
+    "statistics": "গড়, মধ্যক ও প্রচুরক",
+    "geography": "জলবায়ু পরিবর্তন",
+    "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
+    "bangla": "বাংলা ব্যাকরণ",
+    "english": "Parts of speech",
+    "economics": "চাহিদা ও যোগান",
+    "computer": "কম্পিউটারের মৌলিক অংশ",
+}
+
+
+def _session_key():
+    if "mindloom_session_id" not in st.session_state:
+        st.session_state.mindloom_session_id = uuid.uuid4().hex
+    return st.session_state.mindloom_session_id
 
 
 def render_builder_panel(managers):
-
     subject = st.selectbox(
         "বিষয়",
-        [
-            "math",
-            "physics",
-            "chemistry",
-            "science",
-            "history",
-            "bangla",
-            "english"
-        ],
-        format_func=lambda s: {
-            "math": "গণিত (Math)",
-            "physics": "পদার্থবিজ্ঞান (Physics)",
-            "chemistry": "রসায়ন (Chemistry)",
-            "science": "বিজ্ঞান (Science)",
-            "history": "ইতিহাস (History)",
-            "bangla": "বাংলা (Bengali)",
-            "english": "ইংরেজি (English)"
-        }.get(s, s)
+        list(_SUBJECTS),
+        format_func=lambda key: _SUBJECTS[key],
     )
-
-    preset_topics = {
-        "math": "y = x² - 3x + 2",
-        "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
-        "chemistry": "H2 + O2 -> H2O",
-        "science": "সালোকসংশ্লেষণ",
-        "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
-        "bangla": "আমার সোনার বাংলা",
-        "english": "Action and Reaction"
-    }
-
-    topic = st.text_input(
-        "বিষয়বস্তু লিখুন",
-        value=preset_topics.get(
-            subject,
-            "y = x² - 3x + 2"
-        )
-    )
-
+    topic = st.text_input("বিষয়বস্তু লিখুন", value=_PRESETS.get(subject, ""))
     level = st.selectbox(
         "শিক্ষার্থীর স্তর",
         ["beginner", "intermediate", "advanced"],
-        format_func=lambda k: {
+        format_func=lambda key: {
             "beginner": "একেবারে নতুন",
             "intermediate": "মাঝারি",
-            "advanced": "উন্নত"
-        }[k]
+            "advanced": "উন্নত",
+        }[key],
     )
 
-    if st.button(
-        "✨ নতুন পাঠ তৈরি করুন",
-        type="primary",
-        use_container_width=True
-    ):
+    if st.button("✨ নতুন পাঠ তৈরি করুন", type="primary", use_container_width=True):
+        limiter = managers.get("rate_limiter")
+        if limiter and not limiter.can_request(_session_key()):
+            st.warning("অল্পক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।")
+            return
 
-        if not managers["rate_limiter"].can_request("user"):
-            st.warning(
-                "অপেক্ষা করুন, অনেক রিকোয়েস্ট করা হয়েছে।"
-            )
+        if not topic.strip():
+            st.warning("একটি বিষয়বস্তু লিখুন।")
+            return
 
-        else:
+        try:
             with st.spinner("পাঠ প্রস্তুত হচ্ছে..."):
-
-                new_lesson = (
-                    (
-                        equation_lesson(topic, level)
-                        or quadratic_lesson(topic, level)
-                        or graph_topic_lesson(topic, level)
-                    )
-                    if subject == "math"
-                    else (
-                        physics_lesson(topic, level)
-                        if subject == "physics"
-                        else (
-                            chem_lesson(topic, level)
-                            if subject == "chemistry"
-                            else (
-                                (
-                                    concept_lesson(topic, level)
-                                    or diagram_lesson(
-                                        topic,
-                                        level,
-                                        managers["ai"]
-                                    )
-                                )
-                                if subject == "science"
-                                else None
-                            )
-                        )
-                    )
-                ) or managers["ai"].generate_lesson(
-                    subject,
-                    topic,
-                    "Bengali",
-                    level
-                )
-
-                st.session_state.lesson = new_lesson
-                st.session_state.step_idx = 0
-
-                st.rerun()
+                lesson, source = generate_lesson(managers, subject, topic, level)
+            st.session_state.lesson = lesson
+            st.session_state.step_idx = 0
+            st.session_state.lesson_source = source
+            st.rerun()
+        except (ValueError, RuntimeError) as exc:
+            st.warning(str(exc))
+        except Exception:
+            st.error("পাঠ তৈরি করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।")
