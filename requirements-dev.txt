@@ -1,0 +1,3 @@
+# Development and quality checks.
+pytest>=8.0
+ruff>=0.6
