@@ -61,18 +61,27 @@ def generate_lesson(managers, subject: str, topic: str, level: str = "beginner")
     if not subject or not topic:
         raise ValueError("বিষয় ও বিষয়বস্তু দুটোই দিতে হবে।")
 
-    rule_lesson = _rule_lesson(subject, topic, level, managers)
-    if rule_lesson:
-        return validate_lesson(rule_lesson), "rule"
-
     cache = managers.get("cache")
     cache_key = hashlib.sha256(
         f"{CACHE_VERSION}:{subject}:{level}:Bengali:{' '.join(topic.lower().split())}".encode("utf-8")
     ).hexdigest()
     if cache:
-        cached = cache.get(cache_key)
+        try:
+            cached = cache.get(cache_key)
+        except Exception:
+            cached = None
         if cached is not None:
             return validate_lesson(copy.deepcopy(cached)), "cache"
+
+    rule_lesson = _rule_lesson(subject, topic, level, managers)
+    if rule_lesson:
+        validated = validate_lesson(rule_lesson)
+        if cache:
+            try:
+                cache.set(cache_key, validated, ttl_seconds=CACHE_TTL_SECONDS)
+            except Exception:
+                pass
+        return validated, "rule"
 
     ai = managers.get("ai")
     if ai is None:
