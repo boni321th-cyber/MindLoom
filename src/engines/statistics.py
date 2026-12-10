@@ -5,6 +5,7 @@ from statistics import mean, median, multimode
 
 
 def _numbers(topic):
+    topic = (topic or "").translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))
     raw = re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?", topic or "")
     values = [float(item) for item in raw]
     return values if len(values) >= 2 else None
