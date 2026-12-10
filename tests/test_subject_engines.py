@@ -62,3 +62,38 @@ def test_geography_map_lesson():
 
 def test_geography_unknown_topic_returns_none():
     assert geography_lesson("অজানা বিষয়") is None
+
+from src.engines.history import history_lesson
+from src.engines.economics import economics_lesson
+from src.engines.ict import ict_lesson
+from src.engines.language import language_lesson
+
+
+def test_history_liberation_war_lesson():
+    lesson = history_lesson("১৯৭১ সালের মুক্তিযুদ্ধ")
+    _assert_valid(lesson)
+    assert "১৬ ডিসেম্বর" in " ".join(step["text"] for step in lesson["steps"])
+
+
+def test_economics_demand_supply_lesson():
+    lesson = economics_lesson("চাহিদা ও যোগান")
+    _assert_valid(lesson)
+    assert "ভারসাম্য" in " ".join(step["text"] for step in lesson["steps"])
+
+
+def test_ict_computer_basics_lesson():
+    lesson = ict_lesson("কম্পিউটারের মৌলিক অংশ")
+    _assert_valid(lesson)
+    assert "CPU" in " ".join(step["text"] for step in lesson["steps"])
+
+
+def test_english_grammar_lesson():
+    lesson = language_lesson("english", "Parts of speech")
+    _assert_valid(lesson)
+    assert "Noun" in " ".join(step["text"] for step in lesson["steps"])
+
+
+def test_bangla_grammar_lesson():
+    lesson = language_lesson("bangla", "বাংলা ব্যাকরণ: পদ")
+    _assert_valid(lesson)
+    assert "বিশেষ্য" in " ".join(step["text"] for step in lesson["steps"])
