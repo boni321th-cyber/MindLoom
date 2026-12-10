@@ -1,0 +1,3 @@
+# Optional chemistry extensions. Native DLLs may be restricted by Windows policy.
+chempy>=0.8
+# RDKit and Cantera remain opt-in because they ship native components.
