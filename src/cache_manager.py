@@ -1,83 +1,135 @@
-import json
-import threading
 import hashlib
+import json
+import logging
+import os
+import tempfile
+import threading
+import time
+from collections import OrderedDict
 from pathlib import Path
-from datetime import datetime, timedelta
+
+log = logging.getLogger("mindloom.cache")
+_MISSING = object()
+
 
 class CacheManager:
-    """
-    Two-Tier Cache Manager: Ultra-fast thread-safe memory cache + persistent disk cache.
-    Optimized for high-concurrency educational platforms.
-    """
-    def __init__(self, max_size_mb=1000, disk_cache_dir="cache"):
-        self.memory_cache = {}
-        self.max_size_mb = max_size_mb
-        self.lock = threading.Lock()
-        
-        # Disk paths
+    """Thread-safe two-tier cache: bounded LRU memory + atomic disk files."""
+
+    def __init__(self, disk_cache_dir="cache", max_entries=500,
+                 default_ttl=86400, seed_dir=None):
+        self._mem = OrderedDict()
+        self._lock = threading.Lock()
+        self._inflight = {}
+        self.max_entries = max_entries
+        self.default_ttl = default_ttl
+
         self.base_dir = Path(disk_cache_dir)
         self.lessons_dir = self.base_dir / "lessons"
         self.audio_dir = self.base_dir / "audio"
-        
+        self.seed_dir = Path(seed_dir) if seed_dir else None  # read-only, committed to git
+
         self.lessons_dir.mkdir(parents=True, exist_ok=True)
         self.audio_dir.mkdir(parents=True, exist_ok=True)
-    
-    def _hash_key(self, key: str) -> str:
-        return hashlib.md5(key.encode('utf-8')).hexdigest()
 
-    def get(self, key: str):
-        """Retrieve from memory cache first, then disk cache if available."""
-        h_key = self._hash_key(key)
-        
-        # 1. Check memory cache
-        with self.lock:
-            if h_key in self.memory_cache:
-                item = self.memory_cache[h_key]
-                if item['expires'] and datetime.now() > item['expires']:
-                    del self.memory_cache[h_key]
-                else:
-                    return item['value']
-        
-        # 2. Check disk cache
-        disk_file = self.lessons_dir / f"{h_key}.json"
-        if disk_file.exists():
-            try:
-                with open(disk_file, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                    # Restore to memory
-                    self.set(key, data, ttl_seconds=86400)
-                    return data
-            except Exception:
-                pass
-        
-        return None
-    
-    def set(self, key: str, value, ttl_seconds=86400):
-        """Save to memory cache and persist to disk."""
-        h_key = self._hash_key(key)
-        expires = datetime.now() + timedelta(seconds=ttl_seconds) if ttl_seconds else None
-        
-        with self.lock:
-            self.memory_cache[h_key] = {
-                'value': value,
-                'expires': expires
-            }
-        
-        # Save to disk asynchronously or safely
+    @staticmethod
+    def _hash_key(key: str) -> str:
+        return hashlib.md5(key.encode("utf-8")).hexdigest()
+
+    # ---- memory tier ----
+    def _mem_get(self, h):
+        with self._lock:
+            item = self._mem.get(h)
+            if item is None:
+                return _MISSING
+            value, expires = item
+            if expires and time.time() > expires:
+                del self._mem[h]
+                return _MISSING
+            self._mem.move_to_end(h)  # mark as recently used
+            return value
+
+    def _mem_set(self, h, value, ttl):
+        expires = time.time() + ttl if ttl else None
+        with self._lock:
+            self._mem[h] = (value, expires)
+            self._mem.move_to_end(h)
+            while len(self._mem) > self.max_entries:
+                self._mem.popitem(last=False)  # evict least recently used
+
+    # ---- disk tier ----
+    def _read_disk(self, h):
+        for folder in (self.lessons_dir, self.seed_dir):
+            if folder is None:
+                continue
+            f = folder / f"{h}.json"
+            if f.exists():
+                try:
+                    return json.loads(f.read_text(encoding="utf-8"))
+                except Exception:
+                    log.warning("Corrupt cache file ignored: %s", f)
+        return _MISSING
+
+    def _write_disk(self, h, value):
+        target = self.lessons_dir / f"{h}.json"
+        tmp = None
         try:
-            disk_file = self.lessons_dir / f"{h_key}.json"
-            with open(disk_file, 'w', encoding='utf-8') as f:
-                json.dump(value, f, ensure_ascii=False, indent=2)
+            fd, tmp = tempfile.mkstemp(dir=self.lessons_dir, suffix=".tmp")
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(value, f, ensure_ascii=False)
+            os.replace(tmp, target)  # atomic: readers never see half a file
         except Exception:
-            pass
+            log.exception("Disk cache write failed: %s", target)
+            if tmp and os.path.exists(tmp):
+                os.unlink(tmp)
+
+    # ---- public API ----
+    def get(self, key: str, default=None):
+        h = self._hash_key(key)
+        value = self._mem_get(h)
+        if value is not _MISSING:
+            return value
+        value = self._read_disk(h)
+        if value is not _MISSING:
+            self._mem_set(h, value, self.default_ttl)  # memory only, no disk rewrite
+            return value
+        return default
+
+    def set(self, key: str, value, ttl_seconds=86400):
+        h = self._hash_key(key)
+        self._mem_set(h, value, ttl_seconds)
+        self._write_disk(h, value)
+
+    def get_or_create(self, key: str, factory, ttl_seconds=86400):
+        """Only one thread runs factory() per key; the others wait for its result."""
+        value = self.get(key, _MISSING)
+        if value is not _MISSING:
+            return value
+
+        h = self._hash_key(key)
+        with self._lock:
+            event = self._inflight.get(h)
+            leader = event is None
+            if leader:
+                event = self._inflight[h] = threading.Event()
+
+        if not leader:
+            event.wait(timeout=120)
+            value = self.get(key, _MISSING)
+            if value is not _MISSING:
+                return value
+            return factory()  # leader failed or timed out, try ourselves
+
+        try:
+            value = factory()
+            self.set(key, value, ttl_seconds)
+            return value
+        finally:
+            with self._lock:
+                self._inflight.pop(h, None)
+            event.set()
 
     def clear(self):
-        """Flush in-memory and disk cache."""
-        with self.lock:
-            self.memory_cache.clear()
-        try:
-            for f in self.lessons_dir.glob("*.json"):
-                f.unlink(missing_ok=True)
-        except Exception:
-            pass
-
+        with self._lock:
+            self._mem.clear()
+        for f in self.lessons_dir.glob("*.json"):
+            f.unlink(missing_ok=True)

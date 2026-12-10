@@ -7,3 +7,8 @@ sympy>=1.12
 numpy>=1.26
 Pint>=0.23
 pymunk>=6.6
+python-docx==1.2.0
+
+scipy==1.18.1
+pandas==3.1.0
+pypdf==6.21.4

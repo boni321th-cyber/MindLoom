@@ -1,4 +1,4 @@
-﻿import json
+import json
 
 class LessonPlayer:
     """Classroom-board player: writes down a column, then continues in the next column, erases when full."""

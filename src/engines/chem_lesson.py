@@ -63,7 +63,11 @@ def _say_num(v):
 
 
 def _parse_formula(f):
+    if not isinstance(f, str) or not f or len(f) > 256:
+        return None
     tokens = re.findall(r"[A-Z][a-z]?|\d+|\(|\)", f)
+    if any(t.isdigit() and len(t) > 3 for t in tokens):
+        return None
     if "".join(tokens) != f:
         return None
     stack, i = [{}], 0
@@ -93,6 +97,8 @@ def _parse_formula(f):
 
 
 def _parse_eq(text):
+    if len(str(text or "")) > 1024:
+        return None
     s = str(text or "").translate(_UNSUB)
     for a in ("⟶", "→", "=>", "⇒"):
         s = s.replace(a, "->")
@@ -196,7 +202,10 @@ def _spoken_eq(d, c):
 
 def chem_lesson(topic, level="beginner"):
     """Balancing a chemical equation. Coefficients from SymPy, masses checked with Pint, no AI numbers."""
-    d = _solve(topic)
+    try:
+        d = _solve(topic)
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        return None
     if d is None:
         return None
     try:

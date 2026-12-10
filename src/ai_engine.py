@@ -1,6 +1,8 @@
 import os
 import json
-import hashlib
+import re
+import unicodedata
+from pathlib import Path
 
 # Safe .env loader (Works with or without python-dotenv library)
 def _load_env_fallback():
@@ -24,13 +26,163 @@ try:
 except ImportError:
     _load_env_fallback()
 
+try:
+    from src.engines.graph_spec import _clean as _clean_expr
+except Exception:  # graph module unavailable: every graph step becomes a text step
+    _clean_expr = None
+
+
+# How many steps a lesson of each level should have, and how many output tokens to allow.
+# Reasoning models spend part of the budget on thinking, so these are deliberately generous.
+_STEP_RANGE = {"beginner": (8, 11), "intermediate": (6, 8), "advanced": (5, 7)}
+_TOKEN_BUDGET = {"beginner": 4500, "intermediate": 3500, "advanced": 3000}
+_MIN_STEPS = 3
+_MAX_STEPS = 14
+
+# What good teaching looks like in each subject. Unknown subjects use _GENERIC_GUIDE.
+_GENERIC_GUIDE = (
+    "Go from something the student already knows to the new idea. Name each idea in plain words, give one concrete "
+    "example, and say what mistake students usually make."
+)
+_SUBJECT_GUIDE = {
+    "math": (
+        "Show every calculation as its own small step and say why that move is allowed. Work a numerical example "
+        "before the general rule. Point out the usual sign or arithmetic slip and how to avoid it. Check the final "
+        "answer by putting it back into the problem."
+    ),
+    "physics": (
+        "Start from a real situation the student has seen. State the law in words before the formula, and say what "
+        "each symbol means. Write every quantity with its unit and keep the units through the calculation. Check "
+        "that the answer has a sensible size."
+    ),
+    "chemistry": (
+        "Connect the idea to something the student can observe. Use only correct formulas and balanced equations. "
+        "Explain what happens to atoms, ions or electrons, not just the result. When balancing, count atoms of each "
+        "element explicitly."
+    ),
+    "biology": (
+        "Explain structure together with function, and process in the order it really happens. Use one everyday "
+        "comparison. Separate what the textbook states as fact from simplified pictures."
+    ),
+    "science": (
+        "Move from what we observe, to why it happens, to a real example. Keep the cause and the effect clearly "
+        "separate, and name each part of a process in order."
+    ),
+    "history": (
+        "Teach it as cause, then event, then result, and state the cause of each event in words. Put the essential "
+        "dates and names the textbook uses on the board as a small timeline. Use only dates, names and numbers you "
+        "are certain of from the standard Bangladesh textbook account; if unsure, describe the event without the "
+        "number. Keep facts apart from opinions, and end with why it matters."
+    ),
+    "geography": (
+        "Link place, process and people: where it is, why it happens there, and how it affects life. Use a "
+        "familiar example from Bangladesh where one fits."
+    ),
+    "english": (
+        "Give the rule in one sentence, then three short example sentences, then one common mistake with its "
+        "correction. Keep example sentences simple and natural."
+    ),
+    "bangla": (
+        "Give the rule or idea in simple words, then examples from familiar texts or daily speech, then a common "
+        "mistake with its correction."
+    ),
+    "ict": (
+        "Explain the idea with a daily-life example, then the exact procedure step by step. For number systems and "
+        "logic, show each conversion or truth-table row."
+    ),
+    "economics": (
+        "Define the term in plain words, give a market or household example, then show the relationship using a "
+        "small table or a simple graph idea."
+    ),
+    "statistics": (
+        "Give a tiny data set, compute each quantity step by step with the formula written first, and explain "
+        "what the number means in words."
+    ),
+}
+
+
+_ODD = {"\u2010": "-", "\u2011": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ",
+        "\u200b": "", "\u2060": "", "\ufeff": ""}
+
+
+def _tidy(v):
+    """Strip invisible or look-alike characters that break text-to-speech and fonts. ZWJ/ZWNJ are kept: Bengali needs them."""
+    t = str(v or "")
+    for a, b in _ODD.items():
+        t = t.replace(a, b)
+    return t.strip()
+
+
+# ---------------------------------------------------------------- teacher-checked source material
+
+_KNOWLEDGE_DIR = Path(__file__).resolve().parent.parent / "knowledge"
+_MAX_REFERENCE_CHARS = 4000
+_NO_SOURCE_OK = {"example", "recap", "practice"}   # step kinds that state no fact of their own
+_NOTES_REQUIRED = {"history", "geography", "biology"}  # facts the computer cannot check: no notes, no lesson
+_MIN_REFERENCE_CHARS = 120
+_PLACEHOLDER_MARKS = ("পাঠ্যবই থেকে", "এখানে এই লাইনের নিচে")  # still the unfilled template
+_BOARD_KNOWN_MIN = 0.6   # share of board words that must already appear in the notes
+_PUNCT = str.maketrans({c: " " for c in "।,.;:!?()[]{}\"'\u2018\u2019\u201c\u201d\u2013\u2014-\u2026/\\|*\u2022"})
+_BN2EN = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
+
+def _norm_text(t):
+    """Lower-case, no punctuation, single spaces. Bengali vowel signs are kept."""
+    t = unicodedata.normalize("NFC", str(t or "")).lower()
+    for a, b in _ODD.items():
+        t = t.replace(a, b)
+    return " ".join(t.translate(_PUNCT).split())
+
+
+def _numbers(t):
+    """Every number of 4 or more digits (years, quantities), Bengali or English digits."""
+    return set(re.findall(r"\d{4,}", str(t or "").translate(_BN2EN)))
+
+
+def _words(t):
+    """Letters-only words of 3+ characters (numbers are checked separately)."""
+    return [w for w in _norm_text(t).split() if len(w) >= 3 and not any(c.isdigit() for c in w)]
+
+
+def load_reference(subject, topic, base_dir=None):
+    """Find the teacher's checked notes for a topic: knowledge/<subject>/*.md (or .txt).
+    The first line may be 'topics: a, b, c'; otherwise the file name is the topic. Returns text or None."""
+    try:
+        base = Path(base_dir or os.getenv("MINDLOOM_KNOWLEDGE_DIR") or _KNOWLEDGE_DIR) / str(subject).strip().lower()
+        t = _norm_text(topic)
+        if not t or not base.is_dir():
+            return None
+        for f in sorted(list(base.glob("*.md")) + list(base.glob("*.txt"))):
+            raw = f.read_text(encoding="utf-8-sig")
+            first, _, rest = raw.partition("\n")
+            keys, body = [f.stem.replace("-", " ").replace("_", " ")], raw
+            if first.strip().lower().startswith("topics:"):
+                keys += first.split(":", 1)[1].split(",")
+                body = rest
+            for k in keys:
+                k = _norm_text(k)
+                if k and (k in t or t in k):
+                    body = body.strip()
+                    if any(m in body for m in _PLACEHOLDER_MARKS) or len(_norm_text(body)) < _MIN_REFERENCE_CHARS:
+                        print(f"[AIEngine] notes file '{f.name}' is still the template or too short, so it was ignored")
+                        break
+                    return body[:_MAX_REFERENCE_CHARS]
+    except Exception as e:
+        print(f"[AIEngine] could not read reference notes: {e}")
+    return None
+
 
 class AIEngine:
     """
-    MindLoom Lesson Generator strictly following the pedagogical rules:
-    1. Each step contains exactly one 'say' and one 'draw'.
-    2. 'say' is strictly 1-2 sentences, spoken slowly and clearly by a teacher.
-    3. 'draw' type is currently 'text' (general writing/equations).
+    MindLoom Lesson Generator. One teaching method for every subject:
+      1. why this matters and what the student must already know
+      2. the simplest everyday example
+      3. the idea in plain words
+      4. the method in small layers, each with its reason
+      5. a warning about the common mistake
+      6. a one-line recap
+      7. one practice question
+    Every step still has exactly one 'say' (1-2 spoken sentences) and one 'draw'.
     """
     def __init__(self):
         self.api_key = os.getenv("GROQ_API_KEY", "")
@@ -47,47 +199,113 @@ class AIEngine:
             except Exception as e:
                 print(f"[AIEngine Init Warning] {e}")
 
+    # ------------------------------------------------------------------ prompt
+
     def _level_rules(self, level: str) -> str:
+        lo, hi = _STEP_RANGE.get(level, _STEP_RANGE["beginner"])
         common = (
             "TEACHING RULES FOR EVERY STEP: before any calculation or action, say WHY you are doing it, "
             "not only what you do. Name the idea in plain words. The last step must give the student one "
-            "practice question to try (still exactly one say and one draw). "
+            "practice question to try (still exactly one say and one draw) and must NOT reveal its answer. "
         )
         levels = {
             "beginner": (
                 "STUDENT LEVEL: complete beginner with no prior knowledge. Define every term in plain words the first "
                 "time it appears. Start with a simple everyday example or comparison before the formal method. "
-                "One small idea per step. Use 7 to 10 steps. Finish with a one-line recap, then the practice question."
+                f"One small idea per step. Use {lo} to {hi} steps. Put a one-line recap just before the practice question."
             ),
             "intermediate": (
                 "STUDENT LEVEL: intermediate, knows the basics. Skip basic definitions. Explain the reasoning behind "
-                "each key step in one sentence and point out one common mistake students make. Use 5 to 7 steps."
+                f"each key step in one sentence and point out one common mistake students make. Use {lo} to {hi} steps."
             ),
             "advanced": (
                 "STUDENT LEVEL: advanced, strong background. Be concise. Focus on the underlying principle, why the "
-                "method works, an alternative method, and edge cases. Use 4 to 6 steps. End with a challenge question."
+                f"method works, an alternative method, and edge cases. Use {lo} to {hi} steps. End with a challenge question."
             ),
         }
         return common + levels.get(level, levels["beginner"])
 
-    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner") -> dict:
-        subject = subject.strip().lower()
-        level_rules = self._level_rules(level)
-        topic = topic.strip() or "y = x² - 3x + 2"
+    def _build_prompt(self, subject: str, topic: str, voice_lang: str, level: str, reference=None):
+        """Returns (system_message, user_prompt)."""
+        bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
+        guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
+        ref_block, extra_fields = "", ""
+        if reference:
+            ref_block = (
+                "\nSOURCE MATERIAL (checked by the teacher). Everything factual in this lesson must come from it:\n"
+                '"""\n' + reference + '\n"""\n'
+                "SOURCE RULES:\n"
+                "- Use ONLY the facts, names, places, dates and numbers that appear in the source material. Do not add "
+                "anything from your own memory, even if you are sure of it. If the material does not cover a point of "
+                "the lesson arc, skip that point.\n"
+                '- Every step has a "kind": one of why, example, idea, method, mistake, recap, practice.\n'
+                '- Every step whose kind is not example, recap or practice MUST have a "source": an exact quote copied '
+                "from the material (at most 30 words, same spelling) that supports what the step says. Example, recap "
+                'and practice steps use "".\n'
+                "- The practice question must be answerable from the material.\n"
+            )
+            extra_fields = ',\n      "kind": "why",\n      "source": "exact quote from the material, or empty"'
 
-        # 1. Groq AI Generation
-        if self.client:
-            prompt = f"""
-You are an expert teacher. Create a step-by-step teaching lesson.
+        if bengali:
+            system = (
+                "You are an excellent Bangladeshi HSC teacher who explains things so clearly that weak students "
+                "understand. Write every say value in Bengali script, in a warm conversational spoken style like a "
+                "teacher talking to one student (short sentences, small connecting words such as আচ্ছা, দেখো, তাহলে), "
+                "using Bengali digits, and phrase maths the way a teacher says it aloud so a text-to-speech voice reads "
+                "it correctly. The draw content is the text written on the board. Output strictly valid JSON "
+                "following the exact rules."
+            )
+        else:
+            system = (
+                "You are an excellent teacher who explains things so clearly that weak students understand. Write every "
+                "say value in clear, warm, spoken English, like a teacher talking to one student, and phrase maths the "
+                "way a teacher says it aloud so a text-to-speech voice reads it correctly. The draw content is the text "
+                "written on the board. Output strictly valid JSON following the exact rules."
+            )
+
+        user = f"""
+You are an expert teacher at Bangladesh HSC level. Create a step-by-step teaching lesson.
+
+LESSON ARC (follow this order, each part in its own step or steps):
+  a. Why this matters, and what the student must already know.
+  b. The simplest everyday example.
+  c. The idea or rule in plain words.
+  d. The method broken into small layers. In every layer say what you do and why. When a layer is hard
+     (new term, sign rule, unit, easy-to-confuse pair), slow down and explain that spot again in its own step.
+  e. A warning about the most common mistake, with how to avoid it.
+  f. A one-line recap.
+  g. One practice question.
+
 STRICT RULES:
 1. Each step MUST contain exactly one "say" and one "draw".
-2. "say" MUST be maximum 1-2 sentences, spoken slowly and clearly as a teacher.
-3. "draw" MUST be an object. Normally "type": "text" with "content": "text to write on blackboard". ONLY for a step that shows the graph of a function of x, use "type": "graph" with "expression" (Python syntax, variable x, for example x**2 - 3*x + 2), numbers "xmin" and "xmax", and a short "content" caption. Use at most 2 graph steps in a lesson, and only when the topic is about a function or its graph.
+2. "say" MUST be maximum 1-2 sentences, spoken slowly and clearly as a teacher. Never mention step numbers.
+3. "draw" MUST be an object. Normally "type": "text" with "content": "text to write on blackboard".
+   The board text is what the teacher writes: formulas, key words, a small table, one worked line. Use at most 4
+   short lines separated by \\n, and do not copy the "say" sentence onto the board.
+   ONLY for a step that shows the graph of a function of x, use "type": "graph" with "expression" (Python syntax,
+   variable x, for example x**2 - 3*x + 2), numbers "xmin" and "xmax", and a short "content" caption. Use at most 2
+   graph steps in a lesson, and only when the topic is about a function or its graph.
 4. Language of "say": {voice_lang}.
-{level_rules}
+5. ACCURACY: state only facts, formulas, dates and numbers you are certain of at standard textbook level. Never
+   invent a date, name, value or example data to sound complete. If you are unsure of a detail, leave it out and
+   teach the idea without it. But a lesson that leaves out what the standard textbook treats as essential for this
+   topic (the key dates, names, places, terms, formulas) is incomplete, so include those. In calculations write each
+   arithmetic step so it can be checked, keep units, and make sure the final answer is correct.
+6. BOARD CONTENT: write real content on the board (dates, key terms, a formula, a worked line, a mini timeline or
+   table). Never write the name of a lesson part, such as "daily example", "main idea", "recap" or "practice
+   question", as board text.
+7. WORDS: use the standard Bengali textbook word for every term. If you do not know the standard Bengali term,
+   describe it in plain words. Never invent a word, and never write an English word in Bengali letters unless it is
+   the normal everyday word (like স্কুল or কম্পিউটার).
+8. WHY IT MATTERS: the first step must give the actual reason in one concrete sentence, not only announce that the
+   topic is important. The everyday example must be a situation the student can imagine happening to himself.
+9. PRACTICE QUESTION: it must be answerable using only what this lesson taught, and must not use any term the
+   lesson did not explain.
+{self._level_rules(level)}
+SUBJECT GUIDANCE ({subject}): {guide}
 Subject: {subject}
 Topic: {topic}
-
+{ref_block}
 Return strictly valid JSON matching this schema:
 {{
   "title": "Lesson Title",
@@ -97,34 +315,154 @@ Return strictly valid JSON matching this schema:
       "draw": {{
         "type": "text",
         "content": "বোর্ডে যা লেখা হবে"
-      }}
+      }}{extra_fields}
     }}
   ]
 }}
 """
+        return system, user
+
+    # ------------------------------------------------------------------ checking what the model returned
+
+    @staticmethod
+    def _parse_json(content):
+        if not content:
+            return None
+        try:
+            return json.loads(content)
+        except Exception:
+            pass
+        i, j = content.find("{"), content.rfind("}")
+        if 0 <= i < j:
+            try:
+                return json.loads(content[i:j + 1])
+            except Exception:
+                return None
+        return None
+
+    @staticmethod
+    def _normalize(lesson):
+        """Returns a clean lesson dict or None. Fixes small slips, rejects broken structure."""
+        if not isinstance(lesson, dict) or not isinstance(lesson.get("steps"), list):
+            return None
+        steps, graphs = [], 0
+        for s in lesson["steps"]:
+            if not isinstance(s, dict):
+                continue
+            say = _tidy(s.get("say"))
+            draw = s.get("draw")
+            if isinstance(draw, str):
+                draw = {"type": "text", "content": draw}
+            if not say or not isinstance(draw, dict):
+                continue
+            draw = dict(draw)
+            kind = str(draw.get("type") or "text").lower()
+            if kind == "graph":
+                expr = draw.get("expression")
+                ok = isinstance(expr, str) and graphs < 2 and (_clean_expr is None or _clean_expr(expr) is not None)
+                if ok:
+                    graphs += 1
+                    for key, default in (("xmin", -5), ("xmax", 5)):
+                        try:
+                            draw[key] = float(draw.get(key, default))
+                        except Exception:
+                            draw[key] = default
+                    if not draw["xmin"] < draw["xmax"]:
+                        draw["xmin"], draw["xmax"] = -5, 5
+                else:
+                    kind = "text"
+                    draw["content"] = _tidy(draw.get("content") or expr)
+            if kind != "graph":
+                draw = {"type": "text", "content": _tidy(draw.get("content"))}
+            else:
+                draw["type"] = "graph"
+                draw["content"] = _tidy(draw.get("content"))
+            step_out = {"say": say, "draw": draw}
+            kind, source = _tidy(s.get("kind")).lower(), _tidy(s.get("source"))
+            if kind:
+                step_out["kind"] = kind
+            if source:
+                step_out["source"] = source
+            steps.append(step_out)
+        if len(steps) < _MIN_STEPS:
+            return None
+        if len(steps) > _MAX_STEPS:  # keep the opening and the final practice question
+            steps = steps[:_MAX_STEPS - 1] + [steps[-1]]
+        title = str(lesson.get("title") or "").strip()
+        return {"title": title, "steps": steps}
+
+    @staticmethod
+    def _verify_grounded(lesson, reference):
+        """Problems found when checking a lesson against the teacher's notes (empty list = supported)."""
+        ref_n, ref_numbers, problems = _norm_text(reference), _numbers(reference), []
+        ref_words = set(_words(reference))
+        ref_stems = {w[:4] for w in ref_words}      # first 4 letters, so বাংলা and বাংলাকে count as the same word
+        for i, st in enumerate(lesson["steps"], 1):
+            kind = str(st.get("kind") or "").lower()
+            src = _norm_text(st.get("source"))
+            if kind not in _NO_SOURCE_OK and not src:
+                problems.append(f"step {i} ({kind or 'no kind'}) has no source quote")
+            if src and (len(src) < 8 or src not in ref_n):
+                problems.append(f"step {i} quotes something that is not in the notes")
+            text = st["say"] + " " + st["draw"].get("content", "")
+            for n in sorted(_numbers(text) - ref_numbers):
+                problems.append(f"step {i} uses the number {n}, which is not in the notes")
+            if kind not in _NO_SOURCE_OK:
+                board = _words(st["draw"].get("content", ""))
+                unknown = [w for w in board if (w[:4] not in ref_stems if len(w) >= 4 else w not in ref_words)]
+                if len(board) >= 2 and 1 - len(unknown) / len(board) < _BOARD_KNOWN_MIN:
+                    problems.append(f"step {i} board uses words that are not in the notes ({', '.join(unknown[:3])})")
+        return problems
+
+    # ------------------------------------------------------------------ generation
+
+    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None) -> dict:
+        subject = subject.strip().lower()
+        topic = topic.strip() or "y = x² - 3x + 2"
+        if level not in _STEP_RANGE:
+            level = "beginner"
+        if reference is None:
+            reference = load_reference(subject, topic)
+        if subject in _NOTES_REQUIRED and not reference:
+            bn = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
+            msg = ("এই বিষয়ের জন্য শিক্ষকের যাচাই করা তথ্য এখনো যোগ করা হয়নি, তাই পাঠ তৈরি করা হয়নি। তথ্য যোগ হলে পাঠটি পাওয়া যাবে।"
+                   if bn else "The teacher has not added checked notes for this subject yet, so no lesson was made.")
+            return {"title": topic, "steps": [{"say": msg, "draw": {"type": "text", "content": ""}}],
+                    "_model": "fallback", "_reason": "no_notes", "_grounded": False}
+
+        # 1. Groq AI Generation
+        if self.client:
+            system, prompt = self._build_prompt(subject, topic, voice_lang, level, reference)
+            budget = _TOKEN_BUDGET[level]
             for model_name in self.models:
                 try:
                     response = self.client.chat.completions.create(
                         model=model_name,
                         messages=[
-                            {"role": "system", "content": "You are a Bangladeshi school teacher. Write every say value in Bengali script, warm conversational spoken style like a teacher talking to one student (short sentences, small connecting words such as আচ্ছা, দেখো, তাহলে), using Bengali digits, and phrase maths the way a teacher says it aloud so a text-to-speech voice reads it correctly. The draw content is the text written on the board. Output strictly valid JSON following the exact rules."},
+                            {"role": "system", "content": system},
                             {"role": "user", "content": prompt}
                         ],
                         temperature=0.2,
-                        max_completion_tokens=(900 if "qwen" in model_name else 2500),
+                        max_completion_tokens=budget,
                         response_format={"type": "json_object"}
                     )
-                    content = response.choices[0].message.content
-                    lesson = json.loads(content)
-                    if "steps" in lesson and len(lesson["steps"]) > 0:
-                        # Validate that each step has 'say' and 'draw'
-                        valid = True
-                        for s in lesson["steps"]:
-                            if "say" not in s or "draw" not in s:
-                                valid = False
-                                break
-                        if valid:
-                            lesson['_model'] = model_name; return lesson
+                    choice = response.choices[0]
+                    if getattr(choice, "finish_reason", None) == "length":
+                        print(f"[AIEngine {model_name}] output was cut off at {budget} tokens, trying next model")
+                        continue
+                    lesson = self._normalize(self._parse_json(choice.message.content))
+                    if lesson and reference:
+                        problems = self._verify_grounded(lesson, reference)
+                        if problems:
+                            print(f"[AIEngine {model_name}] lesson rejected, not supported by the notes: " + "; ".join(problems[:4]))
+                            continue
+                    if lesson:
+                        lesson["_grounded"] = bool(reference)
+                        if not lesson["title"]:
+                            lesson["title"] = f"{subject.title()}: {topic}"
+                        lesson["_model"] = model_name
+                        return lesson
+                    print(f"[AIEngine {model_name}] reply was not a usable lesson, trying next model")
                 except Exception as e:
                     print(f"[AIEngine Groq Attempt with {model_name} failed]: {e}")
                     continue

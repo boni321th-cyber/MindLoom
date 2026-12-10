@@ -82,7 +82,10 @@ def _generate(ai, subject, topic, level):
 
 def get_lesson(managers, subject, topic, level):
     """returns (lesson, status). lesson None হলে status দিয়ে MESSAGES থেকে বার্তা দেখান।"""
-    lesson = _rule_based(subject, topic, level)
+    try:
+        lesson = _rule_based(subject, topic, level)
+    except Exception:
+        lesson = None
     if lesson:
         return lesson, "rule"
 
