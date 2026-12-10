@@ -39,6 +39,6 @@ jobs:
       - name: Compile source
         run: python -m compileall -q src
       - name: Lint new architecture and engine modules
-        run: ruff check src/core src/config src/data src/backend/services/lesson_orchestrator.py src/backend/services/task_queue_service.py src/engines/biology.py src/engines/statistics.py src/engines/geography.py src/engines/history.py src/engines/economics.py src/engines/ict.py src/engines/language.py tests
+        run: ruff check src/core src/config src/data src/frontend src/backend/services/lesson_orchestrator.py src/backend/services/task_queue_service.py src/engines/biology.py src/engines/statistics.py src/engines/geography.py src/engines/history.py src/engines/economics.py src/engines/ict.py src/engines/language.py tests
       - name: Run unit and app startup tests
         run: pytest -q
