@@ -33,8 +33,8 @@ def test_ai_lesson_is_cached():
     cache = MemoryCache()
     ai = FakeAI()
     managers = {"cache": cache, "ai": ai}
-    first, first_source = generate_lesson(managers, "geography", "জলবায়ু শ্রেণিবিভাগের উন্নত ধারণা")
-    second, second_source = generate_lesson(managers, "geography", "জলবায়ু শ্রেণিবিভাগের উন্নত ধারণা")
+    first, first_source = generate_lesson(managers, "geography", "বিশ্বের জনসংখ্যা স্থানান্তরের কারণসমূহ")
+    second, second_source = generate_lesson(managers, "geography", "বিশ্বের জনসংখ্যা স্থানান্তরের কারণসমূহ")
     assert first_source == "ai"
     assert second_source == "cache"
     assert len(ai.calls) == 1
@@ -43,7 +43,7 @@ def test_ai_lesson_is_cached():
 
 def test_ai_is_used_for_unmatched_registered_subject():
     ai = FakeAI()
-    lesson, source = generate_lesson({"ai": ai}, "geography", "বিশ্বের জলবায়ু শ্রেণিবিভাগের একটি জটিল পাঠ")
+    lesson, source = generate_lesson({"ai": ai}, "geography", "বিশ্বের জনসংখ্যা স্থানান্তরের কারণসমূহ")
     assert source == "ai"
     assert lesson["title"] == "Generated"
     assert ai.calls[0][0] == "geography"
