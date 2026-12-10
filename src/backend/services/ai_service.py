@@ -1,6 +1,7 @@
 import os
 import json
 import hashlib
+import logging
 
 # Safe .env loader (Works with or without python-dotenv library)
 def _load_env_fallback():
@@ -23,6 +24,9 @@ try:
     load_dotenv()
 except ImportError:
     _load_env_fallback()
+
+
+logger = logging.getLogger(__name__)
 
 
 class AIEngine:
@@ -126,7 +130,7 @@ Return strictly valid JSON matching this schema:
                         if valid:
                             lesson['_model'] = model_name; return lesson
                 except Exception as e:
-                    print(f"[AIEngine Groq Attempt with {model_name} failed]: {e}")
+                    logger.warning("AI provider attempt failed for model %s (%s)", model_name, type(e).__name__)
                     continue
 
         # 2. Strict Offline Pedagogical Fallback
