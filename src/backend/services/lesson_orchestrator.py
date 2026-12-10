@@ -31,6 +31,18 @@ def _rule_lesson(subject, topic, level, managers):
     if subject == "geography":
         from src.engines.geography import geography_lesson
         return geography_lesson(topic, level)
+    if subject == "history":
+        from src.engines.history import history_lesson
+        return history_lesson(topic, level)
+    if subject == "economics":
+        from src.engines.economics import economics_lesson
+        return economics_lesson(topic, level)
+    if subject in {"computer", "ict"}:
+        from src.engines.ict import ict_lesson
+        return ict_lesson(topic, level)
+    if subject in {"english", "bangla"}:
+        from src.engines.language import language_lesson
+        return language_lesson(subject, topic, level)
     if subject == "science":
         from src.engines.concepts import concept_lesson
         lesson = concept_lesson(topic, level)
