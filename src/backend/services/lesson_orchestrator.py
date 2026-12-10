@@ -22,10 +22,19 @@ def _rule_lesson(subject, topic, level, managers):
     if subject == "chemistry":
         from src.engines.chem_lesson import chem_lesson
         return chem_lesson(topic, level)
-    if subject in {"science", "biology"}:
+    if subject == "biology":
+        from src.engines.biology import biology_lesson
+        return biology_lesson(topic, level)
+    if subject == "statistics":
+        from src.engines.statistics import statistics_lesson
+        return statistics_lesson(topic, level)
+    if subject == "geography":
+        from src.engines.geography import geography_lesson
+        return geography_lesson(topic, level)
+    if subject == "science":
         from src.engines.concepts import concept_lesson
         lesson = concept_lesson(topic, level)
-        if not lesson and subject == "science":
+        if not lesson:
             from src.engines.diagram_lesson import diagram_lesson
             lesson = diagram_lesson(topic, level, managers.get("ai"))
         return lesson
