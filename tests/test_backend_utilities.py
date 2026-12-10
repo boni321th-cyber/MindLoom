@@ -44,5 +44,29 @@ def test_queue_manager_handles_failed_task():
             pass
         assert queue.is_task_done("failure") is True
         assert queue.get_task_result("failure") is None
+        assert isinstance(queue.get_task_exception("failure"), RuntimeError)
+        assert queue.forget_task("failure") is True
     finally:
+        queue.shutdown(wait=True)
+
+def test_queue_rejects_duplicate_active_task_id():
+    import threading
+    import pytest
+
+    queue = QueueManager(max_workers=1)
+    started = threading.Event()
+    release = threading.Event()
+    def blocked():
+        started.set()
+        release.wait(timeout=5)
+        return "done"
+    try:
+        future = queue.submit_task("same-id", blocked)
+        assert started.wait(timeout=5)
+        with pytest.raises(ValueError, match="already running"):
+            queue.submit_task("same-id", lambda: "other")
+        release.set()
+        assert future.result(timeout=5) == "done"
+    finally:
+        release.set()
         queue.shutdown(wait=True)
