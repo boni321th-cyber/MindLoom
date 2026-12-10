@@ -29,13 +29,16 @@ def test_biology_uses_subject_engine_without_ai():
     assert "কোষ" in lesson["title"]
 
 
-def test_statistics_lesson_is_cached():
+def test_ai_lesson_is_cached():
     cache = MemoryCache()
-    managers = {"cache": cache, "ai": NeverAI()}
-    first, first_source = generate_lesson(managers, "statistics", "2, 3, 3, 7")
-    second, second_source = generate_lesson(managers, "statistics", "2, 3, 3, 7")
-    assert first_source == "rule"
-    assert second_source == "rule"
+    ai = FakeAI()
+    managers = {"cache": cache, "ai": ai}
+    first, first_source = generate_lesson(managers, "geography", "জলবায়ু শ্রেণিবিভাগের উন্নত ধারণা")
+    second, second_source = generate_lesson(managers, "geography", "জলবায়ু শ্রেণিবিভাগের উন্নত ধারণা")
+    assert first_source == "ai"
+    assert second_source == "cache"
+    assert len(ai.calls) == 1
+    assert first == second
 
 
 def test_ai_is_used_for_unmatched_registered_subject():
