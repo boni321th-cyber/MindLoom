@@ -1,42 +1,18 @@
-"""Streamlit lesson-builder UI; delegates all generation to backend services."""
+"""Streamlit lesson-builder UI; delegates generation to backend services."""
 
 import logging
 import uuid
+
 import streamlit as st
 
 from src.backend.services.lesson_orchestrator import generate_lesson
+from src.engines.registry import SUBJECTS
+from src.frontend.components import render_feedback, render_panel_heading, render_source_caption
 
 logger = logging.getLogger(__name__)
 
-_SUBJECTS = {
-    "math": "গণিত (Math)",
-    "physics": "পদার্থবিজ্ঞান (Physics)",
-    "chemistry": "রসায়ন (Chemistry)",
-    "biology": "জীববিজ্ঞান (Biology)",
-    "science": "বিজ্ঞান (Science)",
-    "statistics": "পরিসংখ্যান (Statistics)",
-    "geography": "ভূগোল ও পরিবেশ (Geography)",
-    "history": "ইতিহাস (History)",
-    "bangla": "বাংলা (Bengali)",
-    "english": "ইংরেজি (English)",
-    "economics": "অর্থনীতি (Economics)",
-    "computer": "কম্পিউটার ও ICT",
-}
-
-_PRESETS = {
-    "math": "y = x² - 3x + 2",
-    "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
-    "chemistry": "H2 + O2 -> H2O",
-    "biology": "কোষের গঠন",
-    "science": "সালোকসংশ্লেষণ",
-    "statistics": "গড়, মধ্যক ও প্রচুরক",
-    "geography": "জলবায়ু পরিবর্তন",
-    "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
-    "bangla": "বাংলা ব্যাকরণ",
-    "english": "Parts of speech",
-    "economics": "চাহিদা ও যোগান",
-    "computer": "কম্পিউটারের মৌলিক অংশ",
-}
+_SUBJECTS = {key: value["label"] for key, value in SUBJECTS.items()}
+_PRESETS = {key: value["default_topic"] for key, value in SUBJECTS.items()}
 
 
 def _session_key():
@@ -46,6 +22,13 @@ def _session_key():
 
 
 def render_builder_panel(managers):
+    render_panel_heading(
+        "নতুন পাঠ তৈরি করুন",
+        "বিষয় ও স্তর নির্বাচন করে ধাপে ধাপে পাঠ তৈরি করুন।",
+    )
+    if st.session_state.get("lesson_source"):
+        render_source_caption(st.session_state.lesson_source)
+
     subject = st.selectbox(
         "বিষয়",
         list(_SUBJECTS),
@@ -62,25 +45,27 @@ def render_builder_panel(managers):
         }[key],
     )
 
-    if st.button("✨ নতুন পাঠ তৈরি করুন", type="primary", use_container_width=True):
-        limiter = managers.get("rate_limiter")
-        if limiter and not limiter.can_request(_session_key()):
-            st.warning("অল্পক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।")
-            return
+    if not st.button("✨ নতুন পাঠ তৈরি করুন", type="primary", use_container_width=True):
+        return
 
-        if not topic.strip():
-            st.warning("একটি বিষয়বস্তু লিখুন।")
-            return
+    if not topic.strip():
+        render_feedback("একটি বিষয়বস্তু লিখুন।", "warning")
+        return
 
-        try:
-            with st.spinner("পাঠ প্রস্তুত হচ্ছে..."):
-                lesson, source = generate_lesson(managers, subject, topic, level)
-            st.session_state.lesson = lesson
-            st.session_state.step_idx = 0
-            st.session_state.lesson_source = source
-            st.rerun()
-        except (ValueError, RuntimeError) as exc:
-            st.warning(str(exc))
-        except Exception:
-            logger.exception("Lesson generation failed for subject=%s", subject)
-            st.error("পাঠ তৈরি করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।")
+    limiter = managers.get("rate_limiter")
+    if limiter and not limiter.can_request(_session_key()):
+        render_feedback("অল্পক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।", "warning")
+        return
+
+    try:
+        with st.spinner("পাঠ প্রস্তুত হচ্ছে..."):
+            lesson, source = generate_lesson(managers, subject, topic, level)
+        st.session_state.lesson = lesson
+        st.session_state.step_idx = 0
+        st.session_state.lesson_source = source
+        st.rerun()
+    except (ValueError, RuntimeError) as exc:
+        render_feedback(str(exc), "warning")
+    except Exception:
+        logger.exception("Lesson generation failed for subject=%s", subject)
+        render_feedback("পাঠ তৈরি করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।", "error")
