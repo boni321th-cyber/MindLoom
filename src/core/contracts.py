@@ -2,10 +2,12 @@
 
 from typing import Any
 
+from src.core.errors import LessonValidationError
+
 
 def validate_lesson(lesson: Any) -> dict:
     if not isinstance(lesson, dict):
-        raise ValueError("Lesson must be a dictionary")
+        raise LessonValidationError("Lesson must be a dictionary")
     steps = lesson.get("steps")
     if not isinstance(steps, list) or not steps:
         raise ValueError("Lesson must contain a non-empty steps list")
