@@ -16,6 +16,7 @@ class CacheManager:
         self.memory_cache = OrderedDict()
         self.memory_bytes = 0
         self.lock = threading.RLock()
+        self._factory_locks = {}
         self.base_dir = Path(disk_cache_dir)
         self.lessons_dir = self.base_dir / "lessons"
         self.audio_dir = self.base_dir / "audio"
@@ -104,6 +105,43 @@ class CacheManager:
             except OSError:
                 pass
             return False
+
+    def get_or_create(self, key: str, factory, ttl_seconds=86400):
+        """Return a cached value or create it once per key across concurrent callers."""
+        if not callable(factory):
+            raise TypeError("factory must be callable")
+        cached = self.get(key)
+        if cached is not None:
+            return cached
+
+        h_key = self._hash_key(key)
+        with self.lock:
+            entry = self._factory_locks.get(h_key)
+            if entry is None:
+                factory_lock = threading.Lock()
+                users = 1
+            else:
+                factory_lock, users = entry
+                users += 1
+            self._factory_locks[h_key] = (factory_lock, users)
+
+        try:
+            with factory_lock:
+                cached = self.get(key)
+                if cached is not None:
+                    return cached
+                value = factory()
+                self.set(key, value, ttl_seconds=ttl_seconds)
+                return value
+        finally:
+            with self.lock:
+                entry = self._factory_locks.get(h_key)
+                if entry is not None:
+                    current_lock, users = entry
+                    if users <= 1:
+                        self._factory_locks.pop(h_key, None)
+                    else:
+                        self._factory_locks[h_key] = (current_lock, users - 1)
 
     def clear(self):
         with self.lock:
