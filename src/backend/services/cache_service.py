@@ -49,9 +49,19 @@ class CacheManager:
             try:
                 with disk_file.open("r", encoding="utf-8") as handle:
                     data = json.load(handle)
+                if isinstance(data, dict) and "_mindloom_cache_value" in data:
+                    expires_at = data.get("expires_at")
+                    if expires_at and datetime.now() > datetime.fromisoformat(expires_at):
+                        disk_file.unlink(missing_ok=True)
+                        return None
+                    value = data["_mindloom_cache_value"]
+                    ttl = max(1, int((datetime.fromisoformat(expires_at) - datetime.now()).total_seconds())) if expires_at else None
+                    self.set(key, value, ttl_seconds=ttl)
+                    return value
+                # Backward compatibility with legacy cache files.
                 self.set(key, data, ttl_seconds=86400)
                 return data
-            except (OSError, json.JSONDecodeError):
+            except (OSError, json.JSONDecodeError, TypeError, ValueError):
                 return None
         return None
 
@@ -76,10 +86,16 @@ class CacheManager:
                     _, removed = self.memory_cache.popitem(last=False)
                     self.memory_bytes -= removed["size"]
 
+        expires_at = expires.isoformat() if expires else None
+        envelope = json.dumps(
+            {"_mindloom_cache_value": value, "expires_at": expires_at},
+            ensure_ascii=False,
+            indent=2,
+        )
         disk_file = self.lessons_dir / f"{h_key}.json"
         temporary = disk_file.with_suffix(".json.tmp")
         try:
-            temporary.write_text(serialized, encoding="utf-8")
+            temporary.write_text(envelope, encoding="utf-8")
             temporary.replace(disk_file)
             return True
         except OSError:
