@@ -13,6 +13,8 @@ SUBJECTS = {
     "english": {"label": "ইংরেজি (English)", "engine": "language", "default_topic": "Parts of speech"},
     "bangla": {"label": "বাংলা (Bangla)", "engine": "language", "default_topic": "বাংলা ব্যাকরণ"},
     "science": {"label": "সাধারণ বিজ্ঞান (Science)", "engine": "concepts", "default_topic": "সালোকসংশ্লেষণ"},
+    "astronomy": {"label": "জ্যোতির্বিজ্ঞান (Astronomy)", "engine": "astronomy", "default_topic": "সৌরজগৎ ও গ্রহ"},
+    "music": {"label": "সংগীত (Music)", "engine": "music", "default_topic": "স্বর, তাল ও ছন্দ"},
 }
 
 
