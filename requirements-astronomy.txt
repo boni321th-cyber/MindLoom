@@ -1,0 +1,2 @@
+# Optional astronomy extensions.
+astropy>=6.1
