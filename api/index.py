@@ -13,14 +13,21 @@ from pydantic import BaseModel, Field
 app = FastAPI(title="MindLoom API", version="0.1.0")
 
 SUBJECTS = [
-    {"id": "mathematics", "name": "Mathematics", "status": "foundation"},
-    {"id": "physics", "name": "Physics", "status": "foundation"},
-    {"id": "chemistry", "name": "Chemistry", "status": "foundation"},
-    {"id": "biology", "name": "Biology", "status": "planned"},
-    {"id": "statistics", "name": "Statistics", "status": "planned"},
-    {"id": "geography", "name": "Geography & Environment", "status": "planned"},
-    {"id": "english", "name": "English", "status": "planned"},
-    {"id": "bangla", "name": "Bangla", "status": "planned"},
+    {"id": "math", "name": "Mathematics", "engine": "equation_lesson / graph_lesson", "status": "engine_present"},
+    {"id": "physics", "name": "Physics", "engine": "physics_lesson", "status": "engine_present"},
+    {"id": "chemistry", "name": "Chemistry", "engine": "chem_lesson", "status": "engine_present"},
+    {"id": "biology", "name": "Biology", "engine": "biology", "status": "engine_present"},
+    {"id": "statistics", "name": "Statistics", "engine": "statistics", "status": "engine_present"},
+    {"id": "geography", "name": "Geography & Environment", "engine": "geography", "status": "engine_present"},
+    {"id": "economics", "name": "Economics", "engine": "economics", "status": "engine_present"},
+    {"id": "computer", "name": "Computer / ICT", "engine": "ict", "status": "engine_present"},
+    {"id": "english", "name": "English", "engine": "language", "status": "engine_present"},
+    {"id": "bangla", "name": "Bangla", "engine": "language", "status": "engine_present"},
+    {"id": "history", "name": "History", "engine": "history", "status": "engine_present"},
+    {"id": "science", "name": "General Science", "engine": "concepts", "status": "engine_present"},
+    {"id": "astronomy", "name": "Astronomy", "engine": None, "status": "planned"},
+    {"id": "music", "name": "Music", "engine": None, "status": "planned"},
+    {"id": "diagram", "name": "Diagram & Visualisation", "engine": "diagrams", "status": "partial"},
 ]
 
 class LessonRequest(BaseModel):
@@ -51,7 +58,7 @@ def lesson_preview(payload: LessonRequest):
         "subject": subject,
         "topic": payload.topic.strip(),
         "language": payload.language,
-        "engine_status": "integration_pending",
+        "engine_status": next(item["status"] for item in SUBJECTS if item["id"] == subject),
     }
 
 @app.get("/", response_class=HTMLResponse)
