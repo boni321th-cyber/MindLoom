@@ -19,8 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import streamlit as st
 
-from src.ui.theme import apply_theme
-from src.ui.builder_panel import render_builder_panel
+from src.frontend.theme import apply_theme
+from src.frontend.builder_panel import render_builder_panel
 
 # Setup Root Workspace Import Path
 project_root = Path(__file__).parent
