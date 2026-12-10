@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from src.core.contracts import validate_lesson
+from src.core.errors import EngineUnavailableError
 
 CACHE_VERSION = "lesson-v2"
 CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
@@ -76,10 +77,13 @@ def generate_lesson(managers, subject: str, topic: str, level: str = "beginner")
 
     ai = managers.get("ai")
     if ai is None:
-        raise RuntimeError("AI service is not configured")
-    lesson = ai.generate_lesson(subject, topic, "Bengali", level)
+        raise EngineUnavailableError("AI service is not configured")
+    try:
+        lesson = ai.generate_lesson(subject, topic, "Bengali", level)
+    except Exception as exc:
+        raise EngineUnavailableError("AI provider request failed; try again later.") from exc
     if not lesson or lesson.get("_model") == "fallback":
-        raise RuntimeError("এই বিষয়ের উপযুক্ত পাঠ তৈরি করা যায়নি।")
+        raise EngineUnavailableError("এই বিষয়ের উপযুক্ত পাঠ তৈরি করা যায়নি।")
     lesson = validate_lesson(lesson)
     if cache:
         cache.set(cache_key, lesson, ttl_seconds=CACHE_TTL_SECONDS)
