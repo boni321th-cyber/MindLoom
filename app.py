@@ -71,10 +71,10 @@ apply_theme()
 def init_managers():
     return {
         "ai": AIEngine(),
-        "cache": CacheManager(),
+        "cache": CacheManager(disk_cache_dir=settings.cache_dir),
         "rate_limiter": RateLimiter(
-            max_requests=15,
-            time_window=60
+            max_requests=settings.rate_limit_requests,
+            time_window=settings.rate_limit_window
         ),
         "voice": VoiceEngine()
     }
