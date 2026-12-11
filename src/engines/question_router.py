@@ -93,7 +93,7 @@ class QuestionRouter:
                 if expression:
                     # Keep only expressions whose numeric literals and operators are present in the question.
                     q_digits = set(re.findall(r"\d+(?:\.\d+)?", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))))
-                    e_digits = set(re.findall(r"\\d+(?:\\.\\d+)?", expression))
+                    e_digits = set(re.findall(r"\d+(?:\.\d+)?", expression))
                     q_ops = set(re.findall(r"[+*/%()]|(?<![eE])-", question))
                     e_ops = set(re.findall(r"[+*/%()]|(?<![eE])-", expression))
                     if not e_digits.issubset(q_digits) or not e_ops.issubset(q_ops) or len(expression) > 160:
