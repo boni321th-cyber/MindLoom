@@ -4,6 +4,9 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1.0",
+    "sympy>=1.12",
+    "numpy>=1.26",
+    "Pint>=0.23",
 ]
 
 [tool.pytest.ini_options]
