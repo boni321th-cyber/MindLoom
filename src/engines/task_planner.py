@@ -87,25 +87,6 @@ class TaskPlanner:
             })
             capabilities.add("chemical_equation_balancer")
 
-        subject_capabilities = {
-            "statistics": ("statistics_engine", "Run deterministic descriptive statistics or classical probability when the question contains explicit inputs."),
-            "economics": ("economics_engine", "Run labelled break-even or midpoint price-elasticity calculations when required values are present."),
-            "ict": ("ict_engine", "Run safe number-base conversion when source numeral and bases are explicit."),
-            "biology": ("biology_engine", "Execute supported Biology calculations only with explicit inputs: Mendelian inheritance, Hardy-Weinberg frequencies, Michaelis-Menten kinetics, spherical cell geometry, Fick membrane diffusion, overall photosynthesis and aerobic-respiration stoichiometry, or van't Hoff osmotic pressure. These bounded models are not full pathway simulations; assumptions are disclosed and outputs independently recomputed."),
-            "geography": ("geography_engine", "Compute great-circle distance and initial bearing only from two explicit latitude/longitude pairs."),
-        }
-        if subject in subject_capabilities:
-            capability, purpose = subject_capabilities[subject]
-            actions.append({"capability": capability, "purpose": purpose, "status": "ready_to_execute"})
-            capabilities.add(capability)
-
-        if subject in {"biology", "geography", "history"}:
-            actions.append({
-                "capability": "checked_knowledge",
-                "purpose": "Use teacher-checked notes when available; otherwise do not present the topic as verified.",
-                "status": "required_for_current_grounded_lesson_flow",
-            })
-            capabilities.add("checked_knowledge")
 
         return {
             "ok": True,
