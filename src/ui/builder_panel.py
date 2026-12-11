@@ -1,115 +1,64 @@
-﻿import streamlit as st
+import streamlit as st
 
-from src.engines.equation_lesson import equation_lesson
-from src.engines.quadratic_lesson import quadratic_lesson
-from src.engines.graph_topic import graph_topic_lesson
-from src.engines.physics_lesson import physics_lesson
-from src.engines.chem_lesson import chem_lesson
-from src.engines.concepts import concept_lesson
-from src.engines.diagram_lesson import diagram_lesson
+from src.lesson_service import get_lesson, MESSAGES
+
+
+SUBJECTS = {
+    "math": ("গণিত (Math)", "y = x² - 3x + 2"),
+    "physics": ("পদার্থবিজ্ঞান (Physics)", "20 m/s বেগে 30° কোণে ছোড়া বল"),
+    "chemistry": ("রসায়ন (Chemistry)", "H2 + O2 -> H2O"),
+    "biology": ("জীববিজ্ঞান (Biology)", "কোষের গঠন ও কাজ"),
+    "science": ("সাধারণ বিজ্ঞান (Science)", "সালোকসংশ্লেষণ"),
+    "history": ("ইতিহাস (History)", "ভাষা আন্দোলন ১৯৫২"),
+    "geography": ("ভূগোল (Geography)", "বাংলাদেশের জলবায়ু"),
+    "bangla": ("বাংলা (Bangla)", "আমার সোনার বাংলা"),
+    "english": ("ইংরেজি (English)", "Tense and its uses"),
+    "ict": ("তথ্য ও যোগাযোগ প্রযুক্তি (ICT)", "Number system"),
+    "economics": ("অর্থনীতি (Economics)", "চাহিদা ও যোগান"),
+    "statistics": ("পরিসংখ্যান (Statistics)", "গাণিতিক গড়"),
+}
 
 
 def render_builder_panel(managers):
+    st.markdown("### 📚 নতুন পাঠ")
 
     subject = st.selectbox(
         "বিষয়",
-        [
-            "math",
-            "physics",
-            "chemistry",
-            "science",
-            "history",
-            "bangla",
-            "english"
-        ],
-        format_func=lambda s: {
-            "math": "গণিত (Math)",
-            "physics": "পদার্থবিজ্ঞান (Physics)",
-            "chemistry": "রসায়ন (Chemistry)",
-            "science": "বিজ্ঞান (Science)",
-            "history": "ইতিহাস (History)",
-            "bangla": "বাংলা (Bengali)",
-            "english": "ইংরেজি (English)"
-        }.get(s, s)
+        list(SUBJECTS),
+        format_func=lambda key: SUBJECTS[key][0],
+        key="lesson_subject",
     )
-
-    preset_topics = {
-        "math": "y = x² - 3x + 2",
-        "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
-        "chemistry": "H2 + O2 -> H2O",
-        "science": "সালোকসংশ্লেষণ",
-        "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
-        "bangla": "আমার সোনার বাংলা",
-        "english": "Action and Reaction"
-    }
 
     topic = st.text_input(
         "বিষয়বস্তু লিখুন",
-        value=preset_topics.get(
-            subject,
-            "y = x² - 3x + 2"
-        )
+        value=SUBJECTS[subject][1],
+        key="lesson_topic",
+        help="অধ্যায়, ধারণা, সূত্র বা নির্দিষ্ট প্রশ্ন লিখতে পারো।",
     )
 
     level = st.selectbox(
         "শিক্ষার্থীর স্তর",
         ["beginner", "intermediate", "advanced"],
-        format_func=lambda k: {
+        format_func=lambda key: {
             "beginner": "একেবারে নতুন",
             "intermediate": "মাঝারি",
-            "advanced": "উন্নত"
-        }[k]
+            "advanced": "উন্নত",
+        }[key],
+        key="lesson_level",
     )
 
-    if st.button(
-        "✨ নতুন পাঠ তৈরি করুন",
-        type="primary",
-        use_container_width=True
-    ):
+    if st.button("✨ নতুন পাঠ তৈরি করুন", type="primary", width="stretch"):
+        if not topic.strip():
+            st.warning("আগে একটি বিষয়বস্তু লিখো।")
+            return
 
-        if not managers["rate_limiter"].can_request("user"):
-            st.warning(
-                "অপেক্ষা করুন, অনেক রিকোয়েস্ট করা হয়েছে।"
-            )
+        with st.spinner("পাঠ প্রস্তুত হচ্ছে..."):
+            lesson, status = get_lesson(managers, subject, topic, level)
 
+        if lesson:
+            st.session_state.lesson = lesson
+            st.session_state.step_idx = 0
+            st.session_state.pop("player_key", None)
+            st.rerun()
         else:
-            with st.spinner("পাঠ প্রস্তুত হচ্ছে..."):
-
-                new_lesson = (
-                    (
-                        equation_lesson(topic, level)
-                        or quadratic_lesson(topic, level)
-                        or graph_topic_lesson(topic, level)
-                    )
-                    if subject == "math"
-                    else (
-                        physics_lesson(topic, level)
-                        if subject == "physics"
-                        else (
-                            chem_lesson(topic, level)
-                            if subject == "chemistry"
-                            else (
-                                (
-                                    concept_lesson(topic, level)
-                                    or diagram_lesson(
-                                        topic,
-                                        level,
-                                        managers["ai"]
-                                    )
-                                )
-                                if subject == "science"
-                                else None
-                            )
-                        )
-                    )
-                ) or managers["ai"].generate_lesson(
-                    subject,
-                    topic,
-                    "Bengali",
-                    level
-                )
-
-                st.session_state.lesson = new_lesson
-                st.session_state.step_idx = 0
-
-                st.rerun()
+            st.warning(MESSAGES.get(status, MESSAGES["unavailable"]))

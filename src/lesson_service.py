@@ -13,8 +13,10 @@ from src.engines.physics_lesson import physics_lesson
 from src.engines.chem_lesson import chem_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
+from src.engines.subject_lesson import ict_lesson, economics_lesson, statistics_lesson
+from src.ai_engine import load_reference, _NOTES_REQUIRED
 
-CACHE_VERSION = "v1"        # প্রম্পট বা মডেল বদলালে v2 করে দিন
+CACHE_VERSION = "v2"        # প্রম্পট বা মডেল বদলালে v2 করে দিন
 DAILY_AI_BUDGET = 300       # দিনে সর্বোচ্চ নতুন AI পাঠ (সব ছাত্র মিলে)
 COOLDOWN_SECONDS = 60       # ব্যর্থ টপিকে আবার চেষ্টার আগে বিরতি
 LANG = "Bengali"
@@ -23,6 +25,7 @@ AI_TTL = 7 * 24 * 3600
 MESSAGES = {
     "unavailable": "এই মুহূর্তে এই পাঠটি তৈরি করা যাচ্ছে না। কয়েক মিনিট পরে আবার চেষ্টা করো।",
     "budget": "আজকের জন্য নতুন পাঠ তৈরির সীমা শেষ হয়েছে। কাল আবার চেষ্টা করো।",
+    "no_notes": "এই বিষয়ের যাচাই করা শিক্ষকের নোট এখনো যোগ করা হয়নি। নোট যোগ না হওয়া পর্যন্ত তথ্যভিত্তিক পাঠ তৈরি করা হবে না।",
 }
 
 _lock = threading.Lock()
@@ -66,15 +69,21 @@ def _rule_based(subject, topic, level):
         return chem_lesson(topic, level)
     if subject == "science":
         return concept_lesson(topic, level)
+    if subject == "ict":
+        return ict_lesson(topic, level)
+    if subject == "economics":
+        return economics_lesson(topic, level)
+    if subject == "statistics":
+        return statistics_lesson(topic, level)
     return None
 
 
-def _generate(ai, subject, topic, level):
+def _generate(ai, subject, topic, level, reference=None):
     lesson = None
     if subject == "science":
         lesson = diagram_lesson(topic, level, ai)
     if not lesson:
-        lesson = ai.generate_lesson(subject, topic, LANG, level)
+        lesson = ai.generate_lesson(subject, topic, LANG, level, reference=reference)
     if not lesson or lesson.get("_model") == "fallback":
         raise _Unavailable()
     return lesson
@@ -88,6 +97,13 @@ def get_lesson(managers, subject, topic, level):
         lesson = None
     if lesson:
         return lesson, "rule"
+
+    # Require teacher-reviewed source notes for subjects whose facts need verification.
+    reference = None
+    if subject in _NOTES_REQUIRED:
+        reference = load_reference(subject, topic)
+        if not reference:
+            return None, "no_notes"
 
     norm = re.sub(r"\s+", " ", str(topic or "").strip().lower())
     key = f"{CACHE_VERSION}:{subject}:{level}:{LANG}:{norm}"
@@ -109,7 +125,7 @@ def get_lesson(managers, subject, topic, level):
         if not _take_budget():
             raise _OverBudget()
         try:
-            return _generate(managers["ai"], subject, topic, level)
+            return _generate(managers["ai"], subject, topic, level, reference=reference)
         except Exception:
             _failed[key] = time.time()
             raise
