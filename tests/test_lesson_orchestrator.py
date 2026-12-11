@@ -74,6 +74,9 @@ def test_registered_deterministic_subjects_route_to_their_engines():
         ("english", "Parts of speech"),
         ("bangla", "বাংলা ব্যাকরণ: পদ"),
         ("science", "সালোকসংশ্লেষণ"),
+        ("astronomy", "সৌরজগৎ ও গ্রহ"),
+        ("electronics", "ওহমের সূত্র: V=12V, R=4Ω"),
+        ("music", "স্বর, তাল ও ছন্দ: ৮০ BPM 4/4"),
     ]
     for subject, topic in cases:
         lesson, source = generate_lesson({"ai": NeverAI()}, subject, topic)
