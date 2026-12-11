@@ -1,6 +1,7 @@
 import unittest
 
 from src.engines.task_planner import TaskPlanner
+from src.ai_engine import AIEngine
 
 
 class TaskPlannerTests(unittest.TestCase):
@@ -44,6 +45,15 @@ class TaskPlannerTests(unittest.TestCase):
             "original_question": "Explain photosynthesis",
         })
         self.assertIn("checked_knowledge", result["capabilities"])
+
+    def test_ai_failure_does_not_return_unrelated_hard_coded_example(self):
+        engine = AIEngine.__new__(AIEngine)
+        engine.client = None
+        engine.models = []
+        result = engine.generate_lesson("general", "Explain the water cycle", "Bengali", "beginner")
+        self.assertEqual(result.get("_reason"), "generation_failed")
+        self.assertFalse(result.get("_grounded"))
+        self.assertIn("নির্ভরযোগ্য", result["steps"][0]["say"])
 
     def test_unknown_intent_is_safely_normalized(self):
         result = self.planner.plan({
