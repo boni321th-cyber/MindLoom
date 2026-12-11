@@ -29,3 +29,13 @@ def test_math_engines_do_not_claim_unmatched_topics():
     assert equation_lesson("জ্যামিতির ইতিহাস") is None
     assert quadratic_lesson("জ্যামিতির ইতিহাস") is None
     assert graph_topic_lesson("জ্যামিতির ইতিহাস") is None
+
+
+def test_runner_solves_bare_quadratic_expression_with_natural_language():
+    from src.engines.runner import run_subject_engine
+
+    lesson = run_subject_engine("math", "x^2-6x+30 solve it")
+    assert lesson is not None
+    assert "দ্বিঘাত" in lesson["title"]
+    assert any("D = 36 − 120 = −84" in step["text"] for step in lesson["steps"])
+    assert any("বাস্তব সমাধান নেই" in step["text"] for step in lesson["steps"])
