@@ -29,6 +29,25 @@ _api_rate_limiter = None
 _ai_engine = None
 
 
+async def _read_limited_body(request: Request, limit: int, label: str) -> bytes:
+    """Read an upload incrementally so oversized requests are rejected before buffering fully."""
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > limit:
+                raise HTTPException(status_code=413, detail=f"{label} সর্বোচ্চ {limit // (1024 * 1024)} MB হতে পারে।")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length header.")
+    chunks = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status_code=413, detail=f"{label} সর্বোচ্চ {limit // (1024 * 1024)} MB হতে পারে।")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def _ai_managers():
     """Create optional AI/cache services only when a provider key is configured."""
     global _api_cache, _api_rate_limiter, _ai_engine
@@ -120,11 +139,9 @@ async def transcribe_voice(request: Request):
     }
     if mime not in formats:
         raise HTTPException(status_code=415, detail="এই audio format সমর্থিত নয়।")
-    data = await request.body()
+    data = await _read_limited_body(request, 10 * 1024 * 1024, "Voice recording")
     if not data:
         raise HTTPException(status_code=400, detail="কোনো audio পাওয়া যায়নি।")
-    if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Voice recording সর্বোচ্চ 10 MB হতে পারে।")
     managers = _ai_managers()
     if managers is None or managers["ai"].client is None:
         raise HTTPException(status_code=503, detail="Voice transcription-এর জন্য GROQ_API_KEY configure করতে হবে।")
@@ -218,11 +235,9 @@ async def extract_document(request: Request):
     """Extract readable text from a user-provided PDF without storing the file."""
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/pdf":
         raise HTTPException(status_code=415, detail="শুধু PDF ফাইল গ্রহণ করা হয়।")
-    data = await request.body()
+    data = await _read_limited_body(request, 8 * 1024 * 1024, "PDF")
     if not data:
         raise HTTPException(status_code=400, detail="PDF ফাইলটি খালি।")
-    if len(data) > 8 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="PDF সর্বোচ্চ 8 MB হতে পারে।")
     try:
         from pypdf import PdfReader
         reader = PdfReader(io.BytesIO(data), strict=False)
