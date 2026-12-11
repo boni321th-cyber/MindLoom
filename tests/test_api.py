@@ -63,3 +63,11 @@ def test_invalid_learning_level_is_rejected():
         json={"subject": "math", "topic": "2x+1=3", "level": "expert"},
     )
     assert response.status_code == 422
+
+def test_homepage_contains_stepwise_graph_and_practice_controls():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "lesson-toolbar" in response.text
+    assert "renderGraph" in response.text
+    assert "graph-explorer" in response.text
+    assert "practice-check" in response.text
