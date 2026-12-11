@@ -112,6 +112,13 @@ def render_builder_panel(managers):
             for action in plan["actions"]:
                 if action["capability"] == "symbolic_math":
                     action["status"] = "execution_failed"
+        for capability in ("graph_engine", "chemical_equation_balancer"):
+            for action in plan["actions"]:
+                if action["capability"] == capability:
+                    action["status"] = (
+                        "executed" if specialized_lesson is not None
+                        else "execution_failed"
+                    )
 
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
             lesson = specialized_lesson or managers["ai"].generate_lesson(
