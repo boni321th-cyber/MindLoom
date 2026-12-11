@@ -234,6 +234,14 @@ def _add_audio(item):
 
 def render_teaching_stage():
 
+    plan = st.session_state.get("task_plan")
+    if plan and plan.get("actions"):
+        with st.expander("MindLoom execution trace", expanded=False):
+            st.write(f"Subject: {plan.get('subject')} · Intent: {plan.get('intent')}")
+            for action in plan["actions"]:
+                st.write(f"• {action['capability']} — {action.get('status', 'planned')}")
+            st.caption("Candidate or not_executed status means the corresponding tool was not run.")
+
     response = st.session_state.get("response")
     if response is not None:
         render_response(st, response)
