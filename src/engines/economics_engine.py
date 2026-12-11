@@ -42,7 +42,7 @@ class EconomicsEngine:
 
         if "elasticity" in q.lower() or "স্থিতিস্থাপকতা" in q:
             p = re.search(r"price\s+(?:changes?\s+)?from\s+([0-9.]+)\s+to\s+([0-9.]+)", q, re.I)
-            qty = re.search(r"(?:quantity|demand|quantity\s+demanded)\s+(?:changes?\s+)?from\s+([0-9.]+)\s+to\s+([0-9.]+)", q, re.I)
+            qty = re.search(r"(?:quantity\\s+demanded|quantity|demand)\\s+(?:changes?\\s+)?from\\s+([0-9.]+)\\s+to\\s+([0-9.]+)", q, re.I)
             if not p or not qty:
                 return {"ok": False, "error": "Price elasticity requires labelled 'price from P1 to P2' and 'quantity demanded from Q1 to Q2'."}
             p1, p2 = map(float, p.groups())
