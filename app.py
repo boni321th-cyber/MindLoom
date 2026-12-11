@@ -259,6 +259,30 @@ def _render_trusted_sources():
         ))
 
 
+def _render_claim_audit(audit):
+    if not isinstance(audit, dict):
+        return
+    claims = audit.get("claims") or []
+    counts = audit.get("counts") or {}
+    with st.expander("দাবিভিত্তিক Evidence Audit", expanded=False):
+        st.write(f"পরীক্ষিত দাবি: {len(claims)} · Integrity-checked source: {audit.get('integrity_checked_sources', 0)}")
+        if not claims:
+            st.info("এই উত্তরে আলাদা করে audit করার মতো তথ্যভিত্তিক বাক্য পাওয়া যায়নি।")
+        for index, item in enumerate(claims, 1):
+            status = item.get("status")
+            label = {
+                "text_overlap_candidate": "উৎসের লেখার সঙ্গে মিল পাওয়া গেছে; সত্যতা প্রমাণিত নয়",
+                "not_sufficiently_supported_by_retrieved_text": "উপলব্ধ উৎসে যথেষ্ট সমর্থন পাওয়া যায়নি",
+                "no_integrity_checked_source": "যাচাইকৃত উৎস পাওয়া যায়নি",
+            }.get(status, status or "unknown")
+            st.write(f"{index}. {item.get('claim', '')}")
+            st.caption(label)
+            source = item.get("best_source")
+            if source and source.get("url"):
+                st.caption(f"সম্ভাব্য উৎস: {source.get('title', 'Source')} · Text overlap: {source.get('term_overlap', 0):.0%}")
+                st.link_button("উৎস খুলুন", source["url"], key=f"claim_source_{index}_{hash(source['url'])}")
+        st.warning(audit.get("warning", "Text overlap সত্যতা প্রমাণ করে না।"))
+
 def render_teaching_stage():
 
     plan = st.session_state.get("task_plan")
@@ -279,6 +303,7 @@ def render_teaching_stage():
         else:
             st.warning("এই উত্তরের সঙ্গে মিল থাকা স্থানীয় উৎস পাওয়া যায়নি; AI উত্তরটি স্বাধীনভাবে যাচাই করা হয়নি।")
         _render_trusted_sources()
+        _render_claim_audit(response.get("claim_audit"))
         render_response(st, response)
         return
 
@@ -307,6 +332,7 @@ def render_teaching_stage():
             st.warning("এই পাঠের জন্য স্থানীয় যাচাইকৃত উৎস সংযুক্ত নেই; তথ্য স্বাধীনভাবে যাচাই করে নাও।")
 
         _render_trusted_sources()
+        _render_claim_audit(lesson.get("_claim_audit"))
         raw = []
 
         for step_ in lesson["steps"]:
