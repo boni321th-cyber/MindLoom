@@ -41,6 +41,16 @@ class TrustedSourceTests(unittest.TestCase):
         self.assertEqual(len(source["sha256"]), 64)
         self.assertEqual(source["freshness"], "known")
 
+    def test_future_revision_timestamp_is_not_marked_fresh(self):
+        payload = {"query": {"pages": [{
+            "title": "Future", "fullurl": "https://en.wikipedia.org/wiki/Future",
+            "extract": "A sufficiently long source extract for the future date test. " * 4,
+            "revisions": [{"timestamp": "2030-01-01T00:00:00Z"}],
+        }]}}
+        result = TrustedSourceRetriever(opener=lambda *a, **k: FakeResponse(payload), clock=lambda: 1_800_000_000).retrieve("future date")
+        self.assertIsNone(result["sources"][0]["age_days"])
+        self.assertEqual(result["sources"][0]["freshness"], "unknown")
+
     def test_rejects_untrusted_result_url(self):
         payload = {"query": {"pages": [{
             "title": "Bad", "fullurl": "https://evil.example/wiki/Bad",
