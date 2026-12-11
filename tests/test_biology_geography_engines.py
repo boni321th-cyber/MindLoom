@@ -16,7 +16,7 @@ class BiologyEngineTests(unittest.TestCase):
         data = result["result"]
         self.assertEqual(data["genotype_counts"], {"AA": 1, "Aa": 2, "aa": 1})
         self.assertEqual(data["phenotype_counts_under_complete_dominance"],
-                         {"dominant_phenotype": 3, "recessive_phenotype": 1})
+                         {"dominant": 3, "recessive": 1})
 
     def test_homozygous_dominant_cross(self):
         result = self.engine.execute("AA x aa")
