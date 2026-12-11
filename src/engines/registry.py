@@ -6,7 +6,7 @@ SUBJECTS = {
     "chemistry": {"label": "রসায়ন (Chemistry)", "engine": "chemistry", "default_topic": "H2 + O2 -> H2O"},
     "biology": {"label": "জীববিজ্ঞান (Biology)", "engine": "biology", "default_topic": "কোষের গঠন"},
     "statistics": {"label": "পরিসংখ্যান (Statistics)", "engine": "statistics", "default_topic": "2, 4, 4, 6"},
-    "geography": {"label": "ভূগোল ও পরিবেশ (Geography)", "engine": "geography", "default_topic": "জলবায়ু পরিবর্তন"},
+    "geography": {"label": "ভূগোল ও পরিবেশ (Geography)", "engine": "geography", "default_topic": "আবহাওয়া ও জলবায়ু"},
     "history": {"label": "ইতিহাস (History)", "engine": "history", "default_topic": "১৯৭১ সালের মুক্তিযুদ্ধ"},
     "economics": {"label": "অর্থনীতি (Economics)", "engine": "economics", "default_topic": "চাহিদা ও যোগান"},
     "computer": {"label": "কম্পিউটার ও ICT", "engine": "ict", "default_topic": "কম্পিউটারের মৌলিক অংশ"},
