@@ -6,6 +6,8 @@ during serverless startup.
 """
 from __future__ import annotations
 
+import io
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
@@ -125,6 +127,34 @@ def list_diagrams():
     return {"capability": "shared", "diagrams": DIAGRAMS}
 
 
+@app.post("/api/documents/extract")
+async def extract_document(request: Request):
+    """Extract readable text from a user-provided PDF without storing the file."""
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/pdf":
+        raise HTTPException(status_code=415, detail="শুধু PDF ফাইল গ্রহণ করা হয়।")
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="PDF ফাইলটি খালি।")
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="PDF সর্বোচ্চ 8 MB হতে পারে।")
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(data), strict=False)
+        if reader.is_encrypted:
+            raise HTTPException(status_code=422, detail="Password-protected PDF এখন সমর্থিত নয়।")
+        if len(reader.pages) > 100:
+            raise HTTPException(status_code=413, detail="PDF সর্বোচ্চ 100 পৃষ্ঠা হতে পারে।")
+        text = "\\n\\n".join((page.extract_text() or "") for page in reader.pages).strip()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="PDF থেকে লেখা পড়া যায়নি। ফাইলটি পরীক্ষা করুন।") from exc
+    if not text:
+        raise HTTPException(status_code=422, detail="PDF-এ পড়ার মতো text নেই; scanned PDF এখনো সমর্থিত নয়।")
+    return {"pages": len(reader.pages), "characters": len(text), "text": text[:60000],
+            "truncated": len(text) > 60000, "stored": False}
+
+
 @app.get("/", response_class=HTMLResponse)
 def home():
     return HTMLResponse(r"""<!doctype html>
@@ -152,6 +182,7 @@ button{margin-top:16px;background:#17191c;color:#fff;cursor:pointer;font-weight:
 .lesson-toolbar button:disabled{opacity:.45;cursor:not-allowed}
 .voice-question-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.voice-question-row button{width:auto;margin:0}.voice-status{font-size:12px;color:#64748b}
 .progress-list{display:grid;gap:8px;margin-top:12px}.progress-item{padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;font-size:13px}.progress-actions{display:flex;gap:8px;flex-wrap:wrap}.progress-actions button{width:auto;margin:0}
+.document-text{white-space:pre-wrap;max-height:320px;overflow:auto;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;line-height:1.6}
 .voice-toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:#475569}.voice-toggle input{width:auto}
 .lesson-progress{height:6px;background:#edf0f3;border-radius:99px;overflow:hidden;margin:12px 0}
 .lesson-progress span{display:block;height:100%;background:#20252b;width:0;transition:width .2s}
@@ -174,7 +205,7 @@ footer{margin-top:52px;color:#777;font-size:13px}
 <p class="lead">একটি বিষয় বেছে নাও, নিজের স্তর অনুযায়ী পাঠ তৈরি করো, ধাপে ধাপে শিখো এবং প্রয়োজনীয় ডায়াগ্রাম দেখো।</p>
 <div class="grid" id="subjects"><article class="card"><h2>Mathematics</h2><p>Equations, graphs and symbolic reasoning</p></article><article class="card"><h2>Physics</h2><p>Concepts, units and simulations</p></article><article class="card"><h2>Chemistry</h2><p>Reactions, molecules and calculations</p></article><article class="card"><h2>Biology</h2><p>Living systems and visual learning</p></article></div>
 <section class="panel"><h2>একটি পাঠ শুরু করো</h2><form id="lesson-form"><label for="subject">বিষয় / Subject</label><select id="subject" required></select><label for="level">শেখার স্তর</label><select id="level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><label for="topic">টপিক / Topic</label><input id="topic" maxlength="240" placeholder="যেমন: x² − 6x + 30 solve it" required><div class="voice-question-row"><button id="voice-question" type="button">🎙️ কণ্ঠে প্রশ্ন বলুন</button><button id="voice-question-stop" type="button" disabled>থামুন</button><span id="voice-question-status" class="voice-status" aria-live="polite">বাংলায় প্রশ্ন বলুন; লেখা এখানে আসবে।</span></div><button type="submit">পাঠ তৈরি করো</button></form><div id="lesson-result" aria-live="polite"></div></section>
-<section class="panel" id="student-progress"><h2>শেখার অগ্রগতি ও Revision</h2><p id="progress-summary">এই ব্রাউজারে সম্পন্ন পাঠের অগ্রগতি সংরক্ষিত হবে।</p><div class="progress-actions"><button id="enable-reminders" type="button">রিমাইন্ডার চালু করুন</button><button id="refresh-progress" type="button">অগ্রগতি আপডেট</button></div><div id="progress-items" class="progress-list" aria-live="polite"></div></section><section class="panel"><h2>Engine diagnostics</h2><p>প্রতিটি subject engine তার নির্ধারিত sample topic দিয়ে পরীক্ষা করুন।</p><button id="run-tests" type="button">Test all subject engines</button><div id="engine-results" aria-live="polite"></div></section>
+<section class="panel" id="document-learning"><h2>PDF থেকে শেখার নোট</h2><p>সর্বোচ্চ 8 MB এবং 100 পৃষ্ঠার text-based PDF দিন। ফাইল server-এ সংরক্ষণ করা হবে না।</p><input id="pdf-file" type="file" accept="application/pdf,.pdf"><button id="extract-pdf" type="button">PDF-এর লেখা পড়ুন</button><div id="pdf-status" aria-live="polite"></div><pre id="pdf-text" class="document-text"></pre></section><section class="panel" id="student-progress"><h2>শেখার অগ্রগতি ও Revision</h2><p id="progress-summary">এই ব্রাউজারে সম্পন্ন পাঠের অগ্রগতি সংরক্ষিত হবে।</p><div class="progress-actions"><button id="enable-reminders" type="button">রিমাইন্ডার চালু করুন</button><button id="refresh-progress" type="button">অগ্রগতি আপডেট</button></div><div id="progress-items" class="progress-list" aria-live="polite"></div></section><section class="panel"><h2>Engine diagnostics</h2><p>প্রতিটি subject engine তার নির্ধারিত sample topic দিয়ে পরীক্ষা করুন।</p><button id="run-tests" type="button">Test all subject engines</button><div id="engine-results" aria-live="polite"></div></section>
 <footer>MindLoom · Preview foundation · API health: <span id="health">checking…</span></footer>
 </main><script>
 const byId=id=>document.getElementById(id);
@@ -183,6 +214,7 @@ function readProgress(){try{const value=JSON.parse(localStorage.getItem(PROGRESS
 function renderProgress(){const items=readProgress(),now=Date.now(),due=items.filter(x=>x.nextReviewAt<=now);byId('progress-summary').textContent=items.length+'টি পাঠ সম্পন্ন · '+due.length+'টি revision বাকি (এই browser-এ সংরক্ষিত)।';const host=byId('progress-items');host.replaceChildren();items.slice().sort((a,b)=>a.nextReviewAt-b.nextReviewAt).forEach(item=>{const row=make('div','progress-item');row.append(make('strong','',item.title),make('div','',item.subject+' · '+item.topic),make('div','',item.nextReviewAt<=now?'Revision বাকি':'পরবর্তী revision: '+new Date(item.nextReviewAt).toLocaleString()));const reviewed=make('button','','Revision complete');reviewed.type='button';reviewed.addEventListener('click',()=>{const latest=readProgress(),entry=latest.find(x=>x.key===item.key);if(!entry)return;entry.reviewCount=(entry.reviewCount||0)+1;const days=[1,3,7,14,30][Math.min(entry.reviewCount,4)];entry.nextReviewAt=Date.now()+days*86400000;localStorage.setItem(PROGRESS_KEY,JSON.stringify(latest));renderProgress();});row.append(reviewed);host.append(row);});if(!items.length)host.append(make('p','pill','এখনো কোনো পাঠ সম্পন্ন হয়নি।'));}
 function completeCurrentLesson(subject,topic,title){const items=readProgress(),key=subject+'::'+topic.toLowerCase();const now=Date.now(),existing=items.find(x=>x.key===key);if(existing){existing.completedAt=now;existing.nextReviewAt=now+86400000;existing.reviewCount=(existing.reviewCount||0)+1;existing.title=title;}else items.push({key,subject,topic,title,completedAt:now,nextReviewAt:now+86400000,reviewCount:0});try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(items));renderProgress();return true;}catch(error){return false;}}
 byId('refresh-progress').addEventListener('click',renderProgress);
+byId('extract-pdf').addEventListener('click',async()=>{const file=byId('pdf-file').files[0],status=byId('pdf-status'),output=byId('pdf-text');output.textContent='';if(!file){status.textContent='আগে একটি PDF নির্বাচন করুন।';return;}if(file.size>8*1024*1024){status.textContent='PDF সর্বোচ্চ 8 MB হতে পারে।';return;}status.textContent='PDF পড়া হচ্ছে…';try{const response=await fetch('/api/documents/extract',{method:'POST',headers:{'Content-Type':'application/pdf'},body:await file.arrayBuffer()});const data=await response.json();if(!response.ok)throw new Error(data.detail||'PDF পড়া যায়নি');output.textContent=data.text;status.textContent=data.pages+' পৃষ্ঠা · '+data.characters+' characters'+(data.truncated?' · প্রথম 60,000 characters দেখানো হয়েছে':'')+' · server-এ সংরক্ষিত হয়নি।';}catch(error){status.textContent='সমস্যা: '+error.message;}});
 byId('enable-reminders').addEventListener('click',async()=>{if(!('Notification' in window)){byId('progress-summary').textContent='এই browser notification সমর্থন করে না।';return;}const permission=await Notification.requestPermission();if(permission==='granted'){const due=readProgress().filter(x=>x.nextReviewAt<=Date.now());if(due.length)new Notification('MindLoom revision reminder',{body:due.length+'টি পাঠ revision করার সময় হয়েছে।'});byId('progress-summary').textContent='Browser reminder permission চালু হয়েছে। Reminder দেখাতে MindLoom খোলা থাকতে হবে।';}else byId('progress-summary').textContent='Notification permission দেওয়া হয়নি; revision তালিকা এখানেই দেখা যাবে।';});
 renderProgress();
 let questionRecognition=null;
