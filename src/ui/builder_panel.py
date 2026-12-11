@@ -63,7 +63,7 @@ def render_builder_panel(managers):
             st.caption(f"SHA-256: {evidence['sha256']}")
             st.caption(evidence["verification_note"])
         else:
-            st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় যাচাইকৃত নোট পাওয়া যায়নি।")
+            st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় নোট পাওয়া যায়নি।")
 
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
             lesson = managers["ai"].generate_lesson(
