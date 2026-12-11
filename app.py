@@ -238,6 +238,11 @@ def render_teaching_stage():
         arithmetic = tool_results.get("safe_arithmetic")
         if arithmetic:
             st.success(f"গণিত যাচাই: {arithmetic['expression']} = {arithmetic['value']}")
+        symbolic = tool_results.get("symbolic_math")
+        if symbolic:
+            roots = ", ".join(item["exact"] for item in symbolic.get("solutions", [])) or "কোনো বাস্তব সমাধান নেই"
+            st.success(f"সমীকরণের সমাধান: {symbolic['equation']} → x = {roots}")
+            st.caption(symbolic.get("verification", ""))
 
         evidence_meta = lesson.get("_evidence") or {}
         if evidence_meta.get("source_path"):
