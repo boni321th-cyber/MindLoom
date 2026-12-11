@@ -1,0 +1,58 @@
+import unittest
+
+from src.engines.task_planner import TaskPlanner
+
+
+class TaskPlannerTests(unittest.TestCase):
+    def setUp(self):
+        self.planner = TaskPlanner()
+
+    def test_rejects_missing_route(self):
+        self.assertFalse(self.planner.plan({"ok": False})["ok"])
+
+    def test_rejects_empty_question(self):
+        self.assertFalse(self.planner.plan({"ok": True, "topic": ""})["ok"])
+
+    def test_keeps_question_and_default_lesson_capability(self):
+        question = "Explain why seasons change."
+        result = self.planner.plan({
+            "ok": True, "subject": "science", "intent": "explain",
+            "topic": question, "original_question": question,
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["question"], question)
+        self.assertIn("lesson_generation", result["capabilities"])
+
+    def test_math_calculation_marks_symbolic_check_as_candidate(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "math", "intent": "calculate",
+            "original_question": "Solve 2x + 3 = 7",
+        })
+        action = next(a for a in result["actions"] if a["capability"] == "symbolic_math_candidate")
+        self.assertEqual(action["status"], "available_only_if_engine_is_configured")
+
+    def test_visual_request_marks_visualization_as_candidate(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "math", "intent": "explain",
+            "original_question": "Draw a graph of y = x squared",
+        })
+        self.assertIn("visualization_candidate", result["capabilities"])
+
+    def test_sensitive_fact_subject_requires_checked_knowledge(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "biology", "intent": "explain",
+            "original_question": "Explain photosynthesis",
+        })
+        self.assertIn("checked_knowledge", result["capabilities"])
+
+    def test_unknown_intent_is_safely_normalized(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "general", "intent": "run_shell",
+            "original_question": "What is a metaphor?",
+        })
+        self.assertEqual(result["intent"], "other")
+        self.assertEqual(result["execution_status"], "plan_created_not_executed")
+
+
+if __name__ == "__main__":
+    unittest.main()
