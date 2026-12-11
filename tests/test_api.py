@@ -98,3 +98,13 @@ def test_lesson_voice_uses_current_step_and_can_auto_advance():
     assert "currentStep.say" in response.text
     assert "শোনা শেষ হলে পরের ধাপ" in response.text
     assert "autoAdvanceInput.checked&&index<steps.length-1" in response.text
+
+ 
+def test_homepage_exposes_student_progress_and_revision_reminders():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "mindloom.learning.progress.v1" in response.text
+    assert "completeCurrentLesson" in response.text
+    assert "nextReviewAt" in response.text
+    assert "Notification.requestPermission" in response.text
+    assert "পাঠ সম্পন্ন" in response.text
