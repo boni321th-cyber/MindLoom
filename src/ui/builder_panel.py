@@ -10,6 +10,7 @@ from src.engines.physics_lesson import physics_lesson
 from src.engines.graph_lesson import graph_lesson_steps
 from src.engines.trusted_source_retriever import TrustedSourceRetriever
 from src.engines.evidence_verifier import EvidenceVerifier
+from src.engines.claim_evidence_auditor import ClaimEvidenceAuditor, extract_claims
 
 
 def render_builder_panel(managers):
@@ -160,6 +161,10 @@ def render_builder_panel(managers):
                     intent=route["intent"],
                     reference=reference_material,
                 )
+            if response.get("ok"):
+                response["claim_audit"] = ClaimEvidenceAuditor().audit(
+                    extract_claims(response), trusted_sources
+                )
             for action in plan["actions"]:
                 if action["capability"] == "lesson_generation":
                     action["status"] = "executed" if response.get("ok") else "execution_failed"
@@ -200,6 +205,18 @@ def render_builder_panel(managers):
             tool_results["symbolic_math"] = symbolic_result
         if tool_results:
             lesson["_tool_results"] = tool_results
+
+        lesson_claims = [
+            str(step.get("say") or "")
+            for step in lesson.get("steps", [])
+            if isinstance(step, dict) and str(step.get("say") or "").strip()
+        ]
+        lesson_audit_response = {
+            "blocks": [{"type": "paragraph", "content": claim} for claim in lesson_claims]
+        }
+        lesson["_claim_audit"] = ClaimEvidenceAuditor().audit(
+            extract_claims(lesson_audit_response), trusted_sources
+        )
 
         if evidence:
             lesson["_evidence"] = {
