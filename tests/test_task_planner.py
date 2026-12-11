@@ -65,6 +65,32 @@ class TaskPlannerTests(unittest.TestCase):
         self.assertIn("Compare the requested items", compare_prompt)
         self.assertNotEqual(translate_prompt, compare_prompt)
 
+    def test_biology_question_can_be_answered_without_local_notes_but_is_unverified(self):
+        from types import SimpleNamespace
+
+        lesson_json = (
+            '{"title":"Photosynthesis","steps":['
+            '{"say":"Plants use light energy to make food.","draw":{"type":"text","content":"Photosynthesis"}},'
+            '{"say":"Chlorophyll absorbs light in green plant cells.","draw":{"type":"text","content":"Chlorophyll"}},'
+            '{"say":"The process supports plant growth.","draw":{"type":"text","content":"Plant growth"}}]}'
+        )
+        message = SimpleNamespace(content=lesson_json)
+        choice = SimpleNamespace(message=message, finish_reason="stop")
+        completions = SimpleNamespace(create=lambda **kwargs: SimpleNamespace(choices=[choice]))
+        engine = AIEngine.__new__(AIEngine)
+        engine.client = SimpleNamespace(
+            chat=SimpleNamespace(completions=completions)
+        )
+        engine.models = ["test-model"]
+
+        result = engine.generate_lesson(
+            "biology", "Explain photosynthesis", "English", "beginner", reference=None
+        )
+        self.assertEqual(result.get("_reason"), None)
+        self.assertFalse(result.get("_grounded"))
+        self.assertFalse(result.get("_source_supported"))
+        self.assertEqual(len(result["steps"]), 3)
+
     def test_ai_failure_does_not_return_unrelated_hard_coded_example(self):
         engine = AIEngine.__new__(AIEngine)
         engine.client = None
