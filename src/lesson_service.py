@@ -106,7 +106,7 @@ def get_lesson(managers, subject, topic, level):
     if lesson:
         return lesson, "rule"
 
-    norm = re.sub(r"\\s+", " ", topic.lower())
+    norm = re.sub(r"\s+", " ", topic.lower())
     key = f"{CACHE_VERSION}:{subject}:{level}:{LANG}:{norm}"
     cache = managers["cache"]
 
