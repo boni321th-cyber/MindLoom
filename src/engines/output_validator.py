@@ -154,40 +154,62 @@ class EngineOutputValidator:
             domain_checked = True
         elif capability == "biology_engine":
             result = payload.get("result")
-            if not isinstance(result, dict) or payload.get("operation") != "monohybrid_cross":
-                return self._blocked("Biology cross output is malformed.")
+            if not isinstance(result, dict) or payload.get("operation") != "genetic_cross":
+                return self._blocked("Biology genetic-cross output is malformed.")
             parents = result.get("parental_genotypes")
-            if not isinstance(parents, list) or len(parents) != 2 or any(not isinstance(x, str) or len(x) != 2 for x in parents):
+            if not isinstance(parents, list) or len(parents) != 2 or any(not isinstance(x, str) for x in parents):
                 return self._blocked("Biology parental genotypes are malformed.")
             first, second = parents
-            locus = first[0].casefold()
-            if any(ch.casefold() != locus for ch in first + second):
-                return self._blocked("Biology cross contains incompatible loci.")
+            if len(first) not in (2, 4) or len(first) != len(second):
+                return self._blocked("Biology cross supports one or two matching loci.")
+            locus_count = len(first) // 2
+            for genotype in (first, second):
+                for i in range(0, len(genotype), 2):
+                    if genotype[i].casefold() != genotype[i+1].casefold():
+                        return self._blocked("Biology genotype contains incompatible alleles.")
+            for i in range(0, len(first), 2):
+                if first[i].casefold() != second[i].casefold():
+                    return self._blocked("Biology parental loci do not match.")
+            import itertools
+            def gametes(genotype):
+                return ["".join(items) for items in itertools.product(*[list(genotype[i:i+2]) for i in range(0, len(genotype), 2)])]
+            def canonical(pair):
+                return "".join(sorted(pair, key=str.islower))
+            ga, gb = gametes(first), gametes(second)
             expected = []
-            for a in first:
-                for b in second:
-                    pair = a + b
-                    expected.append("".join(sorted(pair, key=str.islower)))
+            for a in ga:
+                for b in gb:
+                    expected.append("".join(canonical(a[i] + b[i]) for i in range(locus_count)))
             from collections import Counter
             counts = dict(sorted(Counter(expected).items()))
+            total = len(expected)
             if result.get("offspring") != expected or result.get("genotype_counts") != counts:
                 return self._blocked("Biology offspring/genotype counts failed recomputation.")
             probs = result.get("genotype_probabilities")
             if not isinstance(probs, dict) or set(probs) != set(counts):
                 return self._blocked("Biology genotype probabilities are invalid.")
             try:
-                if any(not math.isclose(float(probs[k]), v/4, rel_tol=1e-12, abs_tol=1e-12) for k, v in counts.items()):
+                if any(not math.isclose(float(probs[k]), v/total, rel_tol=1e-12, abs_tol=1e-12) for k, v in counts.items()):
                     return self._blocked("Biology genotype probabilities are invalid.")
             except (TypeError, ValueError, OverflowError):
                 return self._blocked("Biology genotype probabilities are malformed.")
-            dominant = sum(v for genotype, v in counts.items() if any(ch.isupper() for ch in genotype))
-            if result.get("phenotype_counts_under_complete_dominance") != {"dominant_phenotype": dominant, "recessive_phenotype": 4-dominant}:
+            phenotype_counts = Counter()
+            for genotype, count in Counter(expected).items():
+                phenotype = "".join("dominant" if any(ch.isupper() for ch in genotype[i:i+2]) else "recessive"
+                                    for i in range(0, len(genotype), 2))
+                phenotype_counts[phenotype] += count
+            if result.get("phenotype_counts_under_complete_dominance") != dict(sorted(phenotype_counts.items())):
                 return self._blocked("Biology phenotype grouping failed recomputation.")
-            if not isinstance(result.get("assumption"), str) or "complete dominance" not in result["assumption"].lower():
+            assumption = result.get("assumption")
+            if not isinstance(assumption, str) or "complete dominance" not in assumption.lower():
                 return self._blocked("Biology inheritance assumptions are missing.")
+            if locus_count == 2 and "independent assortment" not in assumption.lower():
+                return self._blocked("Dihybrid independent-assortment assumption is missing.")
+            if result.get("outcome_count") != total or result.get("cross_type") != ("monohybrid" if locus_count == 1 else "dihybrid"):
+                return self._blocked("Biology cross metadata is inconsistent.")
             if not isinstance(payload.get("steps"), list) or not payload["steps"] or not all(isinstance(s, str) and s.strip() for s in payload["steps"]):
                 return self._blocked("Biology reasoning steps are malformed.")
-            checks.append("monohybrid_outcomes_recomputed")
+            checks.append("genetic_cross_outcomes_recomputed")
             domain_checked = True
         elif capability == "geography_engine":
             result = payload.get("result")
