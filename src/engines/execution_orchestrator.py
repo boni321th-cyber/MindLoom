@@ -1,0 +1,61 @@
+"""Question-route execution coordinator for registered MindLoom engines."""
+from __future__ import annotations
+
+from typing import Any
+
+from src.engines.engine_registry import EngineRegistry, build_default_registry
+
+
+class ExecutionOrchestrator:
+    """Execute only explicitly registered capabilities supported by a validated route."""
+
+    def __init__(self, registry: EngineRegistry | None = None) -> None:
+        self.registry = registry or build_default_registry()
+
+    def execute(self, route: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(route, dict) or not route.get("ok"):
+            return {"ok": False, "status": "invalid_route", "error": "A successful question route is required.", "executions": []}
+
+        subject = str(route.get("subject") or "general").strip().lower()
+        question = str(route.get("original_question") or route.get("topic") or "").strip()
+        if not question:
+            return {"ok": False, "status": "invalid_route", "error": "The student question is missing.", "executions": []}
+
+        candidates: list[tuple[str, dict[str, Any]]] = []
+        if subject == "math":
+            if route.get("expression"):
+                candidates.append(("safe_arithmetic", {"expression": route["expression"]}))
+            if route.get("equation"):
+                candidates.append(("symbolic_math", {"equation": route["equation"]}))
+        if route.get("graph_expression"):
+            candidates.append(("graph_engine", {"graph_expression": route["graph_expression"]}))
+        if subject == "chemistry" and route.get("chemical_equation"):
+            candidates.append(("chemical_equation_balancer", {
+                "chemical_equation": route["chemical_equation"], "level": route.get("level", "beginner")
+            }))
+        if subject == "physics":
+            candidates.append(("physics_projectile_engine", {"question": question, "level": route.get("level", "beginner")}))
+
+        executions = []
+        for name, payload in candidates:
+            result = self.registry.execute(name, payload, subject=subject)
+            executions.append(result)
+
+        succeeded = [item for item in executions if item.get("ok")]
+        failed = [item for item in executions if not item.get("ok")]
+        if not executions:
+            status = "no_matching_capability"
+        elif succeeded and failed:
+            status = "partially_executed"
+        elif succeeded:
+            status = "executed"
+        else:
+            status = "execution_failed"
+        return {
+            "ok": bool(succeeded),
+            "status": status,
+            "subject": subject,
+            "question": question,
+            "executions": executions,
+            "available_capabilities": [item["name"] for item in self.registry.list_capabilities()],
+        }
