@@ -1,0 +1,54 @@
+import unittest
+from types import SimpleNamespace
+
+from src.engines.question_router import QuestionRouter
+
+
+class FakeCompletions:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def create(self, **kwargs):
+        message = SimpleNamespace(content=self.payload)
+        choice = SimpleNamespace(message=message)
+        return SimpleNamespace(choices=[choice])
+
+
+class FakeAI:
+    models = ["test-model"]
+
+    def __init__(self, payload):
+        self.client = SimpleNamespace(
+            chat=SimpleNamespace(completions=FakeCompletions(payload))
+        )
+
+
+class QuestionRouterTests(unittest.TestCase):
+    def test_extracts_numeric_expression_present_in_question(self):
+        ai = FakeAI(
+            '{"subject":"math","intent":"calculate","topic":"Calculate 12 * 3",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"12 * 3"}'
+        )
+        result = QuestionRouter(ai).understand("Calculate 12 * 3")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["expression"], "12 * 3")
+
+    def test_discards_expression_with_numbers_not_in_question(self):
+        ai = FakeAI(
+            '{"subject":"math","intent":"calculate","topic":"Calculate 12 * 3",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"100 + 1"}'
+        )
+        result = QuestionRouter(ai).understand("Calculate 12 * 3")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["expression"], "")
+
+    def test_no_model_client_returns_clear_error(self):
+        ai = SimpleNamespace(client=None, models=[])
+        result = QuestionRouter(ai).understand("Calculate 2 + 2")
+        self.assertFalse(result["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()
