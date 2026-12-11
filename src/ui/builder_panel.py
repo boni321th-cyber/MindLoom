@@ -93,7 +93,7 @@ def render_builder_panel(managers):
         elif "safe_arithmetic" in execution_by_name:
             st.info("এই প্রশ্নের গাণিতিক অংশটি নিরাপদ numeric calculator দিয়ে যাচাই করা যায়নি।")
 
-        for capability in ("statistics_engine", "economics_engine", "ict_engine"):
+        for capability in ("statistics_engine", "economics_engine", "ict_engine", "biology_engine", "geography_engine"):
             item = execution_by_name.get(capability)
             if item and item.get("ok"):
                 result = item["result"]
