@@ -244,6 +244,13 @@ def render_teaching_stage():
 
     response = st.session_state.get("response")
     if response is not None:
+        evidence_result = st.session_state.get("knowledge_evidence") or {}
+        evidence = evidence_result.get("evidence")
+        if evidence:
+            st.caption(f"স্থানীয় নোট: {evidence['source_path']} · SHA-256: {evidence['sha256'][:12]}…")
+            st.warning("স্থানীয় নোট ব্যবহৃত হয়েছে; এটি শিক্ষক-পর্যালোচিত বা স্বাধীনভাবে যাচাইকৃত বলে প্রমাণিত নয়।")
+        else:
+            st.warning("এই উত্তরের সঙ্গে মিল থাকা স্থানীয় উৎস পাওয়া যায়নি; AI উত্তরটি স্বাধীনভাবে যাচাই করা হয়নি।")
         render_response(st, response)
         return
 
