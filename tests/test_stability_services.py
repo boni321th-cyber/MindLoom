@@ -55,4 +55,4 @@ def test_cache_cleanup_removes_expired_files_and_enforces_disk_caps(tmp_path):
     cache.cleanup_disk()
     files = list(cache.lessons_dir.glob("*.json"))
     assert len(files) <= 2
-    assert all("expired" not in path.name for path in files)
+    assert expired_path not in files
