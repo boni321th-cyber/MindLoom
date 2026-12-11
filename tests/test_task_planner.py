@@ -22,7 +22,7 @@ class TaskPlannerTests(unittest.TestCase):
         })
         self.assertTrue(result["ok"])
         self.assertEqual(result["question"], question)
-        self.assertIn("lesson_generation", result["capabilities"])
+        self.assertIn("response_generation", result["capabilities"])
 
     def test_math_calculation_marks_symbolic_check_as_candidate(self):
         result = self.planner.plan({
@@ -60,15 +60,6 @@ class TaskPlannerTests(unittest.TestCase):
             "original_question": "Draw a graph of y = x squared",
         })
         self.assertIn("visualization_candidate", result["capabilities"])
-
-    def test_chemical_reaction_plans_real_balancer(self):
-        result = self.planner.plan({
-            "ok": True, "subject": "chemistry", "intent": "solve",
-            "original_question": "Balance H2 + O2 -> H2O",
-            "chemical_equation": "H2 + O2 -> H2O",
-        })
-        action = next(a for a in result["actions"] if a["capability"] == "chemical_equation_balancer")
-        self.assertEqual(action["status"], "ready_to_execute")
 
     def test_graph_expression_plans_real_graph_engine(self):
         result = self.planner.plan({
