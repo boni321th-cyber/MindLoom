@@ -55,6 +55,21 @@ class LessonPlayer:
  .dsvg .dns{font-size:12px;fill:#607d8b}
  .dsvg .del{font-size:13.5px;font-weight:600;fill:#263238;stroke:#fff;stroke-width:5px;paint-order:stroke}
  .dsvg .dbn{font-size:13px;font-weight:700;fill:#fff}
+ @media(max-width:640px){
+   body{gap:6px}
+   #page{padding:0 10px}
+   .line{font-size:19px;line-height:1.5;min-height:0}
+   .note{font-size:16px;line-height:1.5}
+   .gbox{height:250px}
+   #cap{font-size:.94rem;max-height:92px;padding:9px 10px}
+   .bar{gap:5px}
+   .bar button{padding:8px 9px;font-size:.82rem;flex:1 1 auto}
+   .ctl{font-size:.8rem;gap:3px}
+   .ctl input[type=range]{width:72px}
+   .wbox{overflow-x:auto}
+   .weq{font-size:19px;line-height:1.7}
+   .scenebox{min-height:280px}
+ }
 </style></head><body>
 <div id="page"></div>
 <div id="cap"></div>
