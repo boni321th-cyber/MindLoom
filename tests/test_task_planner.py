@@ -24,13 +24,13 @@ class TaskPlannerTests(unittest.TestCase):
         self.assertEqual(result["question"], question)
         self.assertIn("response_generation", result["capabilities"])
 
-    def test_math_calculation_marks_symbolic_check_as_candidate(self):
+    def test_missing_equation_does_not_create_a_fake_symbolic_candidate(self):
         result = self.planner.plan({
             "ok": True, "subject": "math", "intent": "calculate",
-            "original_question": "Solve 2x + 3 = 7",
+            "original_question": "Solve a math problem",
         })
-        action = next(a for a in result["actions"] if a["capability"] == "symbolic_math_candidate")
-        self.assertEqual(action["status"], "not_executed")
+        self.assertNotIn("symbolic_math_candidate", result["capabilities"])
+        self.assertNotIn("symbolic_math", result["capabilities"])
 
     def test_equation_route_plans_real_symbolic_executor(self):
         result = self.planner.plan({
