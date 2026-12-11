@@ -15,7 +15,7 @@ def validate_response(payload: dict) -> dict:
         return {"ok": False, "error": "Response must contain 1 to 30 content blocks."}
     clean = []
     for block in blocks:
-        if not isinstance(block, dict) or block.get("type") not in _ALLOWED:
+        if not isinstance(block, dict) or not isinstance(block.get("type"), str) or block.get("type") not in _ALLOWED:
             return {"ok": False, "error": "Unsupported response block."}
         kind = block["type"]
         if kind == "table":
