@@ -19,11 +19,11 @@ class ExecutionOrchestrator:
         if not question:
             return {"ok": False, "status": "invalid_route", "error": "The student question is missing.", "executions": []}
         candidates: list[tuple[str, dict[str, Any]]] = []
-        if subject == "math":
-            if route.get("expression"):
-                candidates.append(("safe_arithmetic", {"expression": route["expression"]}))
-            if route.get("equation"):
-                candidates.append(("symbolic_math", {"equation": route["equation"]}))
+        # Select reusable tools from validated extracted inputs, not subject labels.
+        if route.get("expression"):
+            candidates.append(("safe_arithmetic", {"expression": route["expression"]}))
+        if route.get("equation"):
+            candidates.append(("symbolic_math", {"equation": route["equation"]}))
         if route.get("graph_expression"):
             candidates.append(("graph_engine", {"graph_expression": route["graph_expression"]}))
         if subject == "chemistry" and route.get("chemical_equation"):
