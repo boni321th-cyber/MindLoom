@@ -32,6 +32,14 @@ class TaskPlannerTests(unittest.TestCase):
         action = next(a for a in result["actions"] if a["capability"] == "symbolic_math_candidate")
         self.assertEqual(action["status"], "available_only_if_engine_is_configured")
 
+    def test_equation_route_plans_real_symbolic_executor(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "math", "intent": "solve",
+            "original_question": "Solve x² - 4 = 0", "equation": "x² - 4 = 0",
+        })
+        action = next(a for a in result["actions"] if a["capability"] == "symbolic_math")
+        self.assertEqual(action["status"], "ready_to_execute")
+
     def test_adds_safe_arithmetic_only_when_expression_is_present(self):
         result = self.planner.plan({
             "ok": True, "subject": "math", "intent": "calculate",
