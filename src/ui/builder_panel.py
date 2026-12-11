@@ -32,6 +32,9 @@ def render_builder_panel(managers):
 
         st.session_state.response = None
         st.session_state.lesson = None
+        st.session_state.task_plan = None
+        st.session_state.question_route = None
+        st.session_state.knowledge_evidence = None
 
         if not managers["rate_limiter"].can_request("user"):
             st.warning("একটু অপেক্ষা করে আবার চেষ্টা করো।")
