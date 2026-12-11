@@ -1,6 +1,7 @@
 import streamlit as st
 
 from src.engines.question_router import QuestionRouter
+from src.engines.task_planner import TaskPlanner
 
 
 def render_builder_panel(managers):
@@ -37,7 +38,19 @@ def render_builder_panel(managers):
                 st.error(route.get("error", "প্রশ্নটি বোঝা যায়নি।"))
             return
 
+        plan = TaskPlanner().plan(route)
+        if not plan.get("ok"):
+            st.error(plan.get("error", "কাজের পরিকল্পনা তৈরি করা যায়নি।"))
+            return
+
         st.session_state.question_route = route
+        st.session_state.task_plan = plan
+        with st.expander("MindLoom-এর কাজের পরিকল্পনা", expanded=False):
+            st.write(f"বিষয়: {plan['subject']} · কাজ: {plan['intent']}")
+            for action in plan["actions"]:
+                st.write(f"• {action['capability']}: {action['purpose']}")
+            st.caption("এটি পরিকল্পনা; candidate capability-গুলো এখনো স্বয়ংক্রিয়ভাবে execute হয় না।")
+
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
             lesson = managers["ai"].generate_lesson(
                 route["subject"],
