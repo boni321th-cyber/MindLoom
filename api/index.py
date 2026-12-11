@@ -38,65 +38,48 @@ def subjects():
 @app.post("/api/lesson/preview")
 def lesson_preview(payload: LessonRequest):
     from fastapi import HTTPException
-    from src.engines import biology, statistics, geography, economics, ict, language, astronomy, music, history
-    from src.engines.physics_lesson import physics_lesson
-    from src.engines.chem_lesson import chem_lesson
-    from src.engines.concepts import concept_lesson
-    from src.engines.equation_lesson import equation_lesson
-    from src.engines.graph_topic import graph_topic_lesson
-    from src.engines.graph_lesson import graph_lesson_steps
-
+    from src.engines.runner import run_subject_engine, get_shared_diagram
     subject = payload.subject.strip().lower()
     topic = payload.topic.strip()
     if subject not in SUBJECT_REGISTRY:
         raise HTTPException(status_code=404, detail="Unknown subject")
-    level = "beginner"
-    lesson = None
-    if subject == "math":
-        lesson = graph_topic_lesson(topic) or equation_lesson(topic, level)
-        if lesson is None:
-            steps = graph_lesson_steps(topic)
-            lesson = {"title": topic, "steps": steps, "_model": "GraphLesson"} if steps else None
-    elif subject == "physics":
-        lesson = physics_lesson(topic, level)
-    elif subject == "chemistry":
-        lesson = chem_lesson(topic, level)
-    elif subject == "biology":
-        lesson = biology.biology_lesson(topic, level)
-    elif subject == "statistics":
-        lesson = statistics.statistics_lesson(topic, level)
-    elif subject == "geography":
-        lesson = geography.geography_lesson(topic, level)
-    elif subject == "economics":
-        lesson = economics.economics_lesson(topic, level)
-    elif subject == "computer":
-        lesson = ict.ict_lesson(topic, level)
-    elif subject in {"english", "bangla"}:
-        lesson = language.language_lesson(subject, topic, level)
-    elif subject == "science":
-        lesson = concept_lesson(topic, level)
-    elif subject == "history":
-        lesson = history.history_lesson(topic, level)
-    elif subject == "astronomy":
-        lesson = astronomy.astronomy_lesson(topic, level)
-    elif subject == "music":
-        lesson = music.music_lesson(topic, level)
-    if not lesson:
-        return {
-            "accepted": False,
-            "subject": subject,
-            "topic": topic,
-            "message": "এই বিষয়ের জন্য নির্দিষ্ট topic এখনো engine-এ সমর্থিত নয়। অন্যভাবে topic লিখুন।",
-            "diagrams_available": DIAGRAM_CAPABILITIES,
-        }
-    return {
-        "accepted": True,
-        "subject": subject,
-        "topic": topic,
-        "language": payload.language,
-        "lesson": lesson,
-        "diagrams_available": DIAGRAM_CAPABILITIES,
-    }
+    lesson = run_subject_engine(subject, topic, "beginner")
+    if not isinstance(lesson, dict) or not lesson.get("steps"):
+        return {"accepted": False, "subject": subject, "topic": topic,
+                "message": "এই topic-এর জন্য এখনো নির্দিষ্ট lesson পাওয়া যায়নি। অন্যভাবে topic লিখে চেষ্টা করুন।",
+                "diagram": get_shared_diagram(topic)}
+    return {"accepted": True, "subject": subject, "topic": topic,
+            "language": payload.language, "lesson": lesson, "diagram": get_shared_diagram(topic)}
+
+
+@app.get("/api/engines/test")
+def test_all_engines():
+    """Run every registered engine against its own smoke-test topic."""
+    from src.engines.runner import run_subject_engine
+    results = []
+    for subject, config in SUBJECT_REGISTRY.items():
+        topic = config["default_topic"]
+        try:
+            lesson = run_subject_engine(subject, topic, "beginner")
+            valid = (isinstance(lesson, dict) and bool(lesson.get("title"))
+                     and isinstance(lesson.get("steps"), list) and bool(lesson["steps"])
+                     and all(isinstance(step, dict) for step in lesson["steps"]))
+            results.append({"subject": subject, "label": config["label"], "topic": topic,
+                            "passed": valid, "step_count": len(lesson.get("steps", [])) if isinstance(lesson, dict) else 0,
+                            "message": "Lesson generated" if valid else "Engine returned no valid lesson"})
+        except Exception as exc:
+            results.append({"subject": subject, "label": config["label"], "topic": topic,
+                            "passed": False, "step_count": 0,
+                            "message": f"{type(exc).__name__}: {str(exc)[:180]}"})
+    passed = sum(1 for item in results if item["passed"])
+    return {"total": len(results), "passed": passed, "failed": len(results) - passed, "results": results}
+
+
+@app.get("/api/diagrams")
+def list_diagrams():
+    from src.engines.diagrams import DIAGRAMS
+    return {"capability": "shared", "diagrams": DIAGRAMS}
+
 
 @app.get("/", response_class=HTMLResponse)
 def home():
@@ -127,6 +110,7 @@ footer{margin-top:52px;color:#777;font-size:13px}
 <p class="lead">A learning workspace for clear explanations, visual reasoning and interactive subject tools. The platform foundation is being connected to its subject engines.</p>
 <div class="grid" id="subjects"><article class="card"><h2>Mathematics</h2><p>Equations, graphs and symbolic reasoning</p></article><article class="card"><h2>Physics</h2><p>Concepts, units and simulations</p></article><article class="card"><h2>Chemistry</h2><p>Reactions, molecules and calculations</p></article><article class="card"><h2>Biology</h2><p>Living systems and visual learning</p></article></div>
 <section class="panel"><h2>Start a lesson</h2><form id="lesson-form"><label for="subject">Subject</label><select id="subject" required></select><label for="topic">Topic</label><input id="topic" maxlength="240" placeholder="e.g. কোষের গঠন অথবা y = x² - 3x + 2" required><button type="submit">Generate lesson</button></form><div id="lesson-result" aria-live="polite"></div></section>
+<section class="panel"><h2>Engine diagnostics</h2><p>প্রতিটি subject engine তার নির্ধারিত sample topic দিয়ে পরীক্ষা করুন।</p><button id="run-tests" type="button">Test all subject engines</button><div id="engine-results" aria-live="polite"></div></section>
 <footer>MindLoom · Preview foundation · API health: <span id="health">checking…</span></footer>
 </main><script>fetch('/api/health').then(r=>r.json()).then(d=>document.getElementById('health').textContent=d.ok?'online':'unavailable').catch(()=>document.getElementById('health').textContent='unavailable');
 fetch('/api/subjects').then(r=>r.json()).then(d=>{
@@ -141,5 +125,16 @@ document.getElementById('lesson-form').addEventListener('submit',async e=>{
  if(!d.accepted){out.textContent=d.message;return}
  out.innerHTML='<h3>'+d.lesson.title+'</h3>'+d.lesson.steps.map((s,i)=>'<div class="step"><strong>Step '+(i+1)+': '+(s.say||'')+'</strong><div>'+String(s.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\n/g,'<br>')+'</div></div>').join('');
  }catch(err){out.textContent='Lesson error: '+err.message}
-});</script>
+});
+document.getElementById('run-tests').addEventListener('click',async()=>{
+ const out=document.getElementById('engine-results'),btn=document.getElementById('run-tests');
+ btn.disabled=true;btn.textContent='Testing engines…';out.textContent='Running smoke tests…';
+ try{
+  const r=await fetch('/api/engines/test');const d=await r.json();if(!r.ok)throw new Error(d.detail||'Test request failed');
+  const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  out.innerHTML='<p><strong>'+d.passed+'/'+d.total+' passed · '+d.failed+' failed</strong></p>'+d.results.map(x=>'<div class="step"><strong>'+esc(x.label)+' — '+(x.passed?'PASS':'FAIL')+'</strong><div>'+esc(x.topic)+' · '+x.step_count+' steps · '+esc(x.message)+'</div></div>').join('');
+ }catch(err){out.textContent='Test error: '+err.message}
+ finally{btn.disabled=false;btn.textContent='Test all subject engines'}
+});
+</script>
 </body></html>""")
