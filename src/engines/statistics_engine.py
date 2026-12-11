@@ -25,7 +25,7 @@ class StatisticsEngine:
             return {"ok": False, "error": "Question must contain 1–6000 characters."}
 
         probability = re.search(
-            r"(?:probability|সম্ভাবনা)[^0-9]{0,60}(\d+(?:\.\d+)?)\s*(?:favourable|favorable|success(?:ful)? outcomes?)?\s*(?:out of|/|এর মধ্যে)\s*(\d+(?:\.\d+)?)",
+            r"(?:probability|সম্ভাবনা)[^0-9]{0,60}(\\d+(?:\\.\\d+)?)\\s*(?:(?:favourable|favorable|success(?:ful)?|অনুকূল)\\s+(?:outcomes?|ফলাফল)\\s*)?(?:out of|/|এর মধ্যে)\\s*(\\d+(?:\\.\\d+)?)",
             q, re.I,
         )
         if probability:
