@@ -141,6 +141,53 @@ class BiologyEngineTests(unittest.TestCase):
         check = EngineOutputValidator().validate("biology_engine", result)
         self.assertEqual(check["status"], "blocked_invalid_output")
 
+    def test_photosynthesis_stoichiometry_limiting_reactant(self):
+        result = self.engine.execute("Photosynthesis CO2=12 mol H2O=18 mol")
+        self.assertTrue(result["ok"])
+        data = result["result"]
+        self.assertEqual(data["limiting_reactant"], "CO2")
+        self.assertAlmostEqual(data["glucose_max_mol"], 2)
+        self.assertAlmostEqual(data["oxygen_max_mol"], 12)
+
+    def test_photosynthesis_requires_explicit_moles(self):
+        self.assertFalse(self.engine.execute("Explain photosynthesis")["ok"])
+
+    def test_photosynthesis_independent_validation_and_tamper_block(self):
+        result = self.engine.execute("Photosynthesis CO2=12 mol H2O=18 mol")
+        self.assertEqual(EngineOutputValidator().validate("biology_engine", result)["status"], "ready_with_checks")
+        result["result"]["glucose_max_mol"] = 99
+        self.assertEqual(EngineOutputValidator().validate("biology_engine", result)["status"], "blocked_invalid_output")
+
+    def test_cellular_respiration_stoichiometry_and_atp_range(self):
+        result = self.engine.execute("Aerobic respiration glucose=2 mol O2=18 mol")
+        self.assertTrue(result["ok"])
+        data = result["result"]
+        self.assertAlmostEqual(data["glucose_fully_oxidized_mol"], 2)
+        self.assertEqual(data["atp_estimate_mol_range"], [60, 64])
+        self.assertEqual(EngineOutputValidator().validate("biology_engine", result)["status"], "ready_with_checks")
+
+    def test_cellular_respiration_requires_explicit_inputs(self):
+        self.assertFalse(self.engine.execute("Explain cellular respiration")["ok"])
+
+    def test_respiration_tampered_atp_range_is_blocked(self):
+        result = self.engine.execute("Aerobic respiration glucose=2 mol O2=18 mol")
+        result["result"]["atp_estimate_mol_range"] = [1, 2]
+        self.assertEqual(EngineOutputValidator().validate("biology_engine", result)["status"], "blocked_invalid_output")
+
+    def test_osmosis_vant_hoff_pressure(self):
+        result = self.engine.execute("Osmosis i=2 C=0.1 mol/L T=300 K")
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["osmotic_pressure_kPa"], 498.86775708, places=5)
+        self.assertEqual(EngineOutputValidator().validate("biology_engine", result)["status"], "ready_with_checks")
+
+    def test_osmosis_requires_explicit_inputs(self):
+        self.assertFalse(self.engine.execute("Explain osmosis")["ok"])
+
+    def test_osmosis_tampered_pressure_is_blocked(self):
+        result = self.engine.execute("Osmosis i=2 C=0.1 mol/L T=300 K")
+        result["result"]["osmotic_pressure_Pa"] = 10
+        self.assertEqual(EngineOutputValidator().validate("biology_engine", result)["status"], "blocked_invalid_output")
+
     def test_incompatible_gene_loci_rejected(self):
         self.assertFalse(self.engine.execute("Aa x Bb")["ok"])
 
