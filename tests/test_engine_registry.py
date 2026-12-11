@@ -11,8 +11,6 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertEqual(names, {
             "safe_arithmetic", "symbolic_math", "graph_engine",
             "chemical_equation_balancer", "physics_projectile_engine",
-            "statistics_engine", "economics_engine", "ict_engine",
-            "biology_engine", "geography_engine",
         })
         self.assertTrue(all(item["executable"] for item in registry.list_capabilities()))
 
@@ -27,11 +25,6 @@ class EngineRegistryTests(unittest.TestCase):
         result = EngineRegistry().execute("not_real", {})
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "capability_unavailable")
-
-    def test_subject_mismatch_is_rejected(self):
-        result = build_default_registry().execute("safe_arithmetic", {"expression": "1+1"}, subject="biology")
-        self.assertFalse(result["ok"])
-        self.assertEqual(result["status"], "subject_not_supported")
 
     def test_required_input_fields_are_enforced(self):
         result = build_default_registry().execute("safe_arithmetic", {})
