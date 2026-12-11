@@ -123,7 +123,14 @@ document.getElementById('lesson-form').addEventListener('submit',async e=>{
  try{const r=await fetch('/api/lesson/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:document.getElementById('subject').value,topic:document.getElementById('topic').value,language:'Bengali'})});const d=await r.json();
  if(!r.ok)throw new Error(d.detail||'Request failed');
  if(!d.accepted){out.textContent=d.message;return}
- out.innerHTML='<h3>'+d.lesson.title+'</h3>'+d.lesson.steps.map((s,i)=>'<div class="step"><strong>Step '+(i+1)+': '+(s.say||'')+'</strong><div>'+String(s.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\n/g,'<br>')+'</div></div>').join('');
+ out.replaceChildren();
+ const heading=document.createElement('h3');heading.textContent=d.lesson.title||'Lesson';out.appendChild(heading);
+ d.lesson.steps.forEach((s,i)=>{
+  const item=document.createElement('div');item.className='step';
+  const title=document.createElement('strong');title.textContent='Step '+(i+1)+': '+(s.say||'');
+  const body=document.createElement('div');body.textContent=s.text||'';
+  item.append(title,body);out.appendChild(item);
+ });
  }catch(err){out.textContent='Lesson error: '+err.message}
 });
 document.getElementById('run-tests').addEventListener('click',async()=>{
