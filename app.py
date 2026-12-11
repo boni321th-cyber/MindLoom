@@ -21,6 +21,7 @@ import streamlit as st
 
 from src.ui.theme import apply_theme
 from src.ui.builder_panel import render_builder_panel
+from src.ui.response_renderer import render_response
 
 # Setup Root Workspace Import Path
 project_root = Path(__file__).parent
@@ -90,6 +91,9 @@ managers = init_managers()
 # Start with an empty workspace. A lesson is created only after a student submits a question.
 if "lesson" not in st.session_state:
     st.session_state.lesson = None
+
+if "response" not in st.session_state:
+    st.session_state.response = None
 
 if "step_idx" not in st.session_state:
     st.session_state.step_idx = 0
@@ -229,6 +233,11 @@ def _add_audio(item):
 # --------------------------------------------------
 
 def render_teaching_stage():
+
+    response = st.session_state.get("response")
+    if response is not None:
+        render_response(st, response)
+        return
 
     lesson = st.session_state.get("lesson")
 
