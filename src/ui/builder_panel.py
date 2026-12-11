@@ -120,6 +120,24 @@ def render_builder_panel(managers):
                         else "execution_failed"
                     )
 
+        if specialized_lesson is None and route["intent"] in {"translate", "summarize", "compare", "analyze", "create", "other"}:
+            with st.spinner("তোমার অনুরোধ অনুযায়ী উত্তর তৈরি হচ্ছে..."):
+                response = managers["ai"].generate_response(
+                    route["subject"],
+                    original_question,
+                    route["language"],
+                    route["level"],
+                    intent=route["intent"],
+                    reference=evidence["content"] if evidence else None,
+                )
+            st.session_state.response = response
+            st.session_state.lesson = None
+            st.session_state.question_route = route
+            st.session_state.task_plan = plan
+            st.session_state.knowledge_evidence = evidence_result
+            st.session_state.player_key = None
+            st.rerun()
+
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
             lesson = specialized_lesson or managers["ai"].generate_lesson(
                 route["subject"],
@@ -156,6 +174,7 @@ def render_builder_panel(managers):
                 "grounded": False,
             }
 
+        st.session_state.response = None
         st.session_state.lesson = lesson
         st.session_state.step_idx = 0
         st.session_state.player_key = None
