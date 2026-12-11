@@ -122,6 +122,8 @@ def render_builder_panel(managers):
                         "executed" if specialized_lesson is not None
                         else "execution_failed"
                     )
+        if any(action.get("status", "").startswith("executed") for action in plan["actions"]):
+            plan["execution_status"] = "partially_executed"
 
         if specialized_lesson is None and route["intent"] in {"translate", "summarize", "compare", "analyze", "create", "other"}:
             with st.spinner("তোমার অনুরোধ অনুযায়ী উত্তর তৈরি হচ্ছে..."):
@@ -133,6 +135,10 @@ def render_builder_panel(managers):
                     intent=route["intent"],
                     reference=evidence["content"] if evidence else None,
                 )
+            for action in plan["actions"]:
+                if action["capability"] == "lesson_generation":
+                    action["status"] = "executed" if response.get("ok") else "execution_failed"
+            plan["execution_status"] = "executed" if response.get("ok") else "execution_failed"
             st.session_state.response = response
             st.session_state.lesson = None
             st.session_state.question_route = route
