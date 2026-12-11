@@ -155,6 +155,8 @@ button{margin-top:16px;background:#17191c;color:#fff;cursor:pointer;font-weight:
 .diagram-panel{margin-top:18px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;overflow:auto}
 .diagram-panel svg{display:block;width:100%;min-width:560px;height:auto}
 .diagram-panel .node-label{font-size:13px;fill:#20252b;text-anchor:middle}
+.graph-panel{margin-top:14px;border:1px solid #e5e7eb;border-radius:12px;padding:12px;overflow:auto;background:#fff}
+.graph-panel svg{display:block;width:100%;min-width:520px;height:auto}
 @media(max-width:600px){.wrap{padding:28px 16px}nav{margin-bottom:48px}}
 footer{margin-top:52px;color:#777;font-size:13px}
 </style></head><body><main class="wrap">
@@ -173,6 +175,19 @@ fetch('/api/subjects').then(r=>r.json()).then(d=>{
  const root=byId('subjects'),sel=byId('subject');root.replaceChildren();sel.replaceChildren();
  d.subjects.forEach(s=>{const card=make('article','card');card.append(make('h2','',s.name),make('p','','Subject engine available'));root.append(card);const option=make('option','',s.name);option.value=s.id;sel.append(option);});
 }).catch(()=>{});
+function renderGraph(host,spec){
+ if(!spec||!Array.isArray(spec.xs)||!Array.isArray(spec.ys)||spec.xs.length!==spec.ys.length||!spec.xs.length)return;
+ const panel=make('section','graph-panel');if(spec.title)panel.append(make('h4','',spec.title));
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 360');svg.setAttribute('role','img');svg.setAttribute('aria-label',spec.title||'Function graph');
+ const left=48,right=612,top=24,bottom=318,xmin=Number(spec.xmin),xmax=Number(spec.xmax),ymin=Number(spec.ymin),ymax=Number(spec.ymax);
+ if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||xmax<=xmin||ymax<=ymin)return;
+ const px=x=>left+(x-xmin)/(xmax-xmin)*(right-left),py=y=>bottom-(y-ymin)/(ymax-ymin)*(bottom-top);
+ const line=(x1,y1,x2,y2,color,width)=>{const el=document.createElementNS(svg.namespaceURI,'line');el.setAttribute('x1',x1);el.setAttribute('y1',y1);el.setAttribute('x2',x2);el.setAttribute('y2',y2);el.setAttribute('stroke',color);el.setAttribute('stroke-width',width);svg.append(el);};
+ if(ymin<=0&&ymax>=0)line(left,py(0),right,py(0),'#64748b','1.5');if(xmin<=0&&xmax>=0)line(px(0),top,px(0),bottom,'#64748b','1.5');
+ if(spec.curve==='draw'||spec.curve==='full'){let d='';spec.xs.forEach((x,i)=>{const y=Number(spec.ys[i]);if(Number.isFinite(x)&&Number.isFinite(y))d+=(d?' L ':'M ')+px(x)+' '+py(y);});if(d){const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#2563eb');path.setAttribute('stroke-width','2.5');svg.append(path);}}
+ const marks=[...(spec.plotted||[]),...(spec.marksOld||[]),...(spec.marksNew||[])];marks.forEach(p=>{if(!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))return;const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',px(Number(p.x)));dot.setAttribute('cy',py(Number(p.y)));dot.setAttribute('r',spec.marksNew&&spec.marksNew.includes(p)?6:4);dot.setAttribute('fill',spec.marksNew&&spec.marksNew.includes(p)?'#dc2626':'#0f766e');svg.append(dot);});
+ panel.append(svg);host.append(panel);
+}
 function renderDiagram(host,diagram){
  if(!diagram||!Array.isArray(diagram.nodes)||!Array.isArray(diagram.edges))return;
  const panel=make('section','diagram-panel');panel.append(make('h4','',diagram.title||'Diagram'));
@@ -190,7 +205,7 @@ byId('lesson-form').addEventListener('submit',async e=>{
   out.replaceChildren(make('h3','',d.lesson.title||'Lesson'));const steps=d.lesson.steps;let index=0;
   const card=make('section','lesson-card'),counter=make('div','pill'),progress=make('div','lesson-progress'),bar=make('span'),say=make('h4',''),body=make('div','');progress.append(bar);card.append(counter,progress,say,body);out.append(card);
   const toolbar=make('div','lesson-toolbar'),prev=make('button','','← আগের ধাপ'),next=make('button','','পরের ধাপ →');prev.type='button';next.type='button';toolbar.append(prev,next);out.append(toolbar);
-  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||(s.draw&&s.draw.content)||' '));if(s.note)body.append(make('p','pill',s.note));prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
+  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||(s.draw&&s.draw.content)||' '));if(s.note)body.append(make('p','pill',s.note));if(s.graph)renderGraph(body,s.graph);prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
   prev.addEventListener('click',()=>{if(index>0){index--;showStep();}});next.addEventListener('click',()=>{index=index===steps.length-1?0:index+1;showStep();});showStep();
   if(d.diagram)renderDiagram(out,d.diagram);
  }catch(err){out.textContent='পাঠ তৈরি করতে সমস্যা হয়েছে: '+err.message;}
