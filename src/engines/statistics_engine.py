@@ -53,7 +53,7 @@ class StatisticsEngine:
             return {"ok": False, "error": "Provide 1–500 finite numeric observations."}
 
         ordered = sorted(values)
-        counts = statistics.multimode(values)
+        counts = statistics.multimode(values) if max(values.count(value) for value in set(values)) > 1 else []
         result = {
             "count": len(values), "sum": math.fsum(values),
             "mean": statistics.fmean(values), "median": statistics.median(values),
