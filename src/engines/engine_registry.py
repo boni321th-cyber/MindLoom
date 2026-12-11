@@ -110,22 +110,10 @@ def build_default_registry() -> EngineRegistry:
         steps = graph_lesson_steps(expression)
         return {"ok": bool(steps), "steps": steps or [], "engine": "SymPy graph engine"}
 
-    def chemistry(data):
-        from src.engines.chem_lesson import chem_lesson
-        lesson = chem_lesson(data.get("chemical_equation", ""), data.get("level", "beginner"))
-        return {"ok": bool(isinstance(lesson, dict) and lesson.get("steps")), "lesson": lesson}
-
-    def physics(data):
-        from src.engines.physics_lesson import physics_lesson
-        lesson = physics_lesson(data.get("question", ""), data.get("level", "beginner"))
-        return {"ok": bool(isinstance(lesson, dict) and lesson.get("steps")), "lesson": lesson}
-
     definitions = [
         EngineCapability("safe_arithmetic", "1.0", "Restricted AST numeric arithmetic; reusable across domains.", (), ("expression",), ("value",), arithmetic),
         EngineCapability("symbolic_math", "1.0", "Bounded one-variable polynomial solving with substitution checks; reusable across domains.", (), ("equation",), ("solutions", "verification"), symbolic),
         EngineCapability("graph_engine", "1.0", "Validated single-variable function visualization.", (), ("graph_expression",), ("steps",), graph),
-        EngineCapability("chemical_equation_balancer", "1.0", "Chemical reaction balancing lesson.", ("chemistry",), ("chemical_equation", "level"), ("lesson",), chemistry),
-        EngineCapability("physics_projectile_engine", "1.0", "Bounded projectile-motion lesson and simulation.", ("physics",), ("question", "level"), ("lesson",), physics),
     ]
     for definition in definitions:
         registry.register(definition)
