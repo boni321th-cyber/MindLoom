@@ -148,3 +148,12 @@ def test_homepage_exposes_pdf_learning_import():
     assert "/api/documents/extract" in response.text
     assert 'accept="application/pdf,.pdf"' in response.text
     assert "server-এ সংরক্ষণ করা হবে না" in response.text
+
+ 
+def test_shared_visuals_expose_animation_and_graph_simulation():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Diagram animation" in response.text
+    assert "diagram-node" in response.text
+    assert "graph simulation" in response.text
+    assert "setInterval" in response.text
