@@ -36,7 +36,7 @@ def test_cache_get_or_create_runs_factory_once_for_concurrent_callers(tmp_path):
 
 def test_rate_limiter_enforces_sliding_window(monkeypatch):
     clock = {"now": 100.0}
-    monkeypatch.setattr("src.backend.services.rate_limit_service.time.time", lambda: clock["now"])
+    monkeypatch.setattr("src.backend.services.rate_limit_service.time.monotonic", lambda: clock["now"])
     limiter = RateLimiter(max_requests=2, time_window=60)
 
     assert limiter.can_request("student-1")
@@ -98,7 +98,7 @@ def test_rate_limiter_rejects_invalid_configuration(max_requests, time_window):
 
 
 def test_rate_limiter_keeps_users_isolated(monkeypatch):
-    monkeypatch.setattr("src.backend.services.rate_limit_service.time.time", lambda: 10.0)
+    monkeypatch.setattr("src.backend.services.rate_limit_service.time.monotonic", lambda: 10.0)
     limiter = RateLimiter(max_requests=1, time_window=30)
     assert limiter.can_request("student-a")
     assert limiter.can_request("student-b")
