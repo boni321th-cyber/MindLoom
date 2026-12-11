@@ -75,6 +75,40 @@ def _ai_managers():
             "rate_limiter": _api_rate_limiter, "ai_budget": _ai_budget}
 
 
+def _translate_lesson_payload(lesson, ai_engine):
+    """Translate all learner-facing lesson strings while preserving lesson structure."""
+    import json
+    from src.core.contracts import validate_lesson
+
+    prompt = (
+        "Translate every learner-facing string in this JSON lesson into clear, age-appropriate English. "
+        "Preserve all keys, step order, formulas, numbers, code, and diagram/graph data exactly. "
+        "Do not add or remove steps. Return only valid JSON with the same structure.\n"
+        + json.dumps(lesson, ensure_ascii=False)
+    )
+    last_error = None
+    for model_name in ai_engine.models:
+        try:
+            response = ai_engine.client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": "You are a precise educational translator. Preserve mathematical and scientific notation exactly. Output valid JSON only."},
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=0.0,
+                max_completion_tokens=2200,
+                response_format={"type": "json_object"},
+            )
+            translated = json.loads(response.choices[0].message.content or "{}")
+            translated.pop("_model", None)
+            return validate_lesson(translated)
+        except Exception as exc:
+            last_error = exc
+    if last_error:
+        raise ValueError("Lesson translation failed") from last_error
+    raise ValueError("No translation model is available")
+
+
 class LessonRequest(BaseModel):
     subject: str = Field(min_length=1, max_length=40)
     topic: str = Field(min_length=1, max_length=240)
@@ -131,8 +165,26 @@ def lesson_preview(payload: LessonRequest, request: Request):
         return {"accepted": False, "subject": subject, "topic": topic,
                 "message": "এই topic-এর জন্য নির্দিষ্ট পাঠ পাওয়া যায়নি। টপিকটি আরও নির্দিষ্ট করে লিখুন।",
                 "diagram": get_shared_diagram(topic)}
+
+    content_language = "Bengali"
+    language_fallback = payload.language == "English"
+    if payload.language == "English":
+        managers = _ai_managers()
+        if managers is not None and managers["ai"].client is not None:
+            if not managers["rate_limiter"].can_request(request.client.host if request.client else "unknown"):
+                raise HTTPException(status_code=429, detail="Translation request limit reached. Try again shortly.")
+            if not managers["ai_budget"].consume():
+                raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
+            try:
+                lesson = _translate_lesson_payload(lesson, managers["ai"])
+                content_language = "English"
+                language_fallback = False
+            except ValueError:
+                pass
     return {"accepted": True, "subject": subject, "topic": topic,
-            "language": payload.language, "level": payload.level, "source": source,
+            "language": payload.language, "content_language": content_language,
+            "language_fallback": language_fallback,
+            "level": payload.level, "source": source,
             "lesson": lesson, "diagram": get_shared_diagram(topic)}
 
 
