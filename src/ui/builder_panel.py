@@ -2,6 +2,7 @@ import streamlit as st
 
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
+from src.engines.knowledge_retriever import KnowledgeRetriever
 
 
 def render_builder_panel(managers):
@@ -43,13 +44,26 @@ def render_builder_panel(managers):
             st.error(plan.get("error", "কাজের পরিকল্পনা তৈরি করা যায়নি।"))
             return
 
+        evidence_result = KnowledgeRetriever().retrieve(
+            route["subject"], route.get("original_question") or route["topic"]
+        )
+        evidence = evidence_result.get("evidence")
+
         st.session_state.question_route = route
         st.session_state.task_plan = plan
+        st.session_state.knowledge_evidence = evidence_result
         with st.expander("MindLoom-এর কাজের পরিকল্পনা", expanded=False):
             st.write(f"বিষয়: {plan['subject']} · কাজ: {plan['intent']}")
             for action in plan["actions"]:
                 st.write(f"• {action['capability']}: {action['purpose']}")
             st.caption("এটি পরিকল্পনা; candidate capability-গুলো এখনো স্বয়ংক্রিয়ভাবে execute হয় না।")
+
+        if evidence:
+            st.success(f"স্থানীয় নোট পাওয়া গেছে: {evidence['source_path']}")
+            st.caption(f"SHA-256: {evidence['sha256']}")
+            st.caption(evidence["verification_note"])
+        else:
+            st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় যাচাইকৃত নোট পাওয়া যায়নি।")
 
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
             lesson = managers["ai"].generate_lesson(
@@ -57,7 +71,22 @@ def render_builder_panel(managers):
                 route["topic"],
                 route["language"],
                 route["level"],
+                reference=evidence["content"] if evidence else None,
             )
+
+        if evidence:
+            lesson["_evidence"] = {
+                "source_type": evidence["source_type"],
+                "source_name": evidence["source_name"],
+                "source_path": evidence["source_path"],
+                "sha256": evidence["sha256"],
+                "verified_by": evidence["verified_by"],
+            }
+        else:
+            lesson["_evidence"] = {
+                "status": evidence_result["status"],
+                "grounded": False,
+            }
 
         st.session_state.lesson = lesson
         st.session_state.step_idx = 0
