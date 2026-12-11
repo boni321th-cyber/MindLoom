@@ -70,16 +70,6 @@ class EngineOutputValidator:
             if not isinstance(steps, list) or not steps or not all(_valid_step(item) for item in steps):
                 return self._blocked("Graph lesson structure or plotted data is invalid.")
             checks.append("lesson_and_plot_structure_valid")
-        elif capability in {"chemical_equation_balancer", "physics_projectile_engine"}:
-            lesson = payload.get("lesson")
-            steps = lesson.get("steps") if isinstance(lesson, dict) else None
-            if not isinstance(steps, list) or not steps or not all(_valid_step(item) for item in steps):
-                return self._blocked("Lesson output structure is invalid.")
-            checks.append("lesson_step_structure_valid")
-            if capability == "chemical_equation_balancer":
-                checks.append("atom_conservation_not_recomputed_from_output")
-            else:
-                checks.append("formula_simulation_consistency_not_recomputed_from_output")
         else:
             return self._blocked("No validation contract exists for this capability.")
         if domain_checked:
