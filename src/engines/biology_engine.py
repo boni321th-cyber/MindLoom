@@ -23,6 +23,49 @@ def _gametes(genotype: str) -> list[str]:
 class BiologyEngine:
     def execute(self, question: str) -> dict:
         text = str(question or "").strip()
+        if re.search(r"\bcell\b.*\b(surface[\s-]*area|surface[\s-]*to[\s-]*volume|SA\s*:\s*V)\b", text, re.I):
+            match_cell = re.search(r"\bradius\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*(um|µm|micromet(?:er|re)s?|m)\b", text, re.I)
+            if not match_cell:
+                return {"ok": False, "operation": "cell_geometry", "error": "একটি spherical cell model-এর জন্য radius=... um অথবা radius=... m দাও।"}
+            radius = float(match_cell.group(1))
+            unit = match_cell.group(2).lower()
+            radius_m = radius * (1e-6 if unit in {"um", "µm", "micrometer", "micrometers"} else 1.0)
+            if not math.isfinite(radius_m) or radius_m <= 0:
+                return {"ok": False, "operation": "cell_geometry", "error": "Cell radius অবশ্যই positive ও finite হতে হবে।"}
+            area = 4 * math.pi * radius_m**2
+            volume = (4/3) * math.pi * radius_m**3
+            return {"ok": True, "operation": "cell_geometry",
+                    "result": {"geometry": "sphere", "radius_m": radius_m,
+                               "surface_area_m2": area, "volume_m3": volume,
+                               "surface_area_to_volume_per_m": area/volume,
+                               "assumption": "Ideal spherical cell; membrane folds and organelles are ignored."},
+                    "steps": ["Model the cell as an ideal sphere with the supplied radius.",
+                              "Calculate surface area A = 4πr² and volume V = 4πr³/3.",
+                              "Calculate surface-area-to-volume ratio A/V = 3/r.",
+                              "Interpret the ratio as exchange area available per unit cell volume."]}
+
+        if re.search(r"\b(?:fick|membrane diffusion|diffusion across (?:a )?membrane)\b", text, re.I):
+            fields = {key: re.search(pattern, text, re.I) for key, pattern in {
+                "diffusion_coefficient_m2_s": r"\bD\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)",
+                "area_m2": r"\barea\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)",
+                "concentration_difference_mol_m3": r"\b(?:delta\s*C|concentration\s*difference)\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)",
+                "thickness_m": r"\b(?:thickness|membrane\s*thickness)\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)"
+            }.items()}
+            if not all(fields.values()):
+                return {"ok": False, "operation": "membrane_diffusion", "error": "Fick model-এর জন্য SI unit-এ D (m²/s), area (m²), delta C (mol/m³), thickness (m) দাও।"}
+            values = {key: float(match.group(1)) for key, match in fields.items()}
+            D, area, delta_c, thickness = (values[k] for k in ("diffusion_coefficient_m2_s", "area_m2", "concentration_difference_mol_m3", "thickness_m"))
+            if not all(math.isfinite(v) for v in values.values()) or min(D, area, thickness) <= 0 or delta_c < 0:
+                return {"ok": False, "operation": "membrane_diffusion", "error": "D, area ও thickness positive হতে হবে; concentration difference non-negative হতে হবে।"}
+            rate = D * area * delta_c / thickness
+            return {"ok": True, "operation": "membrane_diffusion",
+                    "result": {**values, "diffusion_rate_mol_s": rate,
+                               "model": "rate = D × A × ΔC / thickness",
+                               "assumption": "Steady-state one-dimensional diffusion; constant D and planar membrane; SI units."},
+                    "steps": ["Read all four explicitly labelled SI inputs.",
+                              "Apply Fick's first-law magnitude: rate = D × A × ΔC / thickness.",
+                              "Calculate molar transfer rate in mol/s.",
+                              "This idealized model omits active transport and membrane-specific permeability effects."]}
         hw_q = re.search(r"\b(?:allele\s+)?q\s*=\s*(0(?:\.\d+)?|1(?:\.0+)?)\b", text, re.I)
         hw_q2 = re.search(r"\brecessive\s+(?:phenotype|trait)\s+frequency\s*=\s*(0(?:\.\d+)?|1(?:\.0+)?)\b", text, re.I)
         if re.search(r"hardy[\s-]*weinberg", text, re.I) and (hw_q or hw_q2):
