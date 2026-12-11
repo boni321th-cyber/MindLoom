@@ -20,7 +20,7 @@ def _parse_values(topic):
     tokens = re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?", text)
     if not tokens:
         normalized = text.lower()
-        is_mean_topic = any(word in normalized for word in _MEAN_WORDS[:3]) or bool(re.search(r"\\barithmetic\\s+mean\\b|\\bmean\\b", normalized))
+        is_mean_topic = any(word in normalized for word in _MEAN_WORDS[:3]) or bool(re.search(r"\barithmetic\s+mean\b|\bmean\b", normalized))
         return [2, 4, 7] if is_mean_topic else None
     if not 2 <= len(tokens) <= 5:
         return None
