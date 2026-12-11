@@ -69,11 +69,11 @@ class ExecutionOrchestratorTests(unittest.TestCase):
 
     def test_does_not_invent_engine_for_unimplemented_subject(self):
         result = self.orchestrator.execute({
-            "ok": True, "subject": "biology", "original_question": "Explain photosynthesis",
+            "ok": True, "subject": "history", "original_question": "Explain the historical event",
         })
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "no_matching_capability")
-        self.assertNotIn("biology", result["available_capabilities"])
+        self.assertNotIn("history", result["available_capabilities"])
 
     def test_executes_chemistry_balancer(self):
         result = self.orchestrator.execute({
