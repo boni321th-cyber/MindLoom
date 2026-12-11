@@ -74,7 +74,8 @@ class TrustedSourceRetriever:
                 revision = (page.get("revisions") or [{}])[0].get("timestamp")
                 try:
                     revised = datetime.fromisoformat(revision.replace("Z", "+00:00"))
-                    age_days = max(0, (now - revised).total_seconds() / 86400)
+                    delta_days = (now - revised).total_seconds() / 86400
+                    age_days = delta_days if delta_days >= 0 else None
                 except (AttributeError, TypeError, ValueError):
                     revised, age_days = None, None
                 excerpt = extract[:_MAX_EXTRACT]
