@@ -108,41 +108,46 @@ footer{margin-top:52px;color:#777;font-size:13px}
 </style></head><body><main class="wrap">
 <nav><div class="brand">◉ MindLoom</div><span class="pill">Interactive learning platform</span></nav>
 <h1>Understand more.<br>Learn by exploring.</h1>
-<p class="lead">A learning workspace for clear explanations, visual reasoning and interactive subject tools. The platform foundation is being connected to its subject engines.</p>
+<p class="lead">একটি বিষয় বেছে নাও, নিজের স্তর অনুযায়ী পাঠ তৈরি করো, ধাপে ধাপে শিখো এবং প্রয়োজনীয় ডায়াগ্রাম দেখো।</p>
 <div class="grid" id="subjects"><article class="card"><h2>Mathematics</h2><p>Equations, graphs and symbolic reasoning</p></article><article class="card"><h2>Physics</h2><p>Concepts, units and simulations</p></article><article class="card"><h2>Chemistry</h2><p>Reactions, molecules and calculations</p></article><article class="card"><h2>Biology</h2><p>Living systems and visual learning</p></article></div>
-<section class="panel"><h2>Start a lesson</h2><form id="lesson-form"><label for="subject">Subject</label><select id="subject" required></select><label for="topic">Topic</label><input id="topic" maxlength="240" placeholder="e.g. কোষের গঠন অথবা y = x² - 3x + 2" required><button type="submit">Generate lesson</button></form><div id="lesson-result" aria-live="polite"></div></section>
+<section class="panel"><h2>একটি পাঠ শুরু করো</h2><form id="lesson-form"><label for="subject">বিষয় / Subject</label><select id="subject" required></select><label for="level">শেখার স্তর</label><select id="level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><label for="topic">টপিক / Topic</label><input id="topic" maxlength="240" placeholder="যেমন: x² − 6x + 30 solve it" required><button type="submit">পাঠ তৈরি করো</button></form><div id="lesson-result" aria-live="polite"></div></section>
 <section class="panel"><h2>Engine diagnostics</h2><p>প্রতিটি subject engine তার নির্ধারিত sample topic দিয়ে পরীক্ষা করুন।</p><button id="run-tests" type="button">Test all subject engines</button><div id="engine-results" aria-live="polite"></div></section>
 <footer>MindLoom · Preview foundation · API health: <span id="health">checking…</span></footer>
-</main><script>fetch('/api/health').then(r=>r.json()).then(d=>document.getElementById('health').textContent=d.ok?'online':'unavailable').catch(()=>document.getElementById('health').textContent='unavailable');
+</main><script>
+const byId=id=>document.getElementById(id);
+const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
+fetch('/api/health').then(r=>r.json()).then(d=>byId('health').textContent=d.ok?'online':'unavailable').catch(()=>byId('health').textContent='unavailable');
 fetch('/api/subjects').then(r=>r.json()).then(d=>{
- const root=document.getElementById('subjects'),sel=document.getElementById('subject');
- root.innerHTML=d.subjects.map(s=>'<article class="card"><h2>'+s.name+'</h2><p>Subject engine available</p></article>').join('');
- sel.innerHTML=d.subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('');
+ const root=byId('subjects'),sel=byId('subject');root.replaceChildren();sel.replaceChildren();
+ d.subjects.forEach(s=>{const card=make('article','card');card.append(make('h2','',s.name),make('p','','Subject engine available'));root.append(card);const option=make('option','',s.name);option.value=s.id;sel.append(option);});
 }).catch(()=>{});
-document.getElementById('lesson-form').addEventListener('submit',async e=>{
- e.preventDefault();const out=document.getElementById('lesson-result');out.textContent='Generating lesson…';
- try{const r=await fetch('/api/lesson/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:document.getElementById('subject').value,topic:document.getElementById('topic').value,language:'Bengali'})});const d=await r.json();
- if(!r.ok)throw new Error(d.detail||'Request failed');
- if(!d.accepted){out.textContent=d.message;return}
- out.replaceChildren();
- const heading=document.createElement('h3');heading.textContent=d.lesson.title||'Lesson';out.appendChild(heading);
- d.lesson.steps.forEach((s,i)=>{
-  const item=document.createElement('div');item.className='step';
-  const title=document.createElement('strong');title.textContent='Step '+(i+1)+': '+(s.say||'');
-  const body=document.createElement('div');body.textContent=s.text||'';
-  item.append(title,body);out.appendChild(item);
- });
- }catch(err){out.textContent='Lesson error: '+err.message}
-});
-document.getElementById('run-tests').addEventListener('click',async()=>{
- const out=document.getElementById('engine-results'),btn=document.getElementById('run-tests');
- btn.disabled=true;btn.textContent='Testing engines…';out.textContent='Running smoke tests…';
+function renderDiagram(host,diagram){
+ if(!diagram||!Array.isArray(diagram.nodes)||!Array.isArray(diagram.edges))return;
+ const panel=make('section','diagram-panel');panel.append(make('h4','',diagram.title||'Diagram'));
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 800 500');svg.setAttribute('role','img');svg.setAttribute('aria-label',diagram.title||'Learning diagram');
+ const nodes=new Map(diagram.nodes.map(n=>[n.id,n]));
+ diagram.edges.forEach(edge=>{const a=nodes.get(edge.from),b=nodes.get(edge.to);if(!a||!b)return;const line=document.createElementNS(svg.namespaceURI,'line');line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);line.setAttribute('x2',b.x);line.setAttribute('y2',b.y);line.setAttribute('stroke','#64748b');line.setAttribute('stroke-width','2');svg.append(line);if(edge.label){const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x',(a.x+b.x)/2);label.setAttribute('y',(a.y+b.y)/2-8);label.setAttribute('font-size','12');label.setAttribute('fill','#475569');label.setAttribute('text-anchor','middle');label.textContent=edge.label;svg.append(label);}});
+ diagram.nodes.forEach(n=>{const group=document.createElementNS(svg.namespaceURI,'g');const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',Number(n.x)-78);rect.setAttribute('y',Number(n.y)-31);rect.setAttribute('width','156');rect.setAttribute('height','62');rect.setAttribute('rx','12');rect.setAttribute('fill','#fff');rect.setAttribute('stroke',n.color||'#64748b');rect.setAttribute('stroke-width','2');group.append(rect);const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x',n.x);label.setAttribute('y',Number(n.y)+5);label.setAttribute('class','node-label');label.textContent=n.label||n.id;group.append(label);svg.append(group);});
+ panel.append(svg);host.append(panel);
+}
+byId('lesson-form').addEventListener('submit',async e=>{
+ e.preventDefault();const out=byId('lesson-result');out.textContent='পাঠ তৈরি হচ্ছে…';
  try{
-  const r=await fetch('/api/engines/test');const d=await r.json();if(!r.ok)throw new Error(d.detail||'Test request failed');
-  const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  out.innerHTML='<p><strong>'+d.passed+'/'+d.total+' passed · '+d.failed+' failed</strong></p>'+d.results.map(x=>'<div class="step"><strong>'+esc(x.label)+' — '+(x.passed?'PASS':'FAIL')+'</strong><div>'+esc(x.topic)+' · '+x.step_count+' steps · '+esc(x.message)+'</div></div>').join('');
- }catch(err){out.textContent='Test error: '+err.message}
- finally{btn.disabled=false;btn.textContent='Test all subject engines'}
+  const r=await fetch('/api/lesson/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:byId('subject').value,topic:byId('topic').value,language:'Bengali',level:byId('level').value})});
+  const d=await r.json();if(!r.ok)throw new Error(d.detail||'Request failed');if(!d.accepted){out.textContent=d.message;return;}
+  out.replaceChildren(make('h3','',d.lesson.title||'Lesson'));const steps=d.lesson.steps;let index=0;
+  const card=make('section','lesson-card'),counter=make('div','pill'),progress=make('div','lesson-progress'),bar=make('span'),say=make('h4',''),body=make('div','');progress.append(bar);card.append(counter,progress,say,body);out.append(card);
+  const toolbar=make('div','lesson-toolbar'),prev=make('button','','← আগের ধাপ'),next=make('button','','পরের ধাপ →');prev.type='button';next.type='button';toolbar.append(prev,next);out.append(toolbar);
+  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||''));if(s.note)body.append(make('p','pill',s.note));prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
+  prev.addEventListener('click',()=>{if(index>0){index--;showStep();}});next.addEventListener('click',()=>{index=index===steps.length-1?0:index+1;showStep();});showStep();
+  if(d.diagram)renderDiagram(out,d.diagram);
+ }catch(err){out.textContent='পাঠ তৈরি করতে সমস্যা হয়েছে: '+err.message;}
+});
+byId('run-tests').addEventListener('click',async()=>{
+ const out=byId('engine-results'),btn=byId('run-tests');btn.disabled=true;btn.textContent='পরীক্ষা চলছে…';out.textContent='সব Subject Engine পরীক্ষা হচ্ছে…';
+ try{const r=await fetch('/api/engines/test');const d=await r.json();if(!r.ok)throw new Error(d.detail||'Test request failed');out.replaceChildren(make('p','',d.passed+'/'+d.total+' passed · '+d.failed+' failed'));d.results.forEach(x=>{const row=make('div','step');row.append(make('strong','',x.label+' — '+(x.passed?'PASS':'FAIL')),make('div','',x.topic+' · '+x.step_count+' steps · '+x.message));out.append(row);});}
+ catch(err){out.textContent='Test error: '+err.message;}
+ finally{btn.disabled=false;btn.textContent='সব Subject Engine পরীক্ষা করো';}
 });
 </script>
 </body></html>""")
