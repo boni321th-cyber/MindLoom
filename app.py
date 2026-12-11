@@ -232,6 +232,32 @@ def _add_audio(item):
 # MAIN TEACHING STAGE
 # --------------------------------------------------
 
+def _render_trusted_sources():
+    sources = st.session_state.get("trusted_sources") or []
+    verification = st.session_state.get("evidence_verification") or {}
+    if not sources:
+        st.warning("বিশ্বস্ত live source পাওয়া যায়নি। কোনো citation তৈরি করা হয়নি।")
+        return
+    with st.expander("উৎস ও যাচাইয়ের তথ্য", expanded=True):
+        for index, source in enumerate(sources, 1):
+            st.markdown(f"{index}. **[{source['title']}]({source['url']})**")
+            st.caption(
+                f"{source['domain']} · Retrieved: {source['retrieved_at']} · "
+                f"Revision: {source.get('revision_timestamp') or 'unknown'} · "
+                f"Age: {source.get('age_days') if source.get('age_days') is not None else 'unknown'} days"
+            )
+            st.caption(f"License: {source['license']} · SHA-256: {source['sha256'][:16]}…")
+        for result in verification.get("results", []):
+            st.write(
+                f"Source integrity: {'passed' if result['integrity_passed'] else 'failed'} · "
+                f"Freshness: {result['freshness']}"
+            )
+        st.warning(verification.get(
+            "warning",
+            "Source metadata and lexical overlap are not independent proof that every claim is true."
+        ))
+
+
 def render_teaching_stage():
 
     plan = st.session_state.get("task_plan")
@@ -251,6 +277,7 @@ def render_teaching_stage():
             st.warning("স্থানীয় নোট ব্যবহৃত হয়েছে; এটি শিক্ষক-পর্যালোচিত বা স্বাধীনভাবে যাচাইকৃত বলে প্রমাণিত নয়।")
         else:
             st.warning("এই উত্তরের সঙ্গে মিল থাকা স্থানীয় উৎস পাওয়া যায়নি; AI উত্তরটি স্বাধীনভাবে যাচাই করা হয়নি।")
+        _render_trusted_sources()
         render_response(st, response)
         return
 
@@ -278,6 +305,7 @@ def render_teaching_stage():
         else:
             st.warning("এই পাঠের জন্য স্থানীয় যাচাইকৃত উৎস সংযুক্ত নেই; তথ্য স্বাধীনভাবে যাচাই করে নাও।")
 
+        _render_trusted_sources()
         raw = []
 
         for step_ in lesson["steps"]:
