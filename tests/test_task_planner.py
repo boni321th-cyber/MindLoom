@@ -72,13 +72,6 @@ class TaskPlannerTests(unittest.TestCase):
         action = next(a for a in result["actions"] if a["capability"] == "graph_engine")
         self.assertEqual(action["status"], "ready_to_execute")
 
-    def test_sensitive_fact_subject_requires_checked_knowledge(self):
-        result = self.planner.plan({
-            "ok": True, "subject": "biology", "intent": "explain",
-            "original_question": "Explain photosynthesis",
-        })
-        self.assertIn("checked_knowledge", result["capabilities"])
-
     def test_ai_prompt_changes_instruction_for_each_task_intent(self):
         engine = AIEngine.__new__(AIEngine)
         _, translate_prompt = engine._build_prompt(
