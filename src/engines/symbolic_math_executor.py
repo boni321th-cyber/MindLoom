@@ -25,7 +25,7 @@ _MAX_ABS_NUMBER = 10**9
 
 def _normalise(equation: str) -> str:
     value = str(equation or "").strip()
-    value = value.replace("−", "-").replace("×", "*").replace("÷", "/")
+    value = value.replace("−", "-").replace("×", "*").replace("÷", "/").replace("X", "x")
     value = value.replace("²", "**2").replace("³", "**3")
     value = value.replace("^", "**")
     value = re.sub(r"(?<=\d)(?=x)|(?<=x)(?=\d)|(?<=\))(?=x)|(?<=x)(?=\()", "*", value)
@@ -61,7 +61,7 @@ class SymbolicMathExecutor:
         if not source or len(source) > _MAX_LENGTH or source.count("=") != 1:
             return {"ok": False, "status": "unsupported_equation", "error": "একটি সংক্ষিপ্ত সমীকরণ দিন, যেখানে একটি মাত্র '=' থাকবে।"}
         normalized = _normalise(source)
-        if re.fullmatch(r"[0-9xX.+*/()=\-\s]+", normalized) is None:
+        if re.fullmatch(r"[0-9xX.+*/()=\-\s²³−×÷]+", normalized) is None:
             return {"ok": False, "status": "unsupported_characters", "error": "এই সমীকরণে অসমর্থিত চিহ্ন বা চলক আছে।"}
         left_text, right_text = normalized.split("=", 1)
         try:
