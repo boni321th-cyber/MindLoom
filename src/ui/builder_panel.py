@@ -93,6 +93,18 @@ def render_builder_panel(managers):
         elif "safe_arithmetic" in execution_by_name:
             st.info("এই প্রশ্নের গাণিতিক অংশটি নিরাপদ numeric calculator দিয়ে যাচাই করা যায়নি।")
 
+        for capability in ("statistics_engine", "economics_engine", "ict_engine"):
+            item = execution_by_name.get(capability)
+            if item and item.get("ok"):
+                result = item["result"]
+                st.success(f"{capability.replace('_', ' ').title()} — {result.get('operation', 'completed')}")
+                st.json(result.get("result", {}))
+                with st.expander("গণনার ধাপ দেখো", expanded=False):
+                    for step in result.get("steps", []):
+                        st.write("• " + step)
+            elif item:
+                st.info(item.get("error") or item.get("result", {}).get("error") or "এই প্রশ্নটি বর্তমান bounded engine-এর আওতার বাইরে।")
+
         original_question = route.get("original_question") or route["topic"]
         evidence_result = KnowledgeRetriever().retrieve(
             route["subject"], route.get("original_question") or route["topic"]
