@@ -152,6 +152,71 @@ class EngineOutputValidator:
                 return self._blocked("Unknown ICT operation.")
             checks.append("domain_output_contract_checked")
             domain_checked = True
+        elif capability == "biology_engine":
+            result = payload.get("result")
+            if not isinstance(result, dict) or payload.get("operation") != "monohybrid_cross":
+                return self._blocked("Biology cross output is malformed.")
+            parents = result.get("parental_genotypes")
+            if not isinstance(parents, list) or len(parents) != 2 or any(not isinstance(x, str) or len(x) != 2 for x in parents):
+                return self._blocked("Biology parental genotypes are malformed.")
+            first, second = parents
+            locus = first[0].casefold()
+            if any(ch.casefold() != locus for ch in first + second):
+                return self._blocked("Biology cross contains incompatible loci.")
+            expected = []
+            for a in first:
+                for b in second:
+                    pair = a + b
+                    expected.append(pair[0].upper() + pair[1].lower() if pair[0].isupper() else pair[1].upper() + pair[0].lower())
+            from collections import Counter
+            counts = dict(sorted(Counter(expected).items()))
+            if result.get("offspring") != expected or result.get("genotype_counts") != counts:
+                return self._blocked("Biology offspring/genotype counts failed recomputation.")
+            probs = result.get("genotype_probabilities")
+            if not isinstance(probs, dict) or set(probs) != set(counts) or any(not math.isclose(float(probs[k]), v/4, rel_tol=1e-12, abs_tol=1e-12) for k, v in counts.items()):
+                return self._blocked("Biology genotype probabilities are invalid.")
+            dominant = sum(v for genotype, v in counts.items() if any(ch.isupper() for ch in genotype))
+            if result.get("phenotype_counts_under_complete_dominance") != {"dominant_phenotype": dominant, "recessive_phenotype": 4-dominant}:
+                return self._blocked("Biology phenotype grouping failed recomputation.")
+            if not isinstance(result.get("assumption"), str) or "complete dominance" not in result["assumption"].lower():
+                return self._blocked("Biology inheritance assumptions are missing.")
+            if not isinstance(payload.get("steps"), list) or not payload["steps"] or not all(isinstance(s, str) and s.strip() for s in payload["steps"]):
+                return self._blocked("Biology reasoning steps are malformed.")
+            checks.append("monohybrid_outcomes_recomputed")
+            domain_checked = True
+        elif capability == "geography_engine":
+            result = payload.get("result")
+            if not isinstance(result, dict) or payload.get("operation") != "coordinate_distance":
+                return self._blocked("Geography coordinate output is malformed.")
+            coords = result.get("coordinates")
+            if not isinstance(coords, list) or len(coords) != 2 or any(not isinstance(pair, list) or len(pair) != 2 for pair in coords):
+                return self._blocked("Geography coordinate pairs are malformed.")
+            try:
+                (lat1, lon1), (lat2, lon2) = [[float(v) for v in pair] for pair in coords]
+                if not (-90 <= lat1 <= 90 and -90 <= lat2 <= 90 and -180 <= lon1 <= 180 and -180 <= lon2 <= 180):
+                    return self._blocked("Geography coordinates are outside valid ranges.")
+                radius = 6371.0088
+                p1, p2 = math.radians(lat1), math.radians(lat2)
+                dp, dl = math.radians(lat2-lat1), math.radians(lon2-lon1)
+                a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
+                angle = 2 * math.atan2(math.sqrt(max(0.0, min(1.0, a))), math.sqrt(1-max(0.0, min(1.0, a))))
+                distance = radius * angle
+                y = math.sin(dl) * math.cos(p2)
+                x = math.cos(p1)*math.sin(p2) - math.sin(p1)*math.cos(p2)*math.cos(dl)
+                bearing = (math.degrees(math.atan2(y, x)) + 360) % 360 if distance > 1e-12 else None
+                if not math.isclose(float(result.get("great_circle_distance_km")), distance, rel_tol=1e-10, abs_tol=1e-8):
+                    return self._blocked("Geography distance failed independent recomputation.")
+                actual_bearing = result.get("initial_bearing_degrees")
+                if (bearing is None and actual_bearing is not None) or (bearing is not None and (actual_bearing is None or not math.isclose(float(actual_bearing), bearing, rel_tol=1e-10, abs_tol=1e-8))):
+                    return self._blocked("Geography bearing failed independent recomputation.")
+                if not math.isclose(float(result.get("earth_mean_radius_km")), radius, rel_tol=0, abs_tol=1e-12):
+                    return self._blocked("Geography Earth-radius constant is invalid.")
+            except (TypeError, ValueError, OverflowError):
+                return self._blocked("Geography result contains invalid numeric values.")
+            if not isinstance(payload.get("steps"), list) or not payload["steps"] or not all(isinstance(s, str) and s.strip() for s in payload["steps"]):
+                return self._blocked("Geography reasoning steps are malformed.")
+            checks.append("haversine_distance_and_bearing_recomputed")
+            domain_checked = True
         elif capability == "graph_engine":
             steps = payload.get("steps")
             if not isinstance(steps, list) or not steps or not all(_valid_step(item) for item in steps):
