@@ -1,5 +1,6 @@
 """Smoke tests proving every registered subject can generate a lesson."""
 from src.engines.registry import SUBJECTS
+from src.core.contracts import validate_lesson
 from src.engines.runner import get_shared_diagram, run_subject_engine
 
 
@@ -9,6 +10,7 @@ def _valid(lesson):
     assert isinstance(lesson.get("steps"), list) and lesson["steps"]
     assert all(isinstance(step, dict) for step in lesson["steps"])
     assert all(step.get("say") or step.get("text") for step in lesson["steps"])
+    validate_lesson(lesson)
 
 
 def test_every_registered_subject_engine_generates_a_lesson():
