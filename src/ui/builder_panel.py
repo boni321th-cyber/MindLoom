@@ -125,6 +125,12 @@ def render_builder_panel(managers):
             for action in plan["actions"]:
                 st.write(f"• {action['capability']}: {action['purpose']}")
             st.caption("পরিকল্পনার প্রতিটি action-এর status execution-এর ফল অনুযায়ী দেখানো হয়েছে; candidate মানে engine execute হয়নি।")
+            for execution in engine_execution.get("executions", []):
+                validation = execution.get("validation")
+                if validation:
+                    st.write(f"Output validation — {execution.get('capability')}: {validation.get('release_decision')}")
+                    st.caption(validation.get("warning", ""))
+
 
         if evidence:
             st.success(f"স্থানীয় নোট পাওয়া গেছে: {evidence['source_path']}")
