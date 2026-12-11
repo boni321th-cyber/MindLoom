@@ -26,7 +26,7 @@ class BiologyEngine:
         for a in gametes_a:
             for b in gametes_b:
                 pair = a + b
-                canonical = pair[0].upper() + pair[1].lower() if pair[0].isupper() else pair[1].upper() + pair[0].lower()
+                canonical = pair.upper() if pair.isupper() else (pair.lower() if pair.islower() else pair.upper() if pair[0].isupper() else pair[::-1].upper()[:1] + pair[::-1].lower()[1:])
                 offspring.append(canonical)
         counts = Counter(offspring)
         genotype_counts = dict(sorted(counts.items()))
