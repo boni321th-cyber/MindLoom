@@ -26,6 +26,7 @@ class LessonRequest(BaseModel):
     subject: str = Field(min_length=1, max_length=40)
     topic: str = Field(min_length=1, max_length=240)
     language: str = Field(default="Bengali", pattern="^(Bengali|English)$")
+    level: str = Field(default="beginner", pattern="^(beginner|intermediate|advanced)$")
 
 @app.get("/api/health")
 def health():
@@ -43,13 +44,13 @@ def lesson_preview(payload: LessonRequest):
     topic = payload.topic.strip()
     if subject not in SUBJECT_REGISTRY:
         raise HTTPException(status_code=404, detail="Unknown subject")
-    lesson = run_subject_engine(subject, topic, "beginner")
+    lesson = run_subject_engine(subject, topic, payload.level)
     if not isinstance(lesson, dict) or not lesson.get("steps"):
         return {"accepted": False, "subject": subject, "topic": topic,
                 "message": "এই topic-এর জন্য এখনো নির্দিষ্ট lesson পাওয়া যায়নি। অন্যভাবে topic লিখে চেষ্টা করুন।",
                 "diagram": get_shared_diagram(topic)}
     return {"accepted": True, "subject": subject, "topic": topic,
-            "language": payload.language, "lesson": lesson, "diagram": get_shared_diagram(topic)}
+            "language": payload.language, "level": payload.level,\n            "lesson": lesson, "diagram": get_shared_diagram(topic)}
 
 
 @app.get("/api/engines/test")
