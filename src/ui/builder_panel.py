@@ -1,4 +1,4 @@
-﻿import streamlit as st
+import streamlit as st
 
 from src.engines.equation_lesson import equation_lesson
 from src.engines.quadratic_lesson import quadratic_lesson
@@ -9,46 +9,48 @@ from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
 
 
+_SUBJECT_LABELS = {
+    "math": "গণিত (Math)",
+    "physics": "পদার্থবিজ্ঞান (Physics)",
+    "chemistry": "রসায়ন (Chemistry)",
+    "biology": "জীববিজ্ঞান (Biology)",
+    "geography": "ভূগোল (Geography)",
+    "ict": "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)",
+    "economics": "অর্থনীতি (Economics)",
+    "statistics": "পরিসংখ্যান (Statistics)",
+    "science": "সাধারণ বিজ্ঞান (Science)",
+    "history": "ইতিহাস (History)",
+    "bangla": "বাংলা (Bengali)",
+    "english": "ইংরেজি (English)",
+}
+
+_PRESET_TOPICS = {
+    "math": "y = x² - 3x + 2",
+    "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
+    "chemistry": "H2 + O2 -> H2O",
+    "biology": "সালোকসংশ্লেষণ",
+    "geography": "জলচক্র",
+    "ict": "সংখ্যা পদ্ধতি",
+    "economics": "চাহিদা ও যোগান",
+    "statistics": "গড়, মধ্যক ও প্রচুরক",
+    "science": "সালোকসংশ্লেষণ",
+    "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
+    "bangla": "আমার সোনার বাংলা",
+    "english": "Action and Reaction",
+}
+
+
 def render_builder_panel(managers):
 
     subject = st.selectbox(
         "বিষয়",
-        [
-            "math",
-            "physics",
-            "chemistry",
-            "science",
-            "history",
-            "bangla",
-            "english"
-        ],
-        format_func=lambda s: {
-            "math": "গণিত (Math)",
-            "physics": "পদার্থবিজ্ঞান (Physics)",
-            "chemistry": "রসায়ন (Chemistry)",
-            "science": "বিজ্ঞান (Science)",
-            "history": "ইতিহাস (History)",
-            "bangla": "বাংলা (Bengali)",
-            "english": "ইংরেজি (English)"
-        }.get(s, s)
+        list(_SUBJECT_LABELS),
+        format_func=lambda s: _SUBJECT_LABELS.get(s, s)
     )
-
-    preset_topics = {
-        "math": "y = x² - 3x + 2",
-        "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
-        "chemistry": "H2 + O2 -> H2O",
-        "science": "সালোকসংশ্লেষণ",
-        "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
-        "bangla": "আমার সোনার বাংলা",
-        "english": "Action and Reaction"
-    }
 
     topic = st.text_input(
         "বিষয়বস্তু লিখুন",
-        value=preset_topics.get(
-            subject,
-            "y = x² - 3x + 2"
-        )
+        value=_PRESET_TOPICS.get(subject, "")
     )
 
     level = st.selectbox(
