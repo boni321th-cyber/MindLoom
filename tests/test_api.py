@@ -192,3 +192,47 @@ def test_voice_controls_support_bengali_and_english():
     assert "en-US" in response.text
     assert "bn-BD" in response.text
     assert "targetLanguage=d.language==='English'?'en':'bn'" in response.text
+
+ 
+def test_voice_transcription_rejects_unsupported_audio_and_empty_recordings():
+    unsupported = client.post(
+        "/api/voice/transcribe",
+        content=b"audio",
+        headers={"content-type": "application/octet-stream"},
+    )
+    assert unsupported.status_code == 415
+
+    empty = client.post(
+        "/api/voice/transcribe",
+        content=b"",
+        headers={"content-type": "audio/webm"},
+    )
+    assert empty.status_code == 400
+
+
+def test_voice_transcription_requires_configured_provider(monkeypatch):
+    monkeypatch.setattr("api.index._ai_managers", lambda: None)
+    response = client.post(
+        "/api/voice/transcribe",
+        content=b"sample audio",
+        headers={"content-type": "audio/webm", "x-voice-language": "Bengali"},
+    )
+    assert response.status_code == 503
+    assert "GROQ_API_KEY" in response.json()["detail"]
+
+
+def test_firefox_voice_fallback_requires_explicit_audio_consent():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "MediaRecorder" in response.text
+    assert "voice-consent" in response.text
+    assert "Groq-এ পাঠিয়ে text হবে" in response.text
+    assert "/api/voice/transcribe" in response.text
+
+
+def test_pyproject_includes_ai_and_pdf_runtime_dependencies():
+    from pathlib import Path
+
+    pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
+    assert "groq>=0.4.2" in pyproject
+    assert "pypdf>=5.0" in pyproject
