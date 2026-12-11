@@ -42,6 +42,11 @@ class KnowledgeRetrieverTests(unittest.TestCase):
         self.assertFalse(result["found"])
         self.assertEqual(result["status"], "matching_note_is_incomplete")
 
+    def test_rejects_path_traversal_subject(self):
+        result = self.retriever.retrieve("../secrets", "anything")
+        self.assertFalse(result["found"])
+        self.assertEqual(result["status"], "invalid_subject")
+
     def test_missing_subject_folder_is_reported_not_fabricated(self):
         result = self.retriever.retrieve("geography", "Explain monsoon")
         self.assertFalse(result["found"])
