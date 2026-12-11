@@ -73,6 +73,14 @@ class EngineRegistry:
             return {"ok": False, "status": "subject_not_supported", "error": f"{name} does not support {subject}."}
         if not isinstance(payload, dict):
             return {"ok": False, "status": "invalid_input", "error": "Engine input must be an object."}
+        missing = [field for field in capability.input_fields if field not in payload]
+        if missing:
+            return {
+                "ok": False,
+                "status": "invalid_input",
+                "missing_fields": missing,
+                "error": "Required engine input fields are missing.",
+            }
         try:
             result = capability.handler(payload)
             if not isinstance(result, dict) or "ok" not in result:
