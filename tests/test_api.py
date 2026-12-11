@@ -108,3 +108,10 @@ def test_homepage_exposes_student_progress_and_revision_reminders():
     assert "nextReviewAt" in response.text
     assert "Notification.requestPermission" in response.text
     assert "পাঠ সম্পন্ন" in response.text
+
+ 
+def test_progress_supports_spaced_revision_rescheduling():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Revision complete" in response.text
+    assert "const days=[1,3,7,14,30]" in response.text
