@@ -252,6 +252,37 @@ class EngineOutputValidator:
                     return self._blocked("Biology cross metadata is inconsistent.")
                 checks.append("genetic_cross_outcomes_recomputed")
                 domain_checked = True
+            elif operation == "cell_geometry":
+                try:
+                    radius = float(result["radius_m"])
+                    area, volume = 4*math.pi*radius**2, (4/3)*math.pi*radius**3
+                    if radius <= 0 or not all(math.isfinite(v) for v in (radius, area, volume)):
+                        return self._blocked("Cell geometry radius is invalid.")
+                    for key, expected in (("surface_area_m2", area), ("volume_m3", volume),
+                                          ("surface_area_to_volume_per_m", area/volume)):
+                        if not math.isclose(float(result[key]), expected, rel_tol=1e-12, abs_tol=1e-24):
+                            return self._blocked("Cell geometry failed independent recomputation: " + key)
+                    if result.get("geometry") != "sphere" or "Ideal spherical cell" not in result.get("assumption", ""):
+                        return self._blocked("Cell geometry model assumptions are missing.")
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return self._blocked("Cell geometry output is malformed.")
+                checks.append("cell_surface_area_volume_recomputed")
+                domain_checked = True
+            elif operation == "membrane_diffusion":
+                try:
+                    D, area, delta_c, thickness = (float(result[k]) for k in
+                        ("diffusion_coefficient_m2_s", "area_m2", "concentration_difference_mol_m3", "thickness_m"))
+                    expected = D * area * delta_c / thickness
+                    if min(D, area, thickness) <= 0 or delta_c < 0 or not all(math.isfinite(v) for v in (D, area, delta_c, thickness, expected)):
+                        return self._blocked("Membrane diffusion inputs are invalid.")
+                    if not math.isclose(float(result["diffusion_rate_mol_s"]), expected, rel_tol=1e-12, abs_tol=1e-30):
+                        return self._blocked("Fick diffusion rate failed independent recomputation.")
+                    if result.get("model") != "rate = D × A × ΔC / thickness" or "Steady-state" not in result.get("assumption", ""):
+                        return self._blocked("Fick diffusion model assumptions are missing.")
+                except (KeyError, TypeError, ValueError, ZeroDivisionError, OverflowError):
+                    return self._blocked("Membrane diffusion output is malformed.")
+                checks.append("fick_membrane_diffusion_recomputed")
+                domain_checked = True
             else:
                 return self._blocked("Unknown Biology operation.")
             if not isinstance(payload.get("steps"), list) or not payload["steps"] or not all(isinstance(s, str) and s.strip() for s in payload["steps"]):
