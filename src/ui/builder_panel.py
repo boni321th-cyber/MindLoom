@@ -8,6 +8,8 @@ from src.engines.symbolic_math_executor import SymbolicMathExecutor
 from src.engines.chem_lesson import chem_lesson
 from src.engines.physics_lesson import physics_lesson
 from src.engines.graph_lesson import graph_lesson_steps
+from src.engines.trusted_source_retriever import TrustedSourceRetriever
+from src.engines.evidence_verifier import EvidenceVerifier
 
 
 def render_builder_panel(managers):
@@ -78,9 +80,28 @@ def render_builder_panel(managers):
         )
         evidence = evidence_result.get("evidence")
 
+        with st.spinner("বিশ্বস্ত প্রকাশ্য উৎস খুঁজছি..."):
+            trusted_result = TrustedSourceRetriever().retrieve(original_question if "original_question" in locals() else (route.get("original_question") or route["topic"]))
+        trusted_sources = trusted_result.get("sources", [])
+        evidence_verification = EvidenceVerifier().verify(trusted_sources)
+        reference_parts = []
+        if evidence:
+            reference_parts.append("LOCAL COURSE NOTE (repository placement is not proof of teacher review):\\n" + evidence["content"])
+        for source in trusted_sources:
+            reference_parts.append(
+                f"LIVE SOURCE: {source['title']}\\nURL: {source['url']}\\n"
+                f"Revision: {source.get('revision_timestamp') or 'unknown'}\\n"
+                f"Content: {source['content']}"
+            )
+        reference_material = "\\n\\n".join(reference_parts) or None
+
+        st.session_state.trusted_sources = trusted_sources
+        st.session_state.evidence_verification = evidence_verification
         st.session_state.question_route = route
         st.session_state.task_plan = plan
         st.session_state.knowledge_evidence = evidence_result
+        st.session_state.trusted_sources = trusted_sources
+        st.session_state.evidence_verification = evidence_verification
         st.session_state.math_result = math_result
         with st.expander("MindLoom-এর কাজের পরিকল্পনা", expanded=False):
             st.write(f"বিষয়: {plan['subject']} · কাজ: {plan['intent']}")
@@ -137,7 +158,7 @@ def render_builder_panel(managers):
                     route["language"],
                     route["level"],
                     intent=route["intent"],
-                    reference=evidence["content"] if evidence else None,
+                    reference=reference_material,
                 )
             for action in plan["actions"]:
                 if action["capability"] == "lesson_generation":
@@ -148,6 +169,8 @@ def render_builder_panel(managers):
             st.session_state.question_route = route
             st.session_state.task_plan = plan
             st.session_state.knowledge_evidence = evidence_result
+            st.session_state.trusted_sources = trusted_sources
+            st.session_state.evidence_verification = evidence_verification
             st.session_state.player_key = None
             st.rerun()
 
