@@ -40,6 +40,13 @@ class TaskPlanner:
                 "status": "available_only_if_engine_is_configured",
             })
             capabilities.add("symbolic_math_candidate")
+            if route.get("expression"):
+                actions.append({
+                    "capability": "safe_arithmetic",
+                    "purpose": "Evaluate the extracted numeric expression with a restricted arithmetic parser.",
+                    "status": "available",
+                })
+                capabilities.add("safe_arithmetic")
 
         if any(cue in question.lower() for cue in _VISUAL_CUES):
             actions.append({
