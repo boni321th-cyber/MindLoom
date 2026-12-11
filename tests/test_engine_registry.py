@@ -26,6 +26,11 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "capability_unavailable")
 
+    def test_shared_arithmetic_capability_is_domain_agnostic(self):
+        result = build_default_registry().execute("safe_arithmetic", {"expression": "1+1"}, subject="biology")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["value"], 2)
+
     def test_required_input_fields_are_enforced(self):
         result = build_default_registry().execute("safe_arithmetic", {})
         self.assertFalse(result["ok"])
