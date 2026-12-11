@@ -3,6 +3,7 @@ import streamlit as st
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 from src.engines.knowledge_retriever import KnowledgeRetriever
+from src.engines.safe_math_executor import SafeMathExecutor
 
 
 def render_builder_panel(managers):
@@ -44,6 +45,14 @@ def render_builder_panel(managers):
             st.error(plan.get("error", "কাজের পরিকল্পনা তৈরি করা যায়নি।"))
             return
 
+        math_result = None
+        if plan.get("subject") == "math" and route.get("expression"):
+            math_result = SafeMathExecutor().evaluate(route["expression"])
+            if math_result.get("ok"):
+                st.success(f"গণনা যাচাই: {math_result['expression']} = {math_result['value']}")
+            else:
+                st.info("এই প্রশ্নের গাণিতিক অংশটি নিরাপদ numeric calculator দিয়ে যাচাই করা যায়নি।")
+
         evidence_result = KnowledgeRetriever().retrieve(
             route["subject"], route.get("original_question") or route["topic"]
         )
@@ -52,6 +61,7 @@ def render_builder_panel(managers):
         st.session_state.question_route = route
         st.session_state.task_plan = plan
         st.session_state.knowledge_evidence = evidence_result
+        st.session_state.math_result = math_result
         with st.expander("MindLoom-এর কাজের পরিকল্পনা", expanded=False):
             st.write(f"বিষয়: {plan['subject']} · কাজ: {plan['intent']}")
             for action in plan["actions"]:
@@ -73,6 +83,15 @@ def render_builder_panel(managers):
                 route["level"],
                 reference=evidence["content"] if evidence else None,
             )
+
+        if math_result and math_result.get("ok"):
+            lesson["_tool_results"] = {
+                "safe_arithmetic": {
+                    "expression": math_result["expression"],
+                    "value": math_result["value"],
+                    "verified_by": "SafeMathExecutor",
+                }
+            }
 
         if evidence:
             lesson["_evidence"] = {
