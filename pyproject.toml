@@ -8,6 +8,7 @@ dependencies = [
     "numpy>=1.26",
     "Pint>=0.23",
     "pypdf>=5.0",
+    "groq>=0.4.2",
 ]
 
 [tool.pytest.ini_options]
