@@ -80,3 +80,21 @@ def test_homepage_exposes_voice_playback_and_auto_read_controls():
     assert "speechSynthesis" in response.text
     assert "প্রতি ধাপে পড়ে শোনাও" in response.text
     assert "কণ্ঠ বন্ধ" in response.text
+
+ 
+def test_homepage_exposes_speech_to_text_question_input():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "SpeechRecognitionAPI" in response.text
+    assert "webkitSpeechRecognition" in response.text
+    assert "কণ্ঠে প্রশ্ন বলুন" in response.text
+    assert "questionRecognition.lang='bn-BD'" in response.text
+
+
+def test_lesson_voice_uses_current_step_and_can_auto_advance():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "let currentStep=null" in response.text
+    assert "currentStep.say" in response.text
+    assert "শোনা শেষ হলে পরের ধাপ" in response.text
+    assert "autoAdvanceInput.checked&&index<steps.length-1" in response.text
