@@ -261,7 +261,8 @@ def test_voice_controls_support_bengali_and_english():
     assert 'id="language"' in response.text
     assert "en-US" in response.text
     assert "bn-BD" in response.text
-    assert "targetLanguage=d.language==='English'?'en':'bn'" in response.text
+    assert "targetLanguage=d.content_language==='English'?'en':'bn'" in response.text
+    assert "English translation is unavailable right now" in response.text
 
  
 def test_voice_transcription_rejects_unsupported_audio_and_empty_recordings():
