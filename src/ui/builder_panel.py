@@ -5,8 +5,6 @@ from src.engines.task_planner import TaskPlanner
 from src.engines.knowledge_retriever import KnowledgeRetriever
 from src.engines.safe_math_executor import SafeMathExecutor
 from src.engines.symbolic_math_executor import SymbolicMathExecutor
-from src.engines.chem_lesson import chem_lesson
-from src.engines.physics_lesson import physics_lesson
 from src.engines.graph_lesson import graph_lesson_steps
 from src.engines.trusted_source_retriever import TrustedSourceRetriever
 from src.engines.evidence_verifier import EvidenceVerifier
@@ -139,23 +137,6 @@ def render_builder_panel(managers):
         else:
             st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় নোট পাওয়া যায়নি।")
 
-        specialized_lesson = None
-        for capability, lesson_key in (
-            ("chemical_equation_balancer", "lesson"),
-            ("physics_projectile_engine", "lesson"),
-        ):
-            item = execution_by_name.get(capability)
-            if item and item.get("ok"):
-                specialized_lesson = item["result"].get(lesson_key)
-                break
-        graph_item = execution_by_name.get("graph_engine")
-        if specialized_lesson is None and graph_item and graph_item.get("ok"):
-            specialized_lesson = {
-                "title": "ফাংশনের গ্রাফ: " + route["graph_expression"],
-                "steps": graph_item["result"].get("steps", []),
-                "_model": "SymPy graph engine",
-            }
-
         if symbolic_result and symbolic_result.get("ok"):
             for action in plan["actions"]:
                 if action["capability"] == "symbolic_math":
@@ -164,7 +145,7 @@ def render_builder_panel(managers):
             for action in plan["actions"]:
                 if action["capability"] == "symbolic_math":
                     action["status"] = "execution_failed"
-        for capability in ("graph_engine", "chemical_equation_balancer", "physics_projectile_engine"):
+        for capability in ("graph_engine",):
             execution = execution_by_name.get(capability)
             for action in plan["actions"]:
                 if action["capability"] == capability:
@@ -175,7 +156,7 @@ def render_builder_panel(managers):
         if any(action.get("status", "").startswith("executed") for action in plan["actions"]):
             plan["execution_status"] = "partially_executed"
 
-        if specialized_lesson is None and route["intent"] in {"translate", "summarize", "compare", "analyze", "create", "other"}:
+        if route["intent"] in {"explain", "solve", "calculate", "prove", "translate", "summarize", "compare", "analyze", "create", "other"}:
             with st.spinner("তোমার অনুরোধ অনুযায়ী উত্তর তৈরি হচ্ছে..."):
                 response = managers["ai"].generate_response(
                     route["subject"],
@@ -203,62 +184,3 @@ def render_builder_panel(managers):
             st.session_state.player_key = None
             st.rerun()
 
-        with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
-            lesson = specialized_lesson or managers["ai"].generate_lesson(
-                route["subject"],
-                original_question,
-                route["language"],
-                route["level"],
-                reference=reference_material,
-                intent=route["intent"],
-            )
-
-        for action in plan["actions"]:
-            if action["capability"] == "lesson_generation":
-                action["status"] = "executed" if lesson.get("steps") else "execution_failed"
-        if any(action.get("status") == "executed" for action in plan["actions"]):
-            plan["execution_status"] = "executed"
-        tool_results = {}
-        if math_result and math_result.get("ok"):
-            tool_results["safe_arithmetic"] = {
-                "expression": math_result["expression"],
-                "value": math_result["value"],
-                "verified_by": "SafeMathExecutor",
-            }
-        if symbolic_result and symbolic_result.get("ok"):
-            tool_results["symbolic_math"] = symbolic_result
-        if tool_results:
-            lesson["_tool_results"] = tool_results
-
-        lesson_claims = [
-            str(step.get("say") or "")
-            for step in lesson.get("steps", [])
-            if isinstance(step, dict) and str(step.get("say") or "").strip()
-        ]
-        lesson_audit_response = {
-            "blocks": [{"type": "paragraph", "content": claim} for claim in lesson_claims]
-        }
-        lesson["_claim_audit"] = ClaimEvidenceAuditor().audit(
-            extract_claims(lesson_audit_response), trusted_sources
-        )
-
-        if evidence:
-            lesson["_evidence"] = {
-                "source_type": evidence["source_type"],
-                "source_name": evidence["source_name"],
-                "source_path": evidence["source_path"],
-                "sha256": evidence["sha256"],
-                "verified_by": evidence["verified_by"],
-            }
-        else:
-            lesson["_evidence"] = {
-                "status": evidence_result["status"],
-                "grounded": False,
-            }
-
-        st.session_state.task_plan = plan
-        st.session_state.response = None
-        st.session_state.lesson = lesson
-        st.session_state.step_idx = 0
-        st.session_state.player_key = None
-        st.rerun()
