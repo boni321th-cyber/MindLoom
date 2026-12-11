@@ -28,6 +28,32 @@ class BiologyEngineTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["result"]["genotype_counts"], {"aa": 4})
 
+    def test_dihybrid_cross_produces_sixteen_outcomes(self):
+        result = self.engine.execute("Solve AaBb x AaBb")
+        self.assertTrue(result["ok"])
+        data = result["result"]
+        self.assertEqual(data["cross_type"], "dihybrid")
+        self.assertEqual(data["outcome_count"], 16)
+        self.assertEqual(sum(data["genotype_counts"].values()), 16)
+        self.assertEqual(data["phenotype_counts_under_complete_dominance"],
+                         {"dominantdominant": 9, "dominantrecessive": 3,
+                          "recessivedominant": 3, "recessiverecessive": 1})
+        self.assertIn("independent assortment", data["assumption"].lower())
+
+    def test_dihybrid_cross_requires_matching_loci(self):
+        self.assertFalse(self.engine.execute("AaBb x Aabb")["ok"])
+
+    def test_dihybrid_output_is_independently_verified(self):
+        result = self.engine.execute("AaBb x AaBb")
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "ready_with_checks")
+
+    def test_tampered_dihybrid_phenotype_ratio_is_blocked(self):
+        result = self.engine.execute("AaBb x AaBb")
+        result["result"]["phenotype_counts_under_complete_dominance"]["dominantdominant"] = 16
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "blocked_invalid_output")
+
     def test_incompatible_gene_loci_rejected(self):
         self.assertFalse(self.engine.execute("Aa x Bb")["ok"])
 
