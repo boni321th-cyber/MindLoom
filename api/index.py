@@ -57,6 +57,15 @@ class LessonRequest(BaseModel):
     language: str = Field(default="Bengali", pattern="^(Bengali|English)$")
     level: str = Field(default="beginner", pattern="^(beginner|intermediate|advanced)$")
 
+
+class TutorRequest(BaseModel):
+    subject: str = Field(min_length=1, max_length=40)
+    topic: str = Field(min_length=1, max_length=240)
+    question: str = Field(min_length=2, max_length=1000)
+    context: str = Field(default="", max_length=4000)
+    language: str = Field(default="Bengali", pattern="^(Bengali|English)$")
+    level: str = Field(default="beginner", pattern="^(beginner|intermediate|advanced)$")
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "mindloom-api", "version": app.version}
@@ -96,6 +105,44 @@ def lesson_preview(payload: LessonRequest, request: Request):
     return {"accepted": True, "subject": subject, "topic": topic,
             "language": payload.language, "level": payload.level, "source": source,
             "lesson": lesson, "diagram": get_shared_diagram(topic)}
+
+
+@app.post("/api/tutor/ask")
+def tutor_ask(payload: TutorRequest, request: Request):
+    """Answer a learner's follow-up using the configured AI provider only."""
+    subject = payload.subject.strip().lower()
+    if subject not in SUBJECT_REGISTRY:
+        raise HTTPException(status_code=404, detail="Unknown subject")
+    managers = _ai_managers()
+    if managers is None or managers["ai"].client is None:
+        raise HTTPException(status_code=503, detail="AI tutor চালু করতে GROQ_API_KEY configure করতে হবে।")
+    client_ip = request.client.host if request.client else "unknown"
+    if not managers["rate_limiter"].can_request(client_ip):
+        raise HTTPException(status_code=429, detail="AI tutor request limit reached. Try again shortly.")
+    ai = managers["ai"]
+    prompt = (
+        f"Subject: {subject}\nTopic: {payload.topic}\nStudent level: {payload.level}\n"
+        f"Current lesson context: {payload.context}\nStudent question: {payload.question}\n"
+        f"Answer in {payload.language}. Teach step by step, explain why, use age-appropriate language, "
+        "and do not invent facts. If the context is insufficient, say what is missing."
+    )
+    for model_name in ai.models:
+        try:
+            response = ai.client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": "You are MindLoom, a careful, encouraging school tutor. Give accurate explanations and ask one focused check-for-understanding question at the end."},
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=0.2,
+                max_completion_tokens=900,
+            )
+            answer = (response.choices[0].message.content or "").strip()
+            if answer:
+                return {"answer": answer, "model": model_name, "subject": subject}
+        except Exception:
+            continue
+    raise HTTPException(status_code=503, detail="AI tutor আপাতত উত্তর দিতে পারছে না। পরে আবার চেষ্টা করুন।")
 
 
 @app.get("/api/engines/test")
@@ -264,7 +311,7 @@ byId('lesson-form').addEventListener('submit',async e=>{
   const d=await r.json();if(!r.ok)throw new Error(d.detail||'Request failed');if(!d.accepted){out.textContent=d.message;return;}
   out.replaceChildren(make('h3','',d.lesson.title||'Lesson'));const steps=d.lesson.steps;let index=0;
   const card=make('section','lesson-card'),counter=make('div','pill'),progress=make('div','lesson-progress'),bar=make('span'),say=make('h4',''),body=make('div','');progress.append(bar);card.append(counter,progress,say,body);out.append(card);
-  const toolbar=make('div','lesson-toolbar'),prev=make('button','','← আগের ধাপ'),next=make('button','','পরের ধাপ →'),speak=make('button','','🔊 শুনুন'),stopVoice=make('button','','কণ্ঠ বন্ধ');prev.type='button';next.type='button';speak.type='button';stopVoice.type='button';const autoVoice=make('label','voice-toggle'),autoVoiceInput=make('input','');autoVoiceInput.type='checkbox';autoVoice.append(autoVoiceInput,document.createTextNode('প্রতি ধাপে পড়ে শোনাও'));const autoAdvance=make('label','voice-toggle'),autoAdvanceInput=make('input','');autoAdvanceInput.type='checkbox';autoAdvance.append(autoAdvanceInput,document.createTextNode('শোনা শেষ হলে পরের ধাপ'));const complete=make('button','','✓ পাঠ সম্পন্ন');complete.type='button';toolbar.append(prev,next,speak,stopVoice,autoVoice,autoAdvance,complete);out.append(toolbar);complete.addEventListener('click',()=>{const saved=completeCurrentLesson(d.subject,d.topic,d.lesson.title||d.topic);complete.textContent=saved?'✓ অগ্রগতি সংরক্ষিত':'সংরক্ষণ হয়নি';});let currentStep=null;
+  const toolbar=make('div','lesson-toolbar'),prev=make('button','','← আগের ধাপ'),next=make('button','','পরের ধাপ →'),speak=make('button','','🔊 শুনুন'),stopVoice=make('button','','কণ্ঠ বন্ধ');prev.type='button';next.type='button';speak.type='button';stopVoice.type='button';const autoVoice=make('label','voice-toggle'),autoVoiceInput=make('input','');autoVoiceInput.type='checkbox';autoVoice.append(autoVoiceInput,document.createTextNode('প্রতি ধাপে পড়ে শোনাও'));const autoAdvance=make('label','voice-toggle'),autoAdvanceInput=make('input','');autoAdvanceInput.type='checkbox';autoAdvance.append(autoAdvanceInput,document.createTextNode('শোনা শেষ হলে পরের ধাপ'));const complete=make('button','','✓ পাঠ সম্পন্ন');complete.type='button';toolbar.append(prev,next,speak,stopVoice,autoVoice,autoAdvance,complete);out.append(toolbar);complete.addEventListener('click',()=>{const saved=completeCurrentLesson(d.subject,d.topic,d.lesson.title||d.topic);complete.textContent=saved?'✓ অগ্রগতি সংরক্ষিত':'সংরক্ষণ হয়নি';});const tutor=make('section','lesson-card'),tutorTitle=make('h4','','AI Tutor — প্রশ্ন করো'),tutorQuestion=make('input',''),tutorAsk=make('button','','Tutor-কে জিজ্ঞেস করো'),tutorAnswer=make('div','');tutorQuestion.placeholder='এই ধাপটি কেন এমন হলো?';tutorAsk.type='button';tutor.append(tutorTitle,tutorQuestion,tutorAsk,tutorAnswer);out.append(tutor);tutorAsk.addEventListener('click',async()=>{const question=tutorQuestion.value.trim();if(question.length<2){tutorAnswer.textContent='একটি প্রশ্ন লিখুন।';return;}tutorAsk.disabled=true;tutorAnswer.textContent='উত্তর তৈরি হচ্ছে…';try{const response=await fetch('/api/tutor/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:d.subject,topic:d.topic,question,context:steps.slice(0,index+1).map(step=>step.text||step.say||'').join('\\n').slice(0,4000),language:'Bengali',level:byId('level').value})});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Tutor unavailable');tutorAnswer.textContent=result.answer;}catch(error){tutorAnswer.textContent='সমস্যা: '+error.message;}finally{tutorAsk.disabled=false;}});let currentStep=null;
   function speakCurrentStep(){if(!window.speechSynthesis){body.append(make('p','pill','এই ব্রাউজারে voice playback সমর্থিত নয়।'));return;}if(!currentStep)return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance([currentStep.say,currentStep.text].filter(Boolean).join('. '));utterance.lang='bn-BD';utterance.rate=0.88;const voices=window.speechSynthesis.getVoices();const selected=voices.find(v=>/^bn(-|_)/i.test(v.lang));if(selected)utterance.voice=selected;utterance.onend=()=>{if(autoAdvanceInput.checked&&index<steps.length-1){index++;showStep();}};window.speechSynthesis.speak(utterance);}
   speak.addEventListener('click',speakCurrentStep);stopVoice.addEventListener('click',()=>window.speechSynthesis&&window.speechSynthesis.cancel());autoVoiceInput.addEventListener('change',()=>{if(autoVoiceInput.checked)speakCurrentStep();else if(window.speechSynthesis)window.speechSynthesis.cancel();});autoAdvanceInput.addEventListener('change',()=>{if(autoAdvanceInput.checked&&!autoVoiceInput.checked)autoVoiceInput.checked=true;});
   function showStep(){if(window.speechSynthesis)window.speechSynthesis.cancel();const s=steps[index];currentStep=s;counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||(s.draw&&s.draw.content)||' '));if(s.note)body.append(make('p','pill',s.note));if(s.hold&&Array.isArray(s.answers)&&s.answers.length){ const practice=make('form','practice-check'),answer=make('input',''),check=make('button','','উত্তর যাচাই'),feedback=make('p','');answer.type='text';answer.placeholder='তোমার উত্তর লিখো…';answer.required=true;check.type='submit';practice.append(answer,check,feedback); practice.addEventListener('submit',ev=>{ev.preventDefault();const actual=(answer.value.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number).sort((a,b)=>a-b);const expected=s.answers.map(Number).sort((a,b)=>a-b);const correct=actual.length===expected.length&&actual.every((v,i)=>Number.isFinite(v)&&Math.abs(v-expected[i])<1e-6);feedback.textContent=correct?'সঠিক উত্তর! এবার পরের ধাপে গিয়ে মিলিয়ে নাও।':'এখনও মেলেনি। সহগ ও সূত্র আবার দেখে চেষ্টা করো।';feedback.style.color=correct?'#15803d':'#b45309';});body.append(practice);}if(s.graph)renderGraph(body,s.graph);prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';if(autoVoiceInput.checked)speakCurrentStep();}
