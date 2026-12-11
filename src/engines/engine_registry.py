@@ -121,9 +121,9 @@ def build_default_registry() -> EngineRegistry:
         return {"ok": bool(isinstance(lesson, dict) and lesson.get("steps")), "lesson": lesson}
 
     definitions = [
-        EngineCapability("safe_arithmetic", "1.0", "Restricted AST numeric arithmetic.", ("math",), ("expression",), ("value",), arithmetic),
-        EngineCapability("symbolic_math", "1.0", "Bounded one-variable polynomial solving with substitution checks.", ("math",), ("equation",), ("solutions", "verification"), symbolic),
-        EngineCapability("graph_engine", "1.0", "Validated single-variable function graph lesson.", ("math", "science"), ("graph_expression",), ("steps",), graph),
+        EngineCapability("safe_arithmetic", "1.0", "Restricted AST numeric arithmetic; reusable across domains.", (), ("expression",), ("value",), arithmetic),
+        EngineCapability("symbolic_math", "1.0", "Bounded one-variable polynomial solving with substitution checks; reusable across domains.", (), ("equation",), ("solutions", "verification"), symbolic),
+        EngineCapability("graph_engine", "1.0", "Validated single-variable function visualization.", (), ("graph_expression",), ("steps",), graph),
         EngineCapability("chemical_equation_balancer", "1.0", "Chemical reaction balancing lesson.", ("chemistry",), ("chemical_equation", "level"), ("lesson",), chemistry),
         EngineCapability("physics_projectile_engine", "1.0", "Bounded projectile-motion lesson and simulation.", ("physics",), ("question", "level"), ("lesson",), physics),
     ]
