@@ -3,7 +3,7 @@ import re
 
 
 def _value(topic, symbol, unit_pattern):
-    match = re.search(rf"\\b{symbol}\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*{unit_pattern}", topic, re.I)
+    match = re.search(rf"\b{symbol}\s*=\s*(\d+(?:\.\d+)?)\s*{unit_pattern}", topic, re.I)
     return float(match.group(1)) if match else None
 
 
