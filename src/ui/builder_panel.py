@@ -4,6 +4,7 @@ from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 from src.engines.knowledge_retriever import KnowledgeRetriever
 from src.engines.safe_math_executor import SafeMathExecutor
+from src.engines.symbolic_math_executor import SymbolicMathExecutor
 
 
 def render_builder_panel(managers):
@@ -46,6 +47,16 @@ def render_builder_panel(managers):
             return
 
         math_result = None
+        symbolic_result = None
+        if plan.get("subject") == "math" and route.get("equation"):
+            symbolic_result = SymbolicMathExecutor().solve(route["equation"])
+            if symbolic_result.get("ok"):
+                roots = ", ".join(item["exact"] for item in symbolic_result["solutions"]) or "কোনো বাস্তব root নেই"
+                st.success(f"প্রতীকী সমাধান: {symbolic_result['equation']} → x = {roots}")
+                st.caption(symbolic_result["verification"])
+            else:
+                st.info(symbolic_result.get("error", "এই সমীকরণটি সমর্থিত solver দিয়ে সমাধান করা যায়নি।"))
+
         if plan.get("subject") == "math" and route.get("expression"):
             math_result = SafeMathExecutor().evaluate(route["expression"])
             if math_result.get("ok"):
@@ -85,14 +96,17 @@ def render_builder_panel(managers):
                 intent=route["intent"],
             )
 
+        tool_results = {}
         if math_result and math_result.get("ok"):
-            lesson["_tool_results"] = {
-                "safe_arithmetic": {
-                    "expression": math_result["expression"],
-                    "value": math_result["value"],
-                    "verified_by": "SafeMathExecutor",
-                }
+            tool_results["safe_arithmetic"] = {
+                "expression": math_result["expression"],
+                "value": math_result["value"],
+                "verified_by": "SafeMathExecutor",
             }
+        if symbolic_result and symbolic_result.get("ok"):
+            tool_results["symbolic_math"] = symbolic_result
+        if tool_results:
+            lesson["_tool_results"] = tool_results
 
         if evidence:
             lesson["_evidence"] = {
