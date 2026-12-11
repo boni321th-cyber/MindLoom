@@ -157,3 +157,29 @@ def test_shared_visuals_expose_animation_and_graph_simulation():
     assert "diagram-node" in response.text
     assert "graph simulation" in response.text
     assert "setInterval" in response.text
+
+ 
+def test_tutor_rejects_unknown_subject():
+    response = client.post(
+        "/api/tutor/ask",
+        json={"subject": "diagram", "topic": "photosynthesis", "question": "কেন?"},
+    )
+    assert response.status_code == 404
+
+
+def test_tutor_reports_missing_ai_configuration(monkeypatch):
+    monkeypatch.setattr("api.index._ai_managers", lambda: None)
+    response = client.post(
+        "/api/tutor/ask",
+        json={"subject": "math", "topic": "সমীকরণ", "question": "এই ধাপটি কেন?"},
+    )
+    assert response.status_code == 503
+    assert "GROQ_API_KEY" in response.json()["detail"]
+
+
+def test_lesson_view_exposes_context_aware_tutor():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "/api/tutor/ask" in response.text
+    assert "steps.slice(0,index+1)" in response.text
+    assert "AI Tutor" in response.text
