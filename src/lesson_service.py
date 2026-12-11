@@ -1,4 +1,4 @@
-﻿import copy
+import copy
 import re
 import threading
 import time
@@ -14,6 +14,7 @@ from src.engines.physics_lesson import physics_lesson
 from src.engines.chem_lesson import chem_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
+from src.engines.statistics_lesson import arithmetic_mean_lesson
 
 CACHE_VERSION = "v1"
 DAILY_AI_BUDGET = 300
@@ -24,7 +25,7 @@ AI_TTL = 7 * 24 * 3600
 MESSAGES = {
     "unavailable": "এই মুহূর্তে এই পাঠটি তৈরি করা যাচ্ছে না। কয়েক মিনিট পরে আবার চেষ্টা করো।",
     "budget": "আজকের জন্য নতুন পাঠ তৈরির সীমা শেষ হয়েছে। কাল আবার চেষ্টা করো।",
-    "no_notes": "এই বিষয়ের জন্য শিক্ষকের যাচাই করা নোট এখনো যোগ করা হয়নি। যাচাই করা নোট যোগ না হওয়া পর্যন্ত তথ্যভিত্তিক পাঠ তৈরি করা হবে না।",
+    "no_notes": "এই বিষয়ের জন্য শিক্ষকের যাচাই করা নোট এখনো যোগ করা হয়নি। যাচাই করা নোট যোগ না করা পর্যন্ত তথ্যভিত্তিক পাঠ তৈরি করা হবে না।",
 }
 
 _lock = threading.Lock()
@@ -70,6 +71,8 @@ def _rule_based(subject, topic, level):
         return chem_lesson(topic, level)
     if subject == "science":
         return concept_lesson(topic, level)
+    if subject == "statistics":
+        return arithmetic_mean_lesson(topic, level)
     return None
 
 
@@ -103,7 +106,7 @@ def get_lesson(managers, subject, topic, level):
     if lesson:
         return lesson, "rule"
 
-    norm = re.sub(r"\s+", " ", topic.lower())
+    norm = re.sub(r"\\s+", " ", topic.lower())
     key = f"{CACHE_VERSION}:{subject}:{level}:{LANG}:{norm}"
     cache = managers["cache"]
 
