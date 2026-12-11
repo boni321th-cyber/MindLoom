@@ -50,7 +50,8 @@ def lesson_preview(payload: LessonRequest):
                 "message": "এই topic-এর জন্য এখনো নির্দিষ্ট lesson পাওয়া যায়নি। অন্যভাবে topic লিখে চেষ্টা করুন।",
                 "diagram": get_shared_diagram(topic)}
     return {"accepted": True, "subject": subject, "topic": topic,
-            "language": payload.language, "level": payload.level,\n            "lesson": lesson, "diagram": get_shared_diagram(topic)}
+            "language": payload.language, "level": payload.level,
+            "lesson": lesson, "diagram": get_shared_diagram(topic)}
 
 
 @app.get("/api/engines/test")
@@ -103,6 +104,15 @@ input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #d1d5d
 button{margin-top:16px;background:#17191c;color:#fff;cursor:pointer;font-weight:650}
 #lesson-result{white-space:pre-wrap;line-height:1.65;margin-top:18px;color:#303640}
 .step{border-top:1px solid #e5e7eb;padding:14px 0}
+.lesson-card{border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-top:16px;background:#fff}
+.lesson-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.lesson-toolbar button{width:auto;min-width:112px;margin:0}
+.lesson-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.lesson-progress{height:6px;background:#edf0f3;border-radius:99px;overflow:hidden;margin:12px 0}
+.lesson-progress span{display:block;height:100%;background:#20252b;width:0;transition:width .2s}
+.diagram-panel{margin-top:18px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;overflow:auto}
+.diagram-panel svg{display:block;width:100%;min-width:560px;height:auto}
+.diagram-panel .node-label{font-size:13px;fill:#20252b;text-anchor:middle}
 @media(max-width:600px){.wrap{padding:28px 16px}nav{margin-bottom:48px}}
 footer{margin-top:52px;color:#777;font-size:13px}
 </style></head><body><main class="wrap">
