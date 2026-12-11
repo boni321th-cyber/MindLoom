@@ -173,8 +173,13 @@ class EngineOutputValidator:
             if result.get("offspring") != expected or result.get("genotype_counts") != counts:
                 return self._blocked("Biology offspring/genotype counts failed recomputation.")
             probs = result.get("genotype_probabilities")
-            if not isinstance(probs, dict) or set(probs) != set(counts) or any(not math.isclose(float(probs[k]), v/4, rel_tol=1e-12, abs_tol=1e-12) for k, v in counts.items()):
+            if not isinstance(probs, dict) or set(probs) != set(counts):
                 return self._blocked("Biology genotype probabilities are invalid.")
+            try:
+                if any(not math.isclose(float(probs[k]), v/4, rel_tol=1e-12, abs_tol=1e-12) for k, v in counts.items()):
+                    return self._blocked("Biology genotype probabilities are invalid.")
+            except (TypeError, ValueError, OverflowError):
+                return self._blocked("Biology genotype probabilities are malformed.")
             dominant = sum(v for genotype, v in counts.items() if any(ch.isupper() for ch in genotype))
             if result.get("phenotype_counts_under_complete_dominance") != {"dominant_phenotype": dominant, "recessive_phenotype": 4-dominant}:
                 return self._blocked("Biology phenotype grouping failed recomputation.")
