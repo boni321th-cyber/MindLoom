@@ -132,6 +132,14 @@ def build_default_registry() -> EngineRegistry:
         from src.engines.ict_engine import ICTEngine
         return ICTEngine().execute(data.get("question", ""))
 
+    def biology(data):
+        from src.engines.biology_engine import BiologyEngine
+        return BiologyEngine().execute(data.get("question", ""))
+
+    def geography(data):
+        from src.engines.geography_engine import GeographyEngine
+        return GeographyEngine().execute(data.get("question", ""))
+
     definitions = [
         EngineCapability("safe_arithmetic", "1.0", "Restricted AST numeric arithmetic.", ("math",), ("expression",), ("value",), arithmetic),
         EngineCapability("symbolic_math", "1.0", "Bounded one-variable polynomial solving with substitution checks.", ("math",), ("equation",), ("solutions", "verification"), symbolic),
@@ -141,6 +149,8 @@ def build_default_registry() -> EngineRegistry:
         EngineCapability("statistics_engine", "1.0", "Descriptive statistics and elementary classical probability.", ("statistics",), ("question",), ("result", "steps"), statistics),
         EngineCapability("economics_engine", "1.0", "Midpoint price elasticity and break-even analysis.", ("economics",), ("question",), ("result", "steps"), economics),
         EngineCapability("ict_engine", "1.0", "Safe positional number-base conversion.", ("ict",), ("question",), ("result", "steps"), ict),
+        EngineCapability("biology_engine", "1.0", "Bounded Mendelian monohybrid cross with explicit complete-dominance assumptions.", ("biology",), ("question",), ("result", "steps"), biology),
+        EngineCapability("geography_engine", "1.0", "Great-circle distance and initial bearing from explicit coordinate pairs.", ("geography",), ("question",), ("result", "steps"), geography),
     ]
     for definition in definitions:
         registry.register(definition)
