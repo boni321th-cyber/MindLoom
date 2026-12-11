@@ -12,6 +12,7 @@ class EngineRegistryTests(unittest.TestCase):
             "safe_arithmetic", "symbolic_math", "graph_engine",
             "chemical_equation_balancer", "physics_projectile_engine",
             "statistics_engine", "economics_engine", "ict_engine",
+            "biology_engine", "geography_engine",
         })
         self.assertTrue(all(item["executable"] for item in registry.list_capabilities()))
 
