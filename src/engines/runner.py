@@ -16,14 +16,31 @@ def run_subject_engine(subject: str, topic: str, level: str = "beginner") -> dic
         return None
 
     if subject == "math":
+        import re
         from src.engines.graph_topic import graph_topic_lesson
         from src.engines.equation_lesson import equation_lesson
+        from src.engines.quadratic_lesson import quadratic_lesson
         from src.engines.graph_lesson import graph_lesson_steps
 
-        lesson = graph_topic_lesson(topic, level) or equation_lesson(topic, level)
+        # Accept natural-language solve requests as well as bare expressions.
+        math_topic = re.sub(
+            r"\\s*(?:please\\s+)?(?:solve(?:\\s+it)?|সমাধান\\s*কর(?:ো|ুন)?|সমাধান)\\s*[.!?]*\\s*$",
+            "", topic, flags=re.IGNORECASE,
+        ).strip()
+        if not math_topic:
+            math_topic = topic
+        equation_topic = math_topic
+        if "=" not in equation_topic and re.search(r"[xX]", equation_topic):
+            equation_topic = equation_topic + " = 0"
+
+        lesson = graph_topic_lesson(math_topic, level)
         if lesson is None:
-            steps = graph_lesson_steps(topic)
-            lesson = {"title": topic, "steps": steps, "_model": "GraphLesson"} if steps else None
+            lesson = quadratic_lesson(equation_topic, level)
+        if lesson is None:
+            lesson = equation_lesson(equation_topic, level)
+        if lesson is None:
+            steps = graph_lesson_steps(math_topic)
+            lesson = {"title": math_topic, "steps": steps, "_model": "GraphLesson"} if steps else None
         return lesson
     if subject == "physics":
         from src.engines.physics_lesson import physics_lesson
