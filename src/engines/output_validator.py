@@ -75,22 +75,80 @@ class EngineOutputValidator:
                 return self._blocked("Subject-engine result contains a non-finite numeric value.")
             if capability == "statistics_engine":
                 if payload.get("operation") == "descriptive_statistics":
+                    import statistics
+                    observations = result.get("observations")
                     required = {"count", "sum", "mean", "median", "modes", "range", "minimum", "maximum", "population_variance", "population_standard_deviation"}
-                    if not required.issubset(result) or not isinstance(result.get("count"), int) or result["count"] < 1:
+                    if not required.issubset(result) or not isinstance(observations, list) or not observations or len(observations) > 500:
                         return self._blocked("Descriptive-statistics result is incomplete.")
-                    if result["range"] < 0 or result["population_variance"] < 0 or result["population_standard_deviation"] < 0:
-                        return self._blocked("Descriptive-statistics dispersion values cannot be negative.")
+                    try:
+                        values = [float(value) for value in observations]
+                        if not all(math.isfinite(value) for value in values):
+                            return self._blocked("Statistics observations must be finite.")
+                        expected = {
+                            "count": len(values), "sum": math.fsum(values),
+                            "mean": statistics.fmean(values), "median": statistics.median(values),
+                            "range": max(values) - min(values), "minimum": min(values), "maximum": max(values),
+                            "population_variance": statistics.pvariance(values),
+                            "population_standard_deviation": statistics.pstdev(values),
+                        }
+                        for key, value in expected.items():
+                            if not math.isclose(float(result[key]), float(value), rel_tol=1e-10, abs_tol=1e-10):
+                                return self._blocked("Statistics result failed independent recomputation: " + key)
+                        expected_modes = statistics.multimode(values) if max(values.count(v) for v in set(values)) > 1 else []
+                        if sorted(result.get("modes", [])) != sorted(expected_modes):
+                            return self._blocked("Statistics mode failed independent recomputation.")
+                        if len(values) >= 2:
+                            for key, value in (("sample_variance", statistics.variance(values)),
+                                               ("sample_standard_deviation", statistics.stdev(values))):
+                                if key not in result or not math.isclose(float(result[key]), value, rel_tol=1e-10, abs_tol=1e-10):
+                                    return self._blocked("Statistics sample measure failed independent recomputation: " + key)
+                    except (TypeError, ValueError, OverflowError, statistics.StatisticsError):
+                        return self._blocked("Statistics observations or result fields are malformed.")
                 elif payload.get("operation") == "classical_probability":
-                    if not {"favourable_outcomes", "total_outcomes", "probability", "percentage"}.issubset(result):
+                    required = {"favourable_outcomes", "total_outcomes", "probability", "percentage"}
+                    if not required.issubset(result):
                         return self._blocked("Probability result is incomplete.")
-                    if result["total_outcomes"] <= 0 or not 0 <= result["probability"] <= 1:
-                        return self._blocked("Probability must be within [0, 1].")
+                    favourable, total = result["favourable_outcomes"], result["total_outcomes"]
+                    if total <= 0 or favourable < 0 or favourable > total:
+                        return self._blocked("Probability counts are invalid.")
+                    expected = favourable / total
+                    if not math.isclose(float(result["probability"]), expected, rel_tol=1e-12, abs_tol=1e-12) or not math.isclose(float(result["percentage"]), expected * 100, rel_tol=1e-12, abs_tol=1e-12):
+                        return self._blocked("Probability failed independent recomputation.")
                 else:
                     return self._blocked("Unknown statistics operation.")
             elif capability == "economics_engine":
-                if payload.get("operation") not in {"break_even_analysis", "price_elasticity_midpoint"}:
+                if payload.get("operation") == "break_even_analysis":
+                    try:
+                        fixed, price, variable = (float(result[key]) for key in ("fixed_cost", "selling_price_per_unit", "variable_cost_per_unit"))
+                        contribution = price - variable
+                        if fixed < 0 or contribution <= 0:
+                            return self._blocked("Break-even inputs are invalid.")
+                        exact = fixed / contribution
+                        if not math.isclose(float(result["contribution_per_unit"]), contribution, rel_tol=1e-12, abs_tol=1e-12) or not math.isclose(float(result["break_even_units_exact"]), exact, rel_tol=1e-12, abs_tol=1e-12) or result["break_even_units_to_cover_cost"] != math.ceil(exact):
+                            return self._blocked("Break-even result failed independent recomputation.")
+                    except (KeyError, TypeError, ValueError, OverflowError):
+                        return self._blocked("Break-even result is malformed.")
+                elif payload.get("operation") == "price_elasticity_midpoint":
+                    try:
+                        p1, p2, q1, q2 = (float(result[key]) for key in ("price_initial", "price_final", "quantity_initial", "quantity_final"))
+                        expected = ((q2-q1)/((q1+q2)/2)) / ((p2-p1)/((p1+p2)/2))
+                        if min(p1, p2, q1, q2) <= 0 or not math.isclose(float(result["elasticity"]), expected, rel_tol=1e-10, abs_tol=1e-10):
+                            return self._blocked("Price elasticity failed independent recomputation.")
+                    except (KeyError, TypeError, ValueError, ZeroDivisionError, OverflowError):
+                        return self._blocked("Price-elasticity result is malformed.")
+                else:
                     return self._blocked("Unknown economics operation.")
-            elif payload.get("operation") != "number_base_conversion":
+            elif payload.get("operation") == "number_base_conversion":
+                try:
+                    source_base, target_base = int(result["source_base"]), int(result["target_base"])
+                    number = int(result["input"], source_base)
+                    expected = {2: format(number, "b"), 8: format(number, "o"),
+                                10: str(number), 16: format(number, "X")}[target_base]
+                    if int(result["decimal_value"]) != number or result["converted"].upper() != expected.upper():
+                        return self._blocked("ICT base conversion failed independent recomputation.")
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return self._blocked("ICT conversion result is malformed.")
+            else:
                 return self._blocked("Unknown ICT operation.")
             checks.append("domain_output_contract_checked")
             domain_checked = True
