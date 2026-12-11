@@ -96,5 +96,5 @@ class SymbolicMathExecutor:
                 "verification": "প্রতিটি বাস্তব সমাধান মূল সমীকরণে বসিয়ে শূন্য residual দিয়ে যাচাই করা হয়েছে।",
                 "engine": "SymPy with restricted AST parser",
             }
-        except (SyntaxError, TypeError, ValueError, ZeroDivisionError, OverflowError, sp.SympifyError) as exc:
+        except (SyntaxError, TypeError, ValueError, ZeroDivisionError, OverflowError, RecursionError, sp.SympifyError, sp.PolynomialError) as exc:
             return {"ok": False, "status": "parse_or_solve_error", "error": str(exc)[:180]}
