@@ -50,6 +50,15 @@ def _rule_lesson(subject, topic, level, managers):
             from src.engines.diagram_lesson import diagram_lesson
             lesson = diagram_lesson(topic, level, managers.get("ai"))
         return lesson
+    if subject == "astronomy":
+        from src.engines.astronomy import astronomy_lesson
+        return astronomy_lesson(topic, level)
+    if subject == "electronics":
+        from src.engines.electronics import electronics_lesson
+        return electronics_lesson(topic, level)
+    if subject == "music":
+        from src.engines.music import music_lesson
+        return music_lesson(topic, level)
     return None
 
 
