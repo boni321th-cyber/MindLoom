@@ -3,6 +3,7 @@
 import hashlib
 import json
 import threading
+import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -11,8 +12,12 @@ from pathlib import Path
 class CacheManager:
     """Thread-safe LRU memory cache backed by persistent JSON lesson files."""
 
-    def __init__(self, max_size_mb=1000, disk_cache_dir="cache"):
+    def __init__(self, max_size_mb=1000, disk_cache_dir="cache", max_disk_size_mb=250, max_disk_files=2000, cleanup_interval=25):
         self.max_size_bytes = max(1, int(float(max_size_mb) * 1024 * 1024))
+        self.max_disk_bytes = max(1, int(float(max_disk_size_mb) * 1024 * 1024))
+        self.max_disk_files = max(1, int(max_disk_files))
+        self.cleanup_interval = max(1, int(cleanup_interval))
+        self._writes_since_cleanup = 0
         self.memory_cache = OrderedDict()
         self.memory_bytes = 0
         self.lock = threading.RLock()
@@ -98,6 +103,9 @@ class CacheManager:
         try:
             temporary.write_text(envelope, encoding="utf-8")
             temporary.replace(disk_file)
+            self._writes_since_cleanup += 1
+            if self._writes_since_cleanup >= self.cleanup_interval:
+                self.cleanup_disk()
             return True
         except OSError:
             try:
@@ -105,6 +113,43 @@ class CacheManager:
             except OSError:
                 pass
             return False
+
+    def cleanup_disk(self):
+        """Remove expired cache entries and enforce disk byte/file limits."""
+        now = datetime.now()
+        files = []
+        total = 0
+        for path in self.lessons_dir.glob("*.json"):
+            try:
+                size = path.stat().st_size
+                with path.open("r", encoding="utf-8") as handle:
+                    payload = json.load(handle)
+                expiry = payload.get("expires_at") if isinstance(payload, dict) else None
+                if expiry and now > datetime.fromisoformat(expiry):
+                    path.unlink(missing_ok=True)
+                    continue
+                files.append((path.stat().st_mtime, path, size))
+                total += size
+            except (OSError, json.JSONDecodeError, TypeError, ValueError):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        files.sort(key=lambda item: item[0])
+        while files and (total > self.max_disk_bytes or len(files) > self.max_disk_files):
+            _, path, size = files.pop(0)
+            try:
+                path.unlink(missing_ok=True)
+                total -= size
+            except OSError:
+                pass
+        for temporary in self.lessons_dir.glob("*.json.tmp"):
+            try:
+                if time.time() - temporary.stat().st_mtime > 300:
+                    temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+        self._writes_since_cleanup = 0
 
     def get_or_create(self, key: str, factory, ttl_seconds=86400):
         """Return a cached value or create it once per key across concurrent callers."""
