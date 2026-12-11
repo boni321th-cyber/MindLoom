@@ -92,11 +92,14 @@ class QuestionRouter:
                     topic = question
                 if expression:
                     # Keep only expressions whose numeric literals and operators are present in the question.
-                    q_digits = set(re.findall(r"\d+(?:\.\d+)?", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))))
-                    e_digits = set(re.findall(r"\d+(?:\.\d+)?", expression))
-                    q_ops = set(re.findall(r"[+*/%()]|(?<![eE])-", question))
-                    e_ops = set(re.findall(r"[+*/%()]|(?<![eE])-", expression))
-                    if not e_digits.issubset(q_digits) or not e_ops.issubset(q_ops) or len(expression) > 160:
+                    normalized_question = re.sub(r"\s+", "", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")))
+                    normalized_expression = re.sub(r"\s+", "", expression)
+                    safe_characters = re.fullmatch(r"[\d.+*/%()\-]+", expression) is not None
+                    if (
+                        not safe_characters
+                        or normalized_expression not in normalized_question
+                        or len(expression) > 160
+                    ):
                         expression = ""
                 return {
                     "ok": True,
