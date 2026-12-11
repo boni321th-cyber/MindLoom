@@ -240,7 +240,8 @@ def _render_trusted_sources():
         return
     with st.expander("উৎস ও যাচাইয়ের তথ্য", expanded=True):
         for index, source in enumerate(sources, 1):
-            st.markdown(f"{index}. **[{source['title']}]({source['url']})**")
+            st.write(f"{index}. {source['title']}")
+            st.link_button("উৎসটি খুলুন", source["url"])
             st.caption(
                 f"{source['domain']} · Retrieved: {source['retrieved_at']} · "
                 f"Revision: {source.get('revision_timestamp') or 'unknown'} · "
