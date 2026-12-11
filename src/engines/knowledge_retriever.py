@@ -6,6 +6,7 @@ This module does not treat arbitrary web/model output as verified source materia
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -30,6 +31,8 @@ class KnowledgeRetriever:
         question_n = _normalize(question)
         if not subject or not question_n:
             return {"ok": True, "found": False, "status": "missing_query", "evidence": None}
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", subject):
+            return {"ok": True, "found": False, "status": "invalid_subject", "evidence": None}
 
         folder = self.root / subject
         if not folder.is_dir():
