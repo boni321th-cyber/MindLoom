@@ -9,7 +9,7 @@ SUBJECTS = {
     "chemistry": ("রসায়ন (Chemistry)", "H2 + O2 -> H2O"),
     "biology": ("জীববিজ্ঞান (Biology)", "কোষের গঠন ও কাজ"),
     "science": ("সাধারণ বিজ্ঞান (Science)", "সালোকসংশ্লেষণ"),
-    "history": ("ইতিহাস (History)", "১৯৭১ সালের মুক্তিযুদ্ধ"),
+    "history": ("ইতিহাস (History)", "ভাষা আন্দোলন ১৯৫২"),
     "geography": ("ভূগোল (Geography)", "বাংলাদেশের জলবায়ু"),
     "bangla": ("বাংলা (Bangla)", "আমার সোনার বাংলা"),
     "english": ("ইংরেজি (English)", "Tense and its uses"),
