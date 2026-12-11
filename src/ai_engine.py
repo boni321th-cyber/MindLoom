@@ -467,8 +467,25 @@ Return strictly valid JSON matching this schema:
                     print(f"[AIEngine Groq Attempt with {model_name} failed]: {e}")
                     continue
 
-        # 2. Strict Offline Pedagogical Fallback
-        fb = self._get_fallback_lesson(subject, topic, voice_lang); fb['_model'] = 'fallback'; return fb
+        # Never substitute a hard-coded example answer for the student's actual question.
+        # A visible failure is safer than a plausible but unrelated or fabricated lesson.
+        bn = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang.lower()
+        message = (
+            "এই প্রশ্নের জন্য নির্ভরযোগ্য পাঠ তৈরি করা যায়নি। সংযোগ ঠিক হলে আবার চেষ্টা করো।"
+            if bn else
+            "A reliable lesson could not be generated for this question. Please check the model connection and try again."
+        )
+        return {
+            "title": "পাঠ তৈরি করা যায়নি" if bn else "Lesson could not be generated",
+            "steps": [
+                {"say": message, "draw": {"type": "text", "content": ""}},
+                {"say": "তোমার মূল প্রশ্ন অপরিবর্তিত আছে; কোনো অনুমানভিত্তিক উত্তর দেখানো হচ্ছে না।" if bn else "Your original question is preserved; no guessed answer is being shown.", "draw": {"type": "text", "content": ""}},
+                {"say": "সংযোগ ঠিক করে আবার চেষ্টা করো।" if bn else "Restore the model connection and try again.", "draw": {"type": "text", "content": ""}},
+            ],
+            "_model": "fallback",
+            "_reason": "generation_failed",
+            "_grounded": False,
+        }
 
     def _get_fallback_lesson(self, subject: str, topic: str, voice_lang: str) -> dict:
         is_bn = ("bengali" in voice_lang.lower() or "বাংলা" in voice_lang.lower())
