@@ -84,6 +84,22 @@ def _ai_managers():
             "rate_limiter": _api_rate_limiter, "ai_budget": _ai_budget}
 
 
+def _consume_ai_access(managers, client_ip, rate_message):
+    """Apply rate and daily budget checks; shared-store outages fail closed."""
+    try:
+        if not managers["rate_limiter"].can_request(client_ip):
+            raise HTTPException(status_code=429, detail=rate_message)
+        if not managers["ai_budget"].consume():
+            raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="AI protection service is temporarily unavailable. Please try again shortly.",
+        ) from exc
+
+
 def _translate_lesson_payload(lesson, ai_engine):
     """Translate all learner-facing lesson strings while preserving lesson structure."""
     import json
@@ -159,10 +175,7 @@ def lesson_preview(payload: LessonRequest, request: Request):
         managers = _ai_managers()
         if managers is not None:
             client_ip = request.client.host if request.client else "unknown"
-            if not managers["rate_limiter"].can_request(client_ip):
-                raise HTTPException(status_code=429, detail="AI lesson request limit reached. Try again shortly.")
-            if not managers["ai_budget"].consume():
-                raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
+            _consume_ai_access(managers, client_ip, "AI lesson request limit reached. Try again shortly.")
             from src.backend.services.lesson_orchestrator import generate_lesson
             from src.core.errors import EngineUnavailableError
             try:
@@ -180,10 +193,7 @@ def lesson_preview(payload: LessonRequest, request: Request):
     if payload.language == "English":
         managers = _ai_managers()
         if managers is not None and managers["ai"].client is not None:
-            if not managers["rate_limiter"].can_request(request.client.host if request.client else "unknown"):
-                raise HTTPException(status_code=429, detail="Translation request limit reached. Try again shortly.")
-            if not managers["ai_budget"].consume():
-                raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
+            _consume_ai_access(managers, request.client.host if request.client else "unknown", "Translation request limit reached. Try again shortly.")
             try:
                 lesson = _translate_lesson_payload(lesson, managers["ai"])
                 content_language = "English"
@@ -217,10 +227,7 @@ async def transcribe_voice(request: Request):
     if managers is None or managers["ai"].client is None:
         raise HTTPException(status_code=503, detail="Voice transcription-এর জন্য GROQ_API_KEY configure করতে হবে।")
     client_ip = request.client.host if request.client else "unknown"
-    if not managers["rate_limiter"].can_request(client_ip):
-        raise HTTPException(status_code=429, detail="Voice request limit reached. Try again shortly.")
-    if not managers["ai_budget"].consume():
-        raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
+    _consume_ai_access(managers, client_ip, "Voice request limit reached. Try again shortly.")
     language = "en" if request.headers.get("x-voice-language") == "English" else "bn"
     filename, upload_mime = formats[mime]
     try:
@@ -246,10 +253,7 @@ def tutor_ask(payload: TutorRequest, request: Request):
     if managers is None or managers["ai"].client is None:
         raise HTTPException(status_code=503, detail="AI tutor চালু করতে GROQ_API_KEY configure করতে হবে।")
     client_ip = request.client.host if request.client else "unknown"
-    if not managers["rate_limiter"].can_request(client_ip):
-        raise HTTPException(status_code=429, detail="AI tutor request limit reached. Try again shortly.")
-    if not managers["ai_budget"].consume():
-        raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
+    _consume_ai_access(managers, client_ip, "AI tutor request limit reached. Try again shortly.")
     ai = managers["ai"]
     prompt = (
         f"Subject: {subject}\nTopic: {payload.topic}\nStudent level: {payload.level}\n"
