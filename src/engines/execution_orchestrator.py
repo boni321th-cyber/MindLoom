@@ -30,6 +30,12 @@ class ExecutionOrchestrator:
             candidates.append(("chemical_equation_balancer", {"chemical_equation": route["chemical_equation"], "level": route.get("level", "beginner")}))
         if subject == "physics":
             candidates.append(("physics_projectile_engine", {"question": question, "level": route.get("level", "beginner")}))
+        if subject == "statistics":
+            candidates.append(("statistics_engine", {"question": question}))
+        if subject == "economics":
+            candidates.append(("economics_engine", {"question": question}))
+        if subject == "ict":
+            candidates.append(("ict_engine", {"question": question}))
         executions = []
         for name, payload in candidates:
             result = self.registry.execute(name, payload, subject=subject)
