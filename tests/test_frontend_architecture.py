@@ -20,3 +20,10 @@ def test_feedback_uses_requested_streamlit_renderer(monkeypatch):
     monkeypatch.setattr("src.frontend.components.st.warning", lambda message: captured.append(message))
     render_feedback("Please retry", "warning")
     assert captured == ["Please retry"]
+
+
+def test_theme_stacks_builder_and_player_on_mobile():
+    assert "@media (max-width: 768px)" in GLOBAL_CSS
+    assert '[data-testid="stHorizontalBlock"]' in GLOBAL_CSS
+    assert '[data-testid="column"]' in GLOBAL_CSS
+    assert "height: min(78vh, 760px)" in GLOBAL_CSS
