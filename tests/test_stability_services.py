@@ -56,3 +56,58 @@ def test_cache_cleanup_removes_expired_files_and_enforces_disk_caps(tmp_path):
     files = list(cache.lessons_dir.glob("*.json"))
     assert len(files) <= 2
     assert expired_path not in files
+
+
+def test_shared_rate_limiter_uses_atomic_store_and_fails_closed():
+    class Store:
+        def __init__(self):
+            self.calls = []
+        def eval(self, script, keys=(), args=()):
+            self.calls.append((script, keys, args))
+            return 1
+    store = Store()
+    limiter = RateLimiter(max_requests=3, time_window=15, shared_store=store)
+    assert limiter.can_request("student")
+    assert store.calls[0][1] == ["mindloom:rate:student", "mindloom:rate-seq:student"]
+    assert "ZREMRANGEBYSCORE" in store.calls[0][0]
+
+
+def test_shared_daily_budget_uses_atomic_store():
+    class Store:
+        def __init__(self):
+            self.calls = []
+        def eval(self, script, keys=(), args=()):
+            self.calls.append((script, keys, args))
+            return 1
+    store = Store()
+    budget = DailyAIBudget(daily_limit=12, shared_store=store)
+    assert budget.consume()
+    assert store.calls[0][1][0].startswith("mindloom:ai-budget:")
+    assert "INCR" in store.calls[0][0]
+
+
+def test_shared_store_failure_does_not_fall_back_to_process_local():
+    class Store:
+        def eval(self, script, keys=(), args=()):
+            raise RuntimeError("store unavailable")
+    limiter = RateLimiter(max_requests=1, shared_store=Store())
+    import pytest
+    with pytest.raises(RuntimeError):
+        limiter.can_request("student")
+
+
+def test_cache_cleanup_is_safe_during_concurrent_writes(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    cache = CacheManager(
+        disk_cache_dir=str(tmp_path), max_disk_size_mb=1,
+        max_disk_files=10, cleanup_interval=2,
+    )
+    def write(index):
+        return cache.set(f"parallel-{index}", {"payload": "x" * 2048})
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(write, range(40)))
+    assert all(results)
+    cache.cleanup_disk()
+    files = list(cache.lessons_dir.glob("*.json"))
+    assert len(files) <= 10
+    assert sum(path.stat().st_size for path in files) <= cache.max_disk_bytes
