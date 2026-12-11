@@ -33,7 +33,7 @@ class TaskPlanner:
         actions = [{"capability": "lesson_generation", "purpose": "Prepare a response grounded in the submitted question."}]
         capabilities = {"lesson_generation"}
 
-        if intent in {"solve", "calculate", "prove"} and subject == "math":
+        if intent in {"solve", "calculate", "prove"}:
             if route.get("equation"):
                 actions.append({
                     "capability": "symbolic_math",
@@ -41,13 +41,6 @@ class TaskPlanner:
                     "status": "ready_to_execute",
                 })
                 capabilities.add("symbolic_math")
-            else:
-                actions.append({
-                    "capability": "symbolic_math_candidate",
-                    "purpose": "No verbatim supported equation was extracted; symbolic execution is not attempted.",
-                    "status": "not_executed",
-                })
-                capabilities.add("symbolic_math_candidate")
             if route.get("expression"):
                 actions.append({
                     "capability": "safe_arithmetic",
