@@ -78,10 +78,11 @@ def render_builder_panel(managers):
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
             lesson = managers["ai"].generate_lesson(
                 route["subject"],
-                route["topic"],
+                route.get("original_question") or route["topic"],
                 route["language"],
                 route["level"],
                 reference=evidence["content"] if evidence else None,
+                intent=route["intent"],
             )
 
         if math_result and math_result.get("ok"):
