@@ -20,7 +20,7 @@ def _valid_step(step: Any) -> bool:
             return False
         xs, ys = graph.get("xs"), graph.get("ys")
         if xs is not None or ys is not None:
-            if not isinstance(xs, list) or not isinstance(ys, list) or len(xs) != len(ys) or not xs:
+            if not isinstance(xs, list) or not isinstance(ys, list) or len(xs) != len(ys):
                 return False
             try:
                 if not all(math.isfinite(float(v)) for v in xs + ys):
