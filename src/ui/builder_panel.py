@@ -183,6 +183,7 @@ def render_builder_panel(managers):
                 "grounded": False,
             }
 
+        st.session_state.task_plan = plan
         st.session_state.response = None
         st.session_state.lesson = lesson
         st.session_state.step_idx = 0
