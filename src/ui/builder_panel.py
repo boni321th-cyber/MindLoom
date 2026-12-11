@@ -159,10 +159,11 @@ def render_builder_panel(managers):
                 if action["capability"] == "symbolic_math":
                     action["status"] = "execution_failed"
         for capability in ("graph_engine", "chemical_equation_balancer", "physics_projectile_engine"):
+            execution = execution_by_name.get(capability)
             for action in plan["actions"]:
                 if action["capability"] == capability:
                     action["status"] = (
-                        "executed" if specialized_lesson is not None
+                        "executed" if execution and execution.get("ok")
                         else "execution_failed"
                     )
         if any(action.get("status", "").startswith("executed") for action in plan["actions"]):
