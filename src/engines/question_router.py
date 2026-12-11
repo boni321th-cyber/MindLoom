@@ -110,7 +110,7 @@ class QuestionRouter:
                         len(equation) > 160
                         or normalized_equation.count("=") != 1
                         or normalized_equation not in normalized_question_for_equation
-                        or re.fullmatch(r"[0-9a-zA-Z.+*/^()=-]+", equation) is None
+                        or re.fullmatch(r"[0-9a-zA-Z.+*/^()=²³×÷−-]+", equation) is None
                     ):
                         equation = ""
                 return {
