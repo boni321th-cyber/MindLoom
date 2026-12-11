@@ -5,6 +5,9 @@ from src.engines.task_planner import TaskPlanner
 from src.engines.knowledge_retriever import KnowledgeRetriever
 from src.engines.safe_math_executor import SafeMathExecutor
 from src.engines.symbolic_math_executor import SymbolicMathExecutor
+from src.engines.chem_lesson import chem_lesson
+from src.engines.physics_lesson import physics_lesson
+from src.engines.graph_lesson import graph_lesson_steps
 
 
 def render_builder_panel(managers):
@@ -77,7 +80,7 @@ def render_builder_panel(managers):
             st.write(f"বিষয়: {plan['subject']} · কাজ: {plan['intent']}")
             for action in plan["actions"]:
                 st.write(f"• {action['capability']}: {action['purpose']}")
-            st.caption("এটি পরিকল্পনা; candidate capability-গুলো এখনো স্বয়ংক্রিয়ভাবে execute হয় না।")
+            st.caption("পরিকল্পনার প্রতিটি action-এর status execution-এর ফল অনুযায়ী দেখানো হয়েছে; candidate মানে engine execute হয়নি।")
 
         if evidence:
             st.success(f"স্থানীয় নোট পাওয়া গেছে: {evidence['source_path']}")
@@ -86,10 +89,34 @@ def render_builder_panel(managers):
         else:
             st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় নোট পাওয়া যায়নি।")
 
+        specialized_lesson = None
+        original_question = route.get("original_question") or route["topic"]
+        if route["subject"] == "chemistry" and route.get("chemical_equation"):
+            specialized_lesson = chem_lesson(route["chemical_equation"], route["level"])
+        elif route["subject"] == "physics":
+            specialized_lesson = physics_lesson(original_question, route["level"])
+        elif route.get("graph_expression"):
+            graph_steps = graph_lesson_steps(route["graph_expression"])
+            if graph_steps:
+                specialized_lesson = {
+                    "title": "ফাংশনের গ্রাফ: " + route["graph_expression"],
+                    "steps": graph_steps,
+                    "_model": "SymPy graph engine",
+                }
+
+        if symbolic_result and symbolic_result.get("ok"):
+            for action in plan["actions"]:
+                if action["capability"] == "symbolic_math":
+                    action["status"] = "executed_and_substitution_verified"
+        elif symbolic_result is not None:
+            for action in plan["actions"]:
+                if action["capability"] == "symbolic_math":
+                    action["status"] = "execution_failed"
+
         with st.spinner("তোমার প্রশ্ন অনুযায়ী উত্তর ও পাঠ তৈরি হচ্ছে..."):
-            lesson = managers["ai"].generate_lesson(
+            lesson = specialized_lesson or managers["ai"].generate_lesson(
                 route["subject"],
-                route.get("original_question") or route["topic"],
+                original_question,
                 route["language"],
                 route["level"],
                 reference=evidence["content"] if evidence else None,
