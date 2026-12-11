@@ -6,7 +6,7 @@ during serverless startup.
 """
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,33 @@ SUBJECTS = [
     for key, value in SUBJECT_REGISTRY.items()
 ]
 DIAGRAM_CAPABILITIES = ["photosynthesis", "watercycle"]
+
+# Warm serverless instances reuse these objects; persistent cache files live in /tmp.
+_api_cache = None
+_api_rate_limiter = None
+_ai_engine = None
+
+
+def _ai_managers():
+    """Create optional AI/cache services only when a provider key is configured."""
+    global _api_cache, _api_rate_limiter, _ai_engine
+    from src.config.settings import settings
+
+    if not settings.ai_enabled:
+        return None
+    if _ai_engine is None:
+        from src.backend.services.ai_service import AIEngine
+        _ai_engine = AIEngine()
+    if _api_cache is None:
+        from src.backend.services.cache_service import CacheManager
+        _api_cache = CacheManager(disk_cache_dir="/tmp/mindloom-cache")
+    if _api_rate_limiter is None:
+        from src.backend.services.rate_limit_service import RateLimiter
+        _api_rate_limiter = RateLimiter(
+            max_requests=settings.rate_limit_requests,
+            time_window=settings.rate_limit_window,
+        )
+    return {"ai": _ai_engine, "cache": _api_cache, "rate_limiter": _api_rate_limiter}
 
 
 class LessonRequest(BaseModel):
@@ -37,20 +64,35 @@ def subjects():
     return {"subjects": SUBJECTS}
 
 @app.post("/api/lesson/preview")
-def lesson_preview(payload: LessonRequest):
-    from fastapi import HTTPException
+def lesson_preview(payload: LessonRequest, request: Request):
     from src.engines.runner import run_subject_engine, get_shared_diagram
+
     subject = payload.subject.strip().lower()
     topic = payload.topic.strip()
     if subject not in SUBJECT_REGISTRY:
         raise HTTPException(status_code=404, detail="Unknown subject")
+
     lesson = run_subject_engine(subject, topic, payload.level)
+    source = "rule"
+    if lesson is None:
+        managers = _ai_managers()
+        if managers is not None:
+            client_ip = request.client.host if request.client else "unknown"
+            if not managers["rate_limiter"].can_request(client_ip):
+                raise HTTPException(status_code=429, detail="AI lesson request limit reached. Try again shortly.")
+            from src.backend.services.lesson_orchestrator import generate_lesson
+            from src.core.errors import EngineUnavailableError
+            try:
+                lesson, source = generate_lesson(managers, subject, topic, payload.level)
+            except EngineUnavailableError:
+                lesson = None
+
     if not isinstance(lesson, dict) or not lesson.get("steps"):
         return {"accepted": False, "subject": subject, "topic": topic,
-                "message": "এই topic-এর জন্য এখনো নির্দিষ্ট lesson পাওয়া যায়নি। অন্যভাবে topic লিখে চেষ্টা করুন।",
+                "message": "এই topic-এর জন্য নির্দিষ্ট পাঠ পাওয়া যায়নি। টপিকটি আরও নির্দিষ্ট করে লিখুন।",
                 "diagram": get_shared_diagram(topic)}
     return {"accepted": True, "subject": subject, "topic": topic,
-            "language": payload.language, "level": payload.level,
+            "language": payload.language, "level": payload.level, "source": source,
             "lesson": lesson, "diagram": get_shared_diagram(topic)}
 
 
@@ -148,7 +190,7 @@ byId('lesson-form').addEventListener('submit',async e=>{
   out.replaceChildren(make('h3','',d.lesson.title||'Lesson'));const steps=d.lesson.steps;let index=0;
   const card=make('section','lesson-card'),counter=make('div','pill'),progress=make('div','lesson-progress'),bar=make('span'),say=make('h4',''),body=make('div','');progress.append(bar);card.append(counter,progress,say,body);out.append(card);
   const toolbar=make('div','lesson-toolbar'),prev=make('button','','← আগের ধাপ'),next=make('button','','পরের ধাপ →');prev.type='button';next.type='button';toolbar.append(prev,next);out.append(toolbar);
-  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||''));if(s.note)body.append(make('p','pill',s.note));prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
+  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||(s.draw&&s.draw.content)||' '));if(s.note)body.append(make('p','pill',s.note));prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
   prev.addEventListener('click',()=>{if(index>0){index--;showStep();}});next.addEventListener('click',()=>{index=index===steps.length-1?0:index+1;showStep();});showStep();
   if(d.diagram)renderDiagram(out,d.diagram);
  }catch(err){out.textContent='পাঠ তৈরি করতে সমস্যা হয়েছে: '+err.message;}
