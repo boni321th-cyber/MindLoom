@@ -54,6 +54,53 @@ class BiologyEngineTests(unittest.TestCase):
         check = EngineOutputValidator().validate("biology_engine", result)
         self.assertEqual(check["status"], "blocked_invalid_output")
 
+    def test_hardy_weinberg_from_recessive_allele_frequency(self):
+        result = self.engine.execute("Hardy-Weinberg q=0.2")
+        self.assertTrue(result["ok"])
+        data = result["result"]
+        self.assertAlmostEqual(data["p"], 0.8)
+        self.assertAlmostEqual(data["carrier_frequency"], 0.32)
+        self.assertAlmostEqual(sum(data["genotype_frequencies"].values()), 1.0)
+
+    def test_hardy_weinberg_from_recessive_phenotype_frequency(self):
+        result = self.engine.execute("Hardy-Weinberg recessive phenotype frequency=0.04")
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["q"], 0.2)
+        self.assertAlmostEqual(result["result"]["carrier_frequency"], 0.32)
+
+    def test_hardy_weinberg_requires_explicit_frequency(self):
+        self.assertFalse(self.engine.execute("Explain Hardy-Weinberg equilibrium")["ok"])
+
+    def test_hardy_weinberg_output_is_independently_verified(self):
+        result = self.engine.execute("Hardy-Weinberg q=0.2")
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "ready_with_checks")
+
+    def test_tampered_hardy_weinberg_frequency_is_blocked(self):
+        result = self.engine.execute("Hardy-Weinberg q=0.2")
+        result["result"]["carrier_frequency"] = 0.99
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "blocked_invalid_output")
+
+    def test_michaelis_menten_rate(self):
+        result = self.engine.execute("Michaelis-Menten Vmax=100 Km=5 [S]=10")
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["initial_rate"], 100*10/15)
+
+    def test_michaelis_menten_requires_all_labelled_inputs(self):
+        self.assertFalse(self.engine.execute("Michaelis-Menten Vmax=100 Km=5")["ok"])
+
+    def test_michaelis_menten_output_is_independently_verified(self):
+        result = self.engine.execute("Michaelis-Menten Vmax=100 Km=5 [S]=10")
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "ready_with_checks")
+
+    def test_tampered_enzyme_rate_is_blocked(self):
+        result = self.engine.execute("Michaelis-Menten Vmax=100 Km=5 [S]=10")
+        result["result"]["initial_rate"] = 100
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "blocked_invalid_output")
+
     def test_incompatible_gene_loci_rejected(self):
         self.assertFalse(self.engine.execute("Aa x Bb")["ok"])
 
