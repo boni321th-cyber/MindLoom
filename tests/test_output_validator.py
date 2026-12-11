@@ -32,6 +32,11 @@ class EngineOutputValidatorTests(unittest.TestCase):
             "lesson": {"steps": [{"say": "পরমাণু সমান", "text": "H: 2 | 2"}]}})
         self.assertEqual(result["status"], "needs_review")
         self.assertIn("atom_conservation_not_recomputed_from_output", result["checks"])
+    def test_empty_interactive_plot_series_is_allowed(self):
+        result = self.validator.validate("physics_projectile_engine", {"ok": True,
+            "lesson": {"steps": [{"say": "Explore", "graph": {"xs": [], "ys": [], "proj": {"u": 20}}}]}})
+        self.assertEqual(result["status"], "needs_review")
+
     def test_malformed_lesson_blocked(self):
         result = self.validator.validate("physics_projectile_engine", {"ok": True, "lesson": {"steps": []}})
         self.assertEqual(result["status"], "blocked_invalid_output")
