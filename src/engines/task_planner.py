@@ -87,6 +87,16 @@ class TaskPlanner:
             })
             capabilities.add("chemical_equation_balancer")
 
+        subject_capabilities = {
+            "statistics": ("statistics_engine", "Run deterministic descriptive statistics or classical probability when the question contains explicit inputs."),
+            "economics": ("economics_engine", "Run labelled break-even or midpoint price-elasticity calculations when required values are present."),
+            "ict": ("ict_engine", "Run safe number-base conversion when source numeral and bases are explicit."),
+        }
+        if subject in subject_capabilities:
+            capability, purpose = subject_capabilities[subject]
+            actions.append({"capability": capability, "purpose": purpose, "status": "ready_to_execute"})
+            capabilities.add(capability)
+
         if subject in {"biology", "geography", "history"}:
             actions.append({
                 "capability": "checked_knowledge",
