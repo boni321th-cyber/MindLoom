@@ -157,6 +157,12 @@ button{margin-top:16px;background:#17191c;color:#fff;cursor:pointer;font-weight:
 .diagram-panel .node-label{font-size:13px;fill:#20252b;text-anchor:middle}
 .graph-panel{margin-top:14px;border:1px solid #e5e7eb;border-radius:12px;padding:12px;overflow:auto;background:#fff}
 .graph-panel svg{display:block;width:100%;min-width:520px;height:auto}
+.graph-explorer{display:grid;gap:8px;margin-top:12px}
+.graph-explorer input{padding:0}
+.practice-check{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.practice-check input{min-width:0}
+.practice-check button{width:auto;margin:0}
+.practice-check p{grid-column:1/-1;margin:4px 0;font-weight:650}
 @media(max-width:600px){.wrap{padding:28px 16px}nav{margin-bottom:48px}}
 footer{margin-top:52px;color:#777;font-size:13px}
 </style></head><body><main class="wrap">
@@ -186,6 +192,12 @@ function renderGraph(host,spec){
  if(ymin<=0&&ymax>=0)line(left,py(0),right,py(0),'#64748b','1.5');if(xmin<=0&&xmax>=0)line(px(0),top,px(0),bottom,'#64748b','1.5');
  if(spec.curve==='draw'||spec.curve==='full'){let d='';spec.xs.forEach((x,i)=>{const y=Number(spec.ys[i]);if(Number.isFinite(x)&&Number.isFinite(y))d+=(d?' L ':'M ')+px(x)+' '+py(y);});if(d){const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#2563eb');path.setAttribute('stroke-width','2.5');svg.append(path);}}
  const marks=[...(spec.plotted||[]),...(spec.marksOld||[]),...(spec.marksNew||[])];marks.forEach(p=>{if(!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))return;const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',px(Number(p.x)));dot.setAttribute('cy',py(Number(p.y)));dot.setAttribute('r',spec.marksNew&&spec.marksNew.includes(p)?6:4);dot.setAttribute('fill',spec.marksNew&&spec.marksNew.includes(p)?'#dc2626':'#0f766e');svg.append(dot);});
+ if(spec.explore){
+  const explorer=make('div','graph-explorer'),slider=make('input',''),readout=make('p','');slider.type='range';slider.min=xmin;slider.max=xmax;slider.step=Math.max((xmax-xmin)/200,0.01);slider.value=Math.max(xmin,Math.min(xmax,0));
+  const cursor=document.createElementNS(svg.namespaceURI,'circle');cursor.setAttribute('r','6');cursor.setAttribute('fill','#dc2626');cursor.setAttribute('stroke','#fff');cursor.setAttribute('stroke-width','2');svg.append(cursor);
+  function updateExplorer(){const x=Number(slider.value);let nearest=0;for(let i=1;i<spec.xs.length;i++){if(Math.abs(spec.xs[i]-x)<Math.abs(spec.xs[nearest]-x))nearest=i;}const y=Number(spec.ys[nearest]);cursor.setAttribute('cx',px(x));cursor.setAttribute('cy',py(y));readout.textContent='x ≈ '+x.toFixed(2)+'  ·  y ≈ '+y.toFixed(2);}
+  slider.addEventListener('input',updateExplorer);explorer.append(slider,readout);panel.append(explorer);updateExplorer();
+ }
  panel.append(svg);host.append(panel);
 }
 function renderDiagram(host,diagram){
@@ -205,7 +217,7 @@ byId('lesson-form').addEventListener('submit',async e=>{
   out.replaceChildren(make('h3','',d.lesson.title||'Lesson'));const steps=d.lesson.steps;let index=0;
   const card=make('section','lesson-card'),counter=make('div','pill'),progress=make('div','lesson-progress'),bar=make('span'),say=make('h4',''),body=make('div','');progress.append(bar);card.append(counter,progress,say,body);out.append(card);
   const toolbar=make('div','lesson-toolbar'),prev=make('button','','← আগের ধাপ'),next=make('button','','পরের ধাপ →');prev.type='button';next.type='button';toolbar.append(prev,next);out.append(toolbar);
-  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||(s.draw&&s.draw.content)||' '));if(s.note)body.append(make('p','pill',s.note));if(s.graph)renderGraph(body,s.graph);prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
+  function showStep(){const s=steps[index];counter.textContent='ধাপ '+(index+1)+' / '+steps.length;bar.style.width=((index+1)/steps.length*100)+'%';say.textContent=s.say||'এই ধাপ';body.replaceChildren(make('div','',s.text||(s.draw&&s.draw.content)||' '));if(s.note)body.append(make('p','pill',s.note));if(s.hold&&Array.isArray(s.answers)&&s.answers.length){ const practice=make('form','practice-check'),answer=make('input',''),check=make('button','','উত্তর যাচাই'),feedback=make('p','');answer.type='text';answer.placeholder='তোমার উত্তর লিখো…';answer.required=true;check.type='submit';practice.append(answer,check,feedback); practice.addEventListener('submit',ev=>{ev.preventDefault();const actual=(answer.value.match(/-?\\d+(?:\\.\\d+)?/g)||[]).map(Number).sort((a,b)=>a-b);const expected=s.answers.map(Number).sort((a,b)=>a-b);const correct=actual.length===expected.length&&actual.every((v,i)=>Number.isFinite(v)&&Math.abs(v-expected[i])<1e-6);feedback.textContent=correct?'সঠিক উত্তর! এবার পরের ধাপে গিয়ে মিলিয়ে নাও।':'এখনও মেলেনি। সহগ ও সূত্র আবার দেখে চেষ্টা করো।';feedback.style.color=correct?'#15803d':'#b45309';});body.append(practice);}if(s.graph)renderGraph(body,s.graph);prev.disabled=index===0;next.textContent=index===steps.length-1?'আবার শুরু':'পরের ধাপ →';}
   prev.addEventListener('click',()=>{if(index>0){index--;showStep();}});next.addEventListener('click',()=>{index=index===steps.length-1?0:index+1;showStep();});showStep();
   if(d.diagram)renderDiagram(out,d.diagram);
  }catch(err){out.textContent='পাঠ তৈরি করতে সমস্যা হয়েছে: '+err.message;}
