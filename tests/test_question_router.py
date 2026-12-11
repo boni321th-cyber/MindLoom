@@ -54,6 +54,16 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["expression"], "12.5 + 3")
 
+    def test_rejects_expression_combined_from_separate_question_numbers(self):
+        ai = FakeAI(
+            '{"subject":"math","intent":"calculate","topic":"Calculate 12 then 3",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"12 + 3"}'
+        )
+        result = QuestionRouter(ai).understand("Calculate 12 then 3")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["expression"], "")
+
     def test_no_model_client_returns_clear_error(self):
         ai = SimpleNamespace(client=None, models=[])
         result = QuestionRouter(ai).understand("Calculate 2 + 2")
