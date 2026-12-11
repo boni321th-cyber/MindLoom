@@ -6,6 +6,7 @@ import uuid
 
 import streamlit as st
 
+from src.ai_engine import load_reference
 from src.engines.equation_lesson import equation_lesson
 from src.engines.quadratic_lesson import quadratic_lesson
 from src.engines.graph_topic import graph_topic_lesson
@@ -14,15 +15,16 @@ from src.engines.chem_lesson import chem_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
 
-CACHE_VERSION = "v1"        # প্রম্পট বা মডেল বদলালে v2 করে দিন
-DAILY_AI_BUDGET = 300       # দিনে সর্বোচ্চ নতুন AI পাঠ (সব ছাত্র মিলে)
-COOLDOWN_SECONDS = 60       # ব্যর্থ টপিকে আবার চেষ্টার আগে বিরতি
+CACHE_VERSION = "v1"
+DAILY_AI_BUDGET = 300
+COOLDOWN_SECONDS = 60
 LANG = "Bengali"
 AI_TTL = 7 * 24 * 3600
 
 MESSAGES = {
     "unavailable": "এই মুহূর্তে এই পাঠটি তৈরি করা যাচ্ছে না। কয়েক মিনিট পরে আবার চেষ্টা করো।",
     "budget": "আজকের জন্য নতুন পাঠ তৈরির সীমা শেষ হয়েছে। কাল আবার চেষ্টা করো।",
+    "no_notes": "এই বিষয়ের জন্য শিক্ষকের যাচাই করা নোট এখনো যোগ করা হয়নি। যাচাই করা নোট যোগ না হওয়া পর্যন্ত তথ্যভিত্তিক পাঠ তৈরি করা হবে না।",
 }
 
 _lock = threading.Lock()
@@ -57,9 +59,11 @@ def _take_budget():
 
 def _rule_based(subject, topic, level):
     if subject == "math":
-        return (equation_lesson(topic, level)
-                or quadratic_lesson(topic, level)
-                or graph_topic_lesson(topic, level))
+        return (
+            equation_lesson(topic, level)
+            or quadratic_lesson(topic, level)
+            or graph_topic_lesson(topic, level)
+        )
     if subject == "physics":
         return physics_lesson(topic, level)
     if subject == "chemistry":
@@ -81,7 +85,17 @@ def _generate(ai, subject, topic, level):
 
 
 def get_lesson(managers, subject, topic, level):
-    """returns (lesson, status). lesson None হলে status দিয়ে MESSAGES থেকে বার্তা দেখান।"""
+    """Return (lesson, status); status keys are defined in MESSAGES plus rule/cache/ai."""
+    subject = str(subject or "").strip().lower()
+    topic = str(topic or "").strip()
+    if not topic:
+        return None, "unavailable"
+
+    # Biology, geography and history contain facts that need a teacher-checked source.
+    # Do not let the generic offline fallback invent or imply verified curriculum coverage.
+    if subject in {"biology", "geography", "history"} and not load_reference(subject, topic):
+        return None, "no_notes"
+
     try:
         lesson = _rule_based(subject, topic, level)
     except Exception:
@@ -89,7 +103,7 @@ def get_lesson(managers, subject, topic, level):
     if lesson:
         return lesson, "rule"
 
-    norm = re.sub(r"\s+", " ", str(topic or "").strip().lower())
+    norm = re.sub(r"\s+", " ", topic.lower())
     key = f"{CACHE_VERSION}:{subject}:{level}:{LANG}:{norm}"
     cache = managers["cache"]
 
