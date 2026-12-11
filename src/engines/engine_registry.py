@@ -120,12 +120,27 @@ def build_default_registry() -> EngineRegistry:
         lesson = physics_lesson(data.get("question", ""), data.get("level", "beginner"))
         return {"ok": bool(isinstance(lesson, dict) and lesson.get("steps")), "lesson": lesson}
 
+    def statistics(data):
+        from src.engines.statistics_engine import StatisticsEngine
+        return StatisticsEngine().execute(data.get("question", ""))
+
+    def economics(data):
+        from src.engines.economics_engine import EconomicsEngine
+        return EconomicsEngine().execute(data.get("question", ""))
+
+    def ict(data):
+        from src.engines.ict_engine import ICTEngine
+        return ICTEngine().execute(data.get("question", ""))
+
     definitions = [
         EngineCapability("safe_arithmetic", "1.0", "Restricted AST numeric arithmetic.", ("math",), ("expression",), ("value",), arithmetic),
         EngineCapability("symbolic_math", "1.0", "Bounded one-variable polynomial solving with substitution checks.", ("math",), ("equation",), ("solutions", "verification"), symbolic),
         EngineCapability("graph_engine", "1.0", "Validated single-variable function graph lesson.", ("math", "science"), ("graph_expression",), ("steps",), graph),
         EngineCapability("chemical_equation_balancer", "1.0", "Chemical reaction balancing lesson.", ("chemistry",), ("chemical_equation", "level"), ("lesson",), chemistry),
         EngineCapability("physics_projectile_engine", "1.0", "Bounded projectile-motion lesson and simulation.", ("physics",), ("question", "level"), ("lesson",), physics),
+        EngineCapability("statistics_engine", "1.0", "Descriptive statistics and elementary classical probability.", ("statistics",), ("question",), ("result", "steps"), statistics),
+        EngineCapability("economics_engine", "1.0", "Midpoint price elasticity and break-even analysis.", ("economics",), ("question",), ("result", "steps"), economics),
+        EngineCapability("ict_engine", "1.0", "Safe positional number-base conversion.", ("ict",), ("question",), ("result", "steps"), ict),
     ]
     for definition in definitions:
         registry.register(definition)
