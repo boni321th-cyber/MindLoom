@@ -1,0 +1,65 @@
+from fastapi.testclient import TestClient
+
+from api.index import app
+from src.engines.registry import SUBJECTS
+
+client = TestClient(app)
+
+
+def test_health_and_subject_catalogue():
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["ok"] is True
+
+    response = client.get("/api/subjects")
+    assert response.status_code == 200
+    ids = {item["id"] for item in response.json()["subjects"]}
+    assert ids == set(SUBJECTS)
+    assert "diagram" not in ids
+
+
+def test_all_registered_engines_pass_api_smoke_test():
+    response = client.get("/api/engines/test")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == len(SUBJECTS)
+    assert payload["failed"] == 0
+    assert payload["passed"] == len(SUBJECTS)
+
+
+def test_shared_diagrams_are_exposed_separately():
+    response = client.get("/api/diagrams")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["capability"] == "shared"
+    assert {"photosynthesis", "watercycle"} <= set(payload["diagrams"])
+
+
+def test_math_preview_accepts_level_and_returns_complex_roots():
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "x^2-6x+30 solve it", "level": "beginner"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["accepted"] is True
+    steps = payload["lesson"]["steps"]
+    assert any("D = 36 − 120 = −84" in step["text"] for step in steps)
+    assert any("বাস্তব সমাধান নেই" in step["text"] for step in steps)
+    assert any("√(21)" in step["text"] or "√21" in step["text"] for step in steps)
+
+
+def test_unknown_subject_is_rejected():
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "diagram", "topic": "photosynthesis"},
+    )
+    assert response.status_code == 404
+
+
+def test_invalid_learning_level_is_rejected():
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "2x+1=3", "level": "expert"},
+    )
+    assert response.status_code == 422
