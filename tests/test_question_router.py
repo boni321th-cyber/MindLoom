@@ -74,6 +74,26 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["equation"], "x² - 4 = 0")
 
+    def test_routes_verbatim_chemical_equation(self):
+        ai = FakeAI(
+            '{"subject":"chemistry","intent":"solve","topic":"Balance H2 + O2 -> H2O",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"","chemical_equation":"H2 + O2 -> H2O","graph_expression":""}'
+        )
+        result = QuestionRouter(ai).understand("Balance H2 + O2 -> H2O")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["chemical_equation"], "H2 + O2 -> H2O")
+
+    def test_routes_verbatim_graph_expression(self):
+        ai = FakeAI(
+            '{"subject":"math","intent":"create","topic":"Draw y=x^2 - 4",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"","chemical_equation":"","graph_expression":"x^2 - 4"}'
+        )
+        result = QuestionRouter(ai).understand("Draw y=x^2 - 4")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["graph_expression"], "x^2 - 4")
+
     def test_no_model_client_returns_clear_error(self):
         ai = SimpleNamespace(client=None, models=[])
         result = QuestionRouter(ai).understand("Calculate 2 + 2")
