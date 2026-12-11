@@ -101,6 +101,46 @@ class BiologyEngineTests(unittest.TestCase):
         check = EngineOutputValidator().validate("biology_engine", result)
         self.assertEqual(check["status"], "blocked_invalid_output")
 
+    def test_cell_surface_area_to_volume_for_spherical_cell(self):
+        result = self.engine.execute("Calculate cell surface area to volume ratio radius=2 um")
+        self.assertTrue(result["ok"])
+        data = result["result"]
+        self.assertAlmostEqual(data["surface_area_to_volume_per_m"], 3/(2e-6))
+        self.assertEqual(data["geometry"], "sphere")
+
+    def test_cell_geometry_requires_explicit_radius(self):
+        self.assertFalse(self.engine.execute("Calculate cell surface area to volume ratio")["ok"])
+
+    def test_cell_geometry_is_independently_verified(self):
+        result = self.engine.execute("Cell surface area to volume radius=2 um")
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "ready_with_checks")
+
+    def test_tampered_cell_volume_is_blocked(self):
+        result = self.engine.execute("Cell surface area to volume radius=2 um")
+        result["result"]["volume_m3"] = 1
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "blocked_invalid_output")
+
+    def test_fick_membrane_diffusion_rate(self):
+        result = self.engine.execute("Fick diffusion D=1e-9 area=0.01 delta C=2 thickness=1e-6")
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["diffusion_rate_mol_s"], 2e-5)
+
+    def test_fick_diffusion_requires_all_explicit_si_inputs(self):
+        self.assertFalse(self.engine.execute("Fick diffusion D=1e-9 area=0.01").get("ok"))
+
+    def test_fick_diffusion_is_independently_verified(self):
+        result = self.engine.execute("Fick diffusion D=1e-9 area=0.01 delta C=2 thickness=1e-6")
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "ready_with_checks")
+
+    def test_tampered_fick_diffusion_rate_is_blocked(self):
+        result = self.engine.execute("Fick diffusion D=1e-9 area=0.01 delta C=2 thickness=1e-6")
+        result["result"]["diffusion_rate_mol_s"] = 1
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "blocked_invalid_output")
+
     def test_incompatible_gene_loci_rejected(self):
         self.assertFalse(self.engine.execute("Aa x Bb")["ok"])
 
