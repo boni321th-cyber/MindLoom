@@ -242,6 +242,8 @@ def render_teaching_stage():
         evidence_meta = lesson.get("_evidence") or {}
         if evidence_meta.get("source_path"):
             st.caption(f"তথ্যসূত্র: {evidence_meta['source_path']} · SHA-256: {evidence_meta.get('sha256', '')[:12]}…")
+        elif lesson.get("_source_supported"):
+            st.warning("স্থানীয় নোটের সঙ্গে বক্তব্য মিলিয়ে দেখা হয়েছে, কিন্তু নোটটি শিক্ষক-পর্যালোচিত বলে স্বাধীন প্রমাণ নেই।")
         elif lesson.get("_grounded"):
             st.caption("এই পাঠটি সংযুক্ত reference material-এর সঙ্গে যাচাই করা হয়েছে।")
         else:
