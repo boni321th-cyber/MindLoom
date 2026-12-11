@@ -54,12 +54,12 @@ class TaskPlannerTests(unittest.TestCase):
         })
         self.assertIn("safe_arithmetic", result["capabilities"])
 
-    def test_visual_request_marks_visualization_as_candidate(self):
+    def test_visual_request_without_extracted_expression_does_not_fake_a_tool(self):
         result = self.planner.plan({
             "ok": True, "subject": "math", "intent": "explain",
-            "original_question": "Draw a graph of y = x squared",
+            "original_question": "Draw a diagram of the water cycle",
         })
-        self.assertIn("visualization_candidate", result["capabilities"])
+        self.assertNotIn("visualization_candidate", result["capabilities"])
 
     def test_graph_expression_plans_real_graph_engine(self):
         result = self.planner.plan({
