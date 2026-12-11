@@ -107,6 +107,45 @@ def lesson_preview(payload: LessonRequest, request: Request):
             "lesson": lesson, "diagram": get_shared_diagram(topic)}
 
 
+@app.post("/api/voice/transcribe")
+async def transcribe_voice(request: Request):
+    """Transcribe a short learner recording; audio is not persisted by MindLoom."""
+    mime = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    formats = {
+        "audio/webm": ("mindloom-question.webm", "audio/webm"),
+        "audio/ogg": ("mindloom-question.ogg", "audio/ogg"),
+        "audio/mp4": ("mindloom-question.mp4", "audio/mp4"),
+        "audio/wav": ("mindloom-question.wav", "audio/wav"),
+        "audio/mpeg": ("mindloom-question.mp3", "audio/mpeg"),
+    }
+    if mime not in formats:
+        raise HTTPException(status_code=415, detail="এই audio format সমর্থিত নয়।")
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="কোনো audio পাওয়া যায়নি।")
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Voice recording সর্বোচ্চ 10 MB হতে পারে।")
+    managers = _ai_managers()
+    if managers is None or managers["ai"].client is None:
+        raise HTTPException(status_code=503, detail="Voice transcription-এর জন্য GROQ_API_KEY configure করতে হবে।")
+    client_ip = request.client.host if request.client else "unknown"
+    if not managers["rate_limiter"].can_request(client_ip):
+        raise HTTPException(status_code=429, detail="Voice request limit reached. Try again shortly.")
+    language = "en" if request.headers.get("x-voice-language") == "English" else "bn"
+    filename, upload_mime = formats[mime]
+    try:
+        result = managers["ai"].client.audio.transcriptions.create(
+            file=(filename, data, upload_mime),
+            model="whisper-large-v3-turbo",
+            language=language,
+            response_format="json",
+            temperature=0.0,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Voice transcription service unavailable.") from exc
+    return {"text": (result.text or "").strip(), "stored": False, "model": "whisper-large-v3-turbo"}
+
+
 @app.post("/api/tutor/ask")
 def tutor_ask(payload: TutorRequest, request: Request):
     """Answer a learner's follow-up using the configured AI provider only."""
@@ -252,7 +291,7 @@ footer{margin-top:52px;color:#777;font-size:13px}
 <h1>Understand more.<br>Learn by exploring.</h1>
 <p class="lead">একটি বিষয় বেছে নাও, নিজের স্তর অনুযায়ী পাঠ তৈরি করো, ধাপে ধাপে শিখো এবং প্রয়োজনীয় ডায়াগ্রাম দেখো।</p>
 <div class="grid" id="subjects"><article class="card"><h2>Mathematics</h2><p>Equations, graphs and symbolic reasoning</p></article><article class="card"><h2>Physics</h2><p>Concepts, units and simulations</p></article><article class="card"><h2>Chemistry</h2><p>Reactions, molecules and calculations</p></article><article class="card"><h2>Biology</h2><p>Living systems and visual learning</p></article></div>
-<section class="panel"><h2>একটি পাঠ শুরু করো</h2><form id="lesson-form"><label for="subject">বিষয় / Subject</label><select id="subject" required></select><label for="language">ভাষা / Language</label><select id="language"><option value="Bengali">বাংলা</option><option value="English">English</option></select><label for="level">শেখার স্তর</label><select id="level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><label for="topic">টপিক / Topic</label><input id="topic" maxlength="240" placeholder="যেমন: x² − 6x + 30 solve it" required><div class="voice-question-row"><button id="voice-question" type="button">🎙️ কণ্ঠে প্রশ্ন বলুন</button><button id="voice-question-stop" type="button" disabled>থামুন</button><span id="voice-question-status" class="voice-status" aria-live="polite">বাংলায় প্রশ্ন বলুন; লেখা এখানে আসবে।</span></div><button type="submit">পাঠ তৈরি করো</button></form><div id="lesson-result" aria-live="polite"></div></section>
+<section class="panel"><h2>একটি পাঠ শুরু করো</h2><form id="lesson-form"><label for="subject">বিষয় / Subject</label><select id="subject" required></select><label for="language">ভাষা / Language</label><select id="language"><option value="Bengali">বাংলা</option><option value="English">English</option></select><label for="level">শেখার স্তর</label><select id="level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><label for="topic">টপিক / Topic</label><input id="topic" maxlength="240" placeholder="যেমন: x² − 6x + 30 solve it" required><div class="voice-question-row"><button id="voice-question" type="button">🎙️ কণ্ঠে প্রশ্ন বলুন</button><button id="voice-question-stop" type="button" disabled>থামুন</button><span id="voice-question-status" class="voice-status" aria-live="polite">বাংলায় প্রশ্ন বলুন; লেখা এখানে আসবে।</span><label id="voice-consent-wrap" class="voice-status" hidden><input id="voice-consent" type="checkbox"> Firefox fallback: voice audio Groq-এ পাঠিয়ে text হবে; MindLoom-এ রাখা হবে না।</label></div><button type="submit">পাঠ তৈরি করো</button></form><div id="lesson-result" aria-live="polite"></div></section>
 <section class="panel" id="document-learning"><h2>PDF থেকে শেখার নোট</h2><p>সর্বোচ্চ 8 MB এবং 100 পৃষ্ঠার text-based PDF দিন। ফাইল server-এ সংরক্ষণ করা হবে না।</p><input id="pdf-file" type="file" accept="application/pdf,.pdf"><button id="extract-pdf" type="button">PDF-এর লেখা পড়ুন</button><div id="pdf-status" aria-live="polite"></div><pre id="pdf-text" class="document-text"></pre></section><section class="panel" id="student-progress"><h2>শেখার অগ্রগতি ও Revision</h2><p id="progress-summary">এই ব্রাউজারে সম্পন্ন পাঠের অগ্রগতি সংরক্ষিত হবে।</p><div class="progress-actions"><button id="enable-reminders" type="button">রিমাইন্ডার চালু করুন</button><button id="refresh-progress" type="button">অগ্রগতি আপডেট</button></div><div id="progress-items" class="progress-list" aria-live="polite"></div></section><section class="panel"><h2>Engine diagnostics</h2><p>প্রতিটি subject engine তার নির্ধারিত sample topic দিয়ে পরীক্ষা করুন।</p><button id="run-tests" type="button">Test all subject engines</button><div id="engine-results" aria-live="polite"></div></section>
 <footer>MindLoom · Preview foundation · API health: <span id="health">checking…</span></footer>
 </main><script>
@@ -265,11 +304,19 @@ byId('refresh-progress').addEventListener('click',renderProgress);
 byId('extract-pdf').addEventListener('click',async()=>{const file=byId('pdf-file').files[0],status=byId('pdf-status'),output=byId('pdf-text');output.textContent='';if(!file){status.textContent='আগে একটি PDF নির্বাচন করুন।';return;}if(file.size>8*1024*1024){status.textContent='PDF সর্বোচ্চ 8 MB হতে পারে।';return;}status.textContent='PDF পড়া হচ্ছে…';try{const response=await fetch('/api/documents/extract',{method:'POST',headers:{'Content-Type':'application/pdf'},body:await file.arrayBuffer()});const data=await response.json();if(!response.ok)throw new Error(data.detail||'PDF পড়া যায়নি');output.textContent=data.text;status.textContent=data.pages+' পৃষ্ঠা · '+data.characters+' characters'+(data.truncated?' · প্রথম 60,000 characters দেখানো হয়েছে':'')+' · server-এ সংরক্ষিত হয়নি।';}catch(error){status.textContent='সমস্যা: '+error.message;}});
 byId('enable-reminders').addEventListener('click',async()=>{if(!('Notification' in window)){byId('progress-summary').textContent='এই browser notification সমর্থন করে না।';return;}const permission=await Notification.requestPermission();if(permission==='granted'){const due=readProgress().filter(x=>x.nextReviewAt<=Date.now());if(due.length)new Notification('MindLoom revision reminder',{body:due.length+'টি পাঠ revision করার সময় হয়েছে।'});byId('progress-summary').textContent='Browser reminder permission চালু হয়েছে। Reminder দেখাতে MindLoom খোলা থাকতে হবে।';}else byId('progress-summary').textContent='Notification permission দেওয়া হয়নি; revision তালিকা এখানেই দেখা যাবে।';});
 renderProgress();
-let questionRecognition=null;
+let questionRecognition=null,questionRecorder=null,recordedChunks=[];
 const SpeechRecognitionAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SpeechRecognitionAPI){questionRecognition=new SpeechRecognitionAPI();questionRecognition.lang='bn-BD';questionRecognition.continuous=false;questionRecognition.interimResults=true;questionRecognition.onstart=()=>{byId('voice-question').disabled=true;byId('voice-question-stop').disabled=false;byId('voice-question-status').textContent='শুনছি… এখন প্রশ্ন বলুন।';};questionRecognition.onresult=event=>{let transcript='';for(let i=event.resultIndex;i<event.results.length;i++)transcript+=event.results[i][0].transcript;byId('topic').value=transcript;};questionRecognition.onerror=event=>{byId('voice-question-status').textContent='Voice input সমস্যা: '+event.error;};questionRecognition.onend=()=>{byId('voice-question').disabled=false;byId('voice-question-stop').disabled=true;if(byId('topic').value.trim())byId('voice-question-status').textContent='কণ্ঠের প্রশ্ন লেখা হয়েছে। চাইলে পাঠ তৈরি করুন।';};}else{byId('voice-question').disabled=true;byId('voice-question-status').textContent='এই ব্রাউজারে Speech Recognition নেই। Chrome/Edge-এ চেষ্টা করুন।';}
-byId('voice-question').addEventListener('click',()=>{if(questionRecognition){try{questionRecognition.lang=byId('language').value==='English'?'en-US':'bn-BD';questionRecognition.start();}catch(error){byId('voice-question-status').textContent='মাইক্রোফোন চালু করা যায়নি: '+error.message;}}});
-byId('voice-question-stop').addEventListener('click',()=>questionRecognition&&questionRecognition.stop());
+async function startRecordedVoiceQuestion(){
+ if(!byId('voice-consent').checked){byId('voice-question-status').textContent='আগে audio Groq-এ পাঠানোর অনুমতি দিন।';return;}
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recordedChunks=[];questionRecorder=new MediaRecorder(stream);questionRecorder.ondataavailable=event=>{if(event.data&&event.data.size)recordedChunks.push(event.data);};questionRecorder.onstop=async()=>{stream.getTracks().forEach(track=>track.stop());const blob=new Blob(recordedChunks,{type:questionRecorder.mimeType||'audio/webm'});if(!blob.size){byId('voice-question-status').textContent='কোনো audio রেকর্ড হয়নি।';return;}byId('voice-question-status').textContent='Audio থেকে লেখা তৈরি হচ্ছে…';try{const response=await fetch('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':blob.type,'X-Voice-Language':byId('language').value},body:blob});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Transcription failed');byId('topic').value=result.text;byId('voice-question-status').textContent=result.text?'কণ্ঠের প্রশ্ন লেখা হয়েছে। চাইলে পাঠ তৈরি করুন।':'কথা শনাক্ত হয়নি; আবার চেষ্টা করুন।';}catch(error){byId('voice-question-status').textContent='সমস্যা: '+error.message;}finally{byId('voice-question').disabled=false;byId('voice-question-stop').disabled=true;}};
+ questionRecorder.start();byId('voice-question').disabled=true;byId('voice-question-stop').disabled=false;byId('voice-question-status').textContent='রেকর্ডিং চলছে… শেষ হলে থামুন চাপুন।';
+ }catch(error){byId('voice-question-status').textContent='Microphone permission/recording সমস্যা: '+error.message;}
+}
+if(SpeechRecognitionAPI){questionRecognition=new SpeechRecognitionAPI();questionRecognition.lang='bn-BD';questionRecognition.continuous=false;questionRecognition.interimResults=true;questionRecognition.onstart=()=>{byId('voice-question').disabled=true;byId('voice-question-stop').disabled=false;byId('voice-question-status').textContent='শুনছি… এখন প্রশ্ন বলুন।';};questionRecognition.onresult=event=>{let transcript='';for(let i=event.resultIndex;i<event.results.length;i++)transcript+=event.results[i][0].transcript;byId('topic').value=transcript;};questionRecognition.onerror=event=>{byId('voice-question-status').textContent='Voice input সমস্যা: '+event.error;};questionRecognition.onend=()=>{byId('voice-question').disabled=false;byId('voice-question-stop').disabled=true;if(byId('topic').value.trim())byId('voice-question-status').textContent='কণ্ঠের প্রশ্ন লেখা হয়েছে। চাইলে পাঠ তৈরি করুন।';};}
+else if(window.MediaRecorder&&navigator.mediaDevices){byId('voice-consent-wrap').hidden=false;byId('voice-question-status').textContent='এই browser-এ voice audio Groq-এ পাঠিয়ে text করা হবে; আগে অনুমতি দিন।';}
+else{byId('voice-question').disabled=true;byId('voice-question-status').textContent='এই browser-এ voice recording সমর্থিত নয়।';}
+byId('voice-question').addEventListener('click',()=>{if(questionRecognition){try{questionRecognition.lang=byId('language').value==='English'?'en-US':'bn-BD';questionRecognition.start();}catch(error){byId('voice-question-status').textContent='মাইক্রোফোন চালু করা যায়নি: '+error.message;}}else startRecordedVoiceQuestion();});
+byId('voice-question-stop').addEventListener('click',()=>{if(questionRecognition)questionRecognition.stop();else if(questionRecorder&&questionRecorder.state!=='inactive')questionRecorder.stop();});
 const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
 fetch('/api/health').then(r=>r.json()).then(d=>byId('health').textContent=d.ok?'online':'unavailable').catch(()=>byId('health').textContent='unavailable');
 fetch('/api/subjects').then(r=>r.json()).then(d=>{
