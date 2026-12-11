@@ -31,7 +31,7 @@ class TaskPlanner:
             intent = "other"
 
         actions = [{"capability": "response_generation", "purpose": "Prepare a response grounded in the submitted question."}]
-        capabilities = {"lesson_generation"}
+        capabilities = {"response_generation"}
 
         if intent in {"solve", "calculate", "prove"}:
             if route.get("equation"):
