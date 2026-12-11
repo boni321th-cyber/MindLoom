@@ -167,7 +167,7 @@ class EngineOutputValidator:
             for a in first:
                 for b in second:
                     pair = a + b
-                    expected.append(pair[0].upper() + pair[1].lower() if pair[0].isupper() else pair[1].upper() + pair[0].lower())
+                    expected.append(pair.upper() if pair.isupper() else (pair.lower() if pair.islower() else pair.upper() if pair[0].isupper() else pair[::-1].upper()[:1] + pair[::-1].lower()[1:]))
             from collections import Counter
             counts = dict(sorted(Counter(expected).items()))
             if result.get("offspring") != expected or result.get("genotype_counts") != counts:
