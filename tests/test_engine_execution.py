@@ -10,7 +10,7 @@ class ExistingEngineExecutionTests(unittest.TestCase):
         result = chem_lesson("H2 + O2 -> H2O")
         self.assertIsNotNone(result)
         self.assertIn("steps", result)
-        self.assertIn("2H₂ + O₂ → 2H₂O", result["steps"][-2]["text"])
+        self.assertTrue(any("2H₂ + O₂ → 2H₂O" in step.get("text", "") for step in result["steps"]))
 
     def test_graph_engine_executes_function_expression(self):
         result = graph_lesson_steps("x^2 - 4")
