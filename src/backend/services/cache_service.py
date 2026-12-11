@@ -18,6 +18,7 @@ class CacheManager:
         self.max_disk_files = max(1, int(max_disk_files))
         self.cleanup_interval = max(1, int(cleanup_interval))
         self._writes_since_cleanup = 0
+        self._disk_lock = threading.RLock()
         self.memory_cache = OrderedDict()
         self.memory_bytes = 0
         self.lock = threading.RLock()
@@ -101,11 +102,12 @@ class CacheManager:
         disk_file = self.lessons_dir / f"{h_key}.json"
         temporary = disk_file.with_suffix(".json.tmp")
         try:
-            temporary.write_text(envelope, encoding="utf-8")
-            temporary.replace(disk_file)
-            self._writes_since_cleanup += 1
-            if self._writes_since_cleanup >= self.cleanup_interval:
-                self.cleanup_disk()
+            with self._disk_lock:
+                temporary.write_text(envelope, encoding="utf-8")
+                temporary.replace(disk_file)
+                self._writes_since_cleanup += 1
+                if self._writes_since_cleanup >= self.cleanup_interval:
+                    self.cleanup_disk()
             return True
         except OSError:
             try:
@@ -115,41 +117,42 @@ class CacheManager:
             return False
 
     def cleanup_disk(self):
-        """Remove expired cache entries and enforce disk byte/file limits."""
-        now = datetime.now()
-        files = []
-        total = 0
-        for path in self.lessons_dir.glob("*.json"):
-            try:
-                size = path.stat().st_size
-                with path.open("r", encoding="utf-8") as handle:
-                    payload = json.load(handle)
-                expiry = payload.get("expires_at") if isinstance(payload, dict) else None
-                if expiry and now > datetime.fromisoformat(expiry):
-                    path.unlink(missing_ok=True)
-                    continue
-                files.append((path.stat().st_mtime, path, size))
-                total += size
-            except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        """Remove expired cache entries and enforce disk byte/file limits safely."""
+        with self._disk_lock:
+            now = datetime.now()
+            files = []
+            total = 0
+            for path in self.lessons_dir.glob("*.json"):
+                try:
+                    size = path.stat().st_size
+                    with path.open("r", encoding="utf-8") as handle:
+                        payload = json.load(handle)
+                    expiry = payload.get("expires_at") if isinstance(payload, dict) else None
+                    if expiry and now > datetime.fromisoformat(expiry):
+                        path.unlink(missing_ok=True)
+                        continue
+                    files.append((path.stat().st_mtime, path, size))
+                    total += size
+                except (OSError, json.JSONDecodeError, TypeError, ValueError):
+                    try:
+                        path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+            files.sort(key=lambda item: item[0])
+            while files and (total > self.max_disk_bytes or len(files) > self.max_disk_files):
+                _, path, size = files.pop(0)
                 try:
                     path.unlink(missing_ok=True)
+                    total -= size
                 except OSError:
                     pass
-        files.sort(key=lambda item: item[0])
-        while files and (total > self.max_disk_bytes or len(files) > self.max_disk_files):
-            _, path, size = files.pop(0)
-            try:
-                path.unlink(missing_ok=True)
-                total -= size
-            except OSError:
-                pass
-        for temporary in self.lessons_dir.glob("*.json.tmp"):
-            try:
-                if time.time() - temporary.stat().st_mtime > 300:
-                    temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
-        self._writes_since_cleanup = 0
+            for temporary in self.lessons_dir.glob("*.json.tmp"):
+                try:
+                    if time.time() - temporary.stat().st_mtime > 300:
+                        temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            self._writes_since_cleanup = 0
 
     def get_or_create(self, key: str, factory, ttl_seconds=86400):
         """Return a cached value or create it once per key across concurrent callers."""
