@@ -19,9 +19,9 @@ def _parse_values(topic):
     text = str(topic or "").translate(_BN_TO_EN)
     tokens = re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?", text)
     if not tokens:
-        if any(word in text.lower() for word in _MEAN_WORDS):
-            return [2, 4, 7]
-        return None
+        normalized = text.lower()
+        is_mean_topic = any(word in normalized for word in _MEAN_WORDS[:3]) or bool(re.search(r"\\barithmetic\\s+mean\\b|\\bmean\\b", normalized))
+        return [2, 4, 7] if is_mean_topic else None
     if not 2 <= len(tokens) <= 5:
         return None
     values = [float(token) for token in tokens]
