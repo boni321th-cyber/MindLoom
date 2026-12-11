@@ -87,15 +87,9 @@ managers = init_managers()
 # SESSION STATE
 # --------------------------------------------------
 
+# Start with an empty workspace. A lesson is created only after a student submits a question.
 if "lesson" not in st.session_state:
-    st.session_state.lesson = (
-        graph_topic_lesson("y = x² - 3x + 2")
-        or managers["ai"].generate_lesson(
-            "math",
-            "y = x² - 3x + 2",
-            "Bengali"
-        )
-    )
+    st.session_state.lesson = None
 
 if "step_idx" not in st.session_state:
     st.session_state.step_idx = 0
