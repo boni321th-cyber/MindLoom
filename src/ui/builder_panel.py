@@ -3,9 +3,6 @@ import streamlit as st
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 from src.engines.knowledge_retriever import KnowledgeRetriever
-from src.engines.safe_math_executor import SafeMathExecutor
-from src.engines.symbolic_math_executor import SymbolicMathExecutor
-from src.engines.graph_lesson import graph_lesson_steps
 from src.engines.trusted_source_retriever import TrustedSourceRetriever
 from src.engines.evidence_verifier import EvidenceVerifier
 from src.engines.claim_evidence_auditor import ClaimEvidenceAuditor, extract_claims
@@ -171,7 +168,7 @@ def render_builder_panel(managers):
                     extract_claims(response), trusted_sources
                 )
             for action in plan["actions"]:
-                if action["capability"] == "lesson_generation":
+                if action["capability"] == "response_generation":
                     action["status"] = "executed" if response.get("ok") else "execution_failed"
             plan["execution_status"] = "executed" if response.get("ok") else "execution_failed"
             st.session_state.response = response
