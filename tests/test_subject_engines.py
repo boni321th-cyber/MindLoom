@@ -85,6 +85,22 @@ class SubjectEngineIntegrationTests(unittest.TestCase):
         r = StatisticsEngine().execute("Data: 2, 4, 6")
         v = EngineOutputValidator().validate("statistics_engine", r)
         self.assertEqual(v["status"], "ready_with_checks")
+    def test_statistics_wrong_mean_is_blocked_by_recomputation(self):
+        r = StatisticsEngine().execute("Data: 2, 4, 6")
+        r["result"]["mean"] = 99
+        v = EngineOutputValidator().validate("statistics_engine", r)
+        self.assertEqual(v["status"], "blocked_invalid_output")
+    def test_economics_wrong_break_even_is_blocked(self):
+        r = EconomicsEngine().execute("Break-even: fixed cost 100, selling price per unit 20, variable cost per unit 10")
+        r["result"]["break_even_units_exact"] = 999
+        v = EngineOutputValidator().validate("economics_engine", r)
+        self.assertEqual(v["status"], "blocked_invalid_output")
+    def test_ict_wrong_conversion_is_blocked(self):
+        r = ICTEngine().execute("Convert 1011 from binary to decimal")
+        r["result"]["converted"] = "12"
+        v = EngineOutputValidator().validate("ict_engine", r)
+        self.assertEqual(v["status"], "blocked_invalid_output")
+
     def test_subject_engine_output_contract_rejects_nan(self):
         v = EngineOutputValidator().validate("ict_engine", {"ok": True, "operation": "number_base_conversion",
             "result": {"converted": "2", "numeric": float("nan")}, "steps": ["done"]})
