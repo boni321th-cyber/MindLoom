@@ -87,6 +87,12 @@ class BiologyGeographyIntegrationTests(unittest.TestCase):
         check = EngineOutputValidator().validate("biology_engine", result)
         self.assertEqual(check["status"], "blocked_invalid_output")
 
+    def test_malformed_biology_probability_is_blocked(self):
+        result = BiologyEngine().execute("Aa x Aa")
+        result["result"]["genotype_probabilities"]["Aa"] = "not-a-number"
+        check = EngineOutputValidator().validate("biology_engine", result)
+        self.assertEqual(check["status"], "blocked_invalid_output")
+
     def test_tampered_geography_output_is_blocked(self):
         result = GeographyEngine().execute("coordinates: 23.8, 90.4 and 22.3, 91.7")
         result["result"]["great_circle_distance_km"] = 1
