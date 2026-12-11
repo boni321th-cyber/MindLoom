@@ -37,7 +37,8 @@ class QuestionRouter:
         )
         prompt = (
             "Analyze this student's question and return JSON with exactly these keys: "
-            "subject, intent, topic, language, level, clarification_needed, clarification, expression. "
+            "subject, intent, topic, language, level, clarification_needed, clarification, expression, equation. "
+            "equation must be one complete single-variable equation copied verbatim from the student's question, otherwise empty. "
             "expression must be a plain numeric arithmetic expression copied from the student's question "
             "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
             "subject must be one of math, physics, chemistry, biology, geography, ict, economics, "
@@ -71,6 +72,7 @@ class QuestionRouter:
                 level = str(data.get("level", "beginner")).strip().lower()
                 topic = str(data.get("topic", "")).strip()
                 expression = str(data.get("expression") or "").strip()
+                equation = str(data.get("equation") or "").strip()
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
@@ -101,6 +103,16 @@ class QuestionRouter:
                         or len(expression) > 160
                     ):
                         expression = ""
+                if equation:
+                    normalized_equation = re.sub(r"\\s+", "", equation)
+                    normalized_question_for_equation = re.sub(r"\\s+", "", question)
+                    if (
+                        len(equation) > 160
+                        or normalized_equation.count("=") != 1
+                        or normalized_equation not in normalized_question_for_equation
+                        or re.fullmatch(r"[0-9a-zA-Z.+*/^()=\\-]+", equation) is None
+                    ):
+                        equation = ""
                 return {
                     "ok": True,
                     "subject": subject,
@@ -110,6 +122,7 @@ class QuestionRouter:
                     "language": str(data.get("language") or "Bengali"),
                     "original_question": question,
                     "expression": expression,
+                    "equation": equation,
                     "router_model": model,
                 }
             except Exception as exc:
