@@ -23,6 +23,37 @@ def _gametes(genotype: str) -> list[str]:
 class BiologyEngine:
     def execute(self, question: str) -> dict:
         text = str(question or "").strip()
+        if re.search(r"photosynthesis", text, re.I):
+            matches = [re.search(r"\\bCO2\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I),
+                       re.search(r"\\bH2O\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I)]
+            if not all(matches):
+                return {"ok": False, "operation": "photosynthesis_stoichiometry", "error": "CO2=... mol এবং H2O=... mol দাও।"}
+            co2, water = (float(m.group(1)) for m in matches)
+            if not all(math.isfinite(v) and v >= 0 for v in (co2, water)):
+                return {"ok": False, "operation": "photosynthesis_stoichiometry", "error": "Reactant amounts finite ও non-negative হতে হবে।"}
+            glucose = min(co2, water) / 6
+            return {"ok": True, "operation": "photosynthesis_stoichiometry", "result": {"co2_mol": co2, "water_mol": water, "limiting_reactant": "CO2" if co2 < water else ("H2O" if water < co2 else "both stoichiometrically equal"), "glucose_max_mol": glucose, "oxygen_max_mol": 6*glucose, "co2_consumed_mol": 6*glucose, "water_consumed_mol": 6*glucose, "balanced_equation": "6 CO2 + 6 H2O + light energy -> C6H12O6 + 6 O2", "assumption": "Ideal overall net reaction; complete conversion; sufficient light energy."}, "steps": ["Use the balanced overall net photosynthesis equation.", "The limiting reactant sets theoretical glucose yield: min(nCO2,nH2O)/6.", "Oxygen yield is six moles per mole of glucose."]}
+        if re.search(r"cellular respiration|aerobic respiration", text, re.I):
+            mg = re.search(r"\\bglucose\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I)
+            mo = re.search(r"\\bO2\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I)
+            if not mg or not mo:
+                return {"ok": False, "operation": "cellular_respiration", "error": "glucose=... mol এবং O2=... mol দাও।"}
+            glucose, oxygen = float(mg.group(1)), float(mo.group(1))
+            if not all(math.isfinite(v) and v >= 0 for v in (glucose, oxygen)):
+                return {"ok": False, "operation": "cellular_respiration", "error": "Reactant amounts finite ও non-negative হতে হবে।"}
+            reacted = min(glucose, oxygen/6)
+            return {"ok": True, "operation": "cellular_respiration", "result": {"glucose_mol": glucose, "oxygen_mol": oxygen, "limiting_reactant": "glucose" if glucose < oxygen/6 else ("O2" if oxygen/6 < glucose else "both stoichiometrically equal"), "glucose_fully_oxidized_mol": reacted, "co2_produced_mol": 6*reacted, "water_produced_mol": 6*reacted, "atp_estimate_mol_range": [30*reacted, 32*reacted], "balanced_equation": "C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O + energy", "assumption": "Aerobic eukaryotic textbook estimate of 30-32 ATP per glucose; actual yield varies."}, "steps": ["One glucose requires six O2 in the balanced equation.", "Identify the limiting reactant.", "Calculate CO2 and H2O at six moles per mole glucose.", "Estimate ATP as a 30-32 range, not a universal fixed yield."]}
+        if re.search(r"osmosis|osmotic pressure|solute potential", text, re.I):
+            mi = re.search(r"\\bi\\s*=\\s*(\\d+(?:\\.\\d+)?)", text, re.I)
+            mc = re.search(r"\\bC\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*mol/L", text, re.I)
+            mt = re.search(r"\\bT\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*K", text, re.I)
+            if not all((mi, mc, mt)):
+                return {"ok": False, "operation": "osmosis_vant_hoff", "error": "i=..., C=... mol/L এবং T=... K দাও।"}
+            factor, concentration, temperature = float(mi.group(1)), float(mc.group(1)), float(mt.group(1))
+            if not all(math.isfinite(v) for v in (factor, concentration, temperature)) or factor <= 0 or concentration < 0 or temperature <= 0:
+                return {"ok": False, "operation": "osmosis_vant_hoff", "error": "i ও T positive, C non-negative finite হতে হবে।"}
+            pressure = factor * concentration * 1000 * 8.314462618 * temperature
+            return {"ok": True, "operation": "osmosis_vant_hoff", "result": {"van_t_hoff_factor": factor, "concentration_mol_L": concentration, "temperature_K": temperature, "osmotic_pressure_Pa": pressure, "osmotic_pressure_kPa": pressure/1000, "solute_potential_MPa": -pressure/1e6, "model": "Pi = i C R T; Psi_s = -Pi", "assumption": "Ideal dilute solution; pressure potential assumed zero for solute-potential interpretation."}, "steps": ["Read i, molar concentration and absolute temperature.", "Convert mol/L to mol/m3.", "Calculate osmotic pressure Pi = iCRT.", "Solute potential is negative osmotic pressure; total water potential also includes pressure potential."]}
         if re.search(r"\bcell\b.*\b(surface[\s-]*area|surface[\s-]*to[\s-]*volume|SA\s*:\s*V)\b", text, re.I):
             match_cell = re.search(r"\bradius\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*(um|µm|micromet(?:er|re)s?|m)\b", text, re.I)
             if not match_cell:
