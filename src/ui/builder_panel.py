@@ -37,6 +37,8 @@ def render_builder_panel(managers):
         st.session_state.task_plan = None
         st.session_state.question_route = None
         st.session_state.knowledge_evidence = None
+        st.session_state.trusted_sources = []
+        st.session_state.evidence_verification = None
 
         if not managers["rate_limiter"].can_request("user"):
             st.warning("একটু অপেক্ষা করে আবার চেষ্টা করো।")
@@ -75,13 +77,14 @@ def render_builder_panel(managers):
             else:
                 st.info("এই প্রশ্নের গাণিতিক অংশটি নিরাপদ numeric calculator দিয়ে যাচাই করা যায়নি।")
 
+        original_question = route.get("original_question") or route["topic"]
         evidence_result = KnowledgeRetriever().retrieve(
             route["subject"], route.get("original_question") or route["topic"]
         )
         evidence = evidence_result.get("evidence")
 
         with st.spinner("বিশ্বস্ত প্রকাশ্য উৎস খুঁজছি..."):
-            trusted_result = TrustedSourceRetriever().retrieve(original_question if "original_question" in locals() else (route.get("original_question") or route["topic"]))
+            trusted_result = TrustedSourceRetriever().retrieve(original_question)
         trusted_sources = trusted_result.get("sources", [])
         evidence_verification = EvidenceVerifier().verify(trusted_sources)
         reference_parts = []
@@ -117,7 +120,6 @@ def render_builder_panel(managers):
             st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় নোট পাওয়া যায়নি।")
 
         specialized_lesson = None
-        original_question = route.get("original_question") or route["topic"]
         if route["subject"] == "chemistry" and route.get("chemical_equation"):
             specialized_lesson = chem_lesson(route["chemical_equation"], route["level"])
         elif route["subject"] == "physics":
