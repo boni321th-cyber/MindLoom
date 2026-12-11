@@ -115,3 +115,36 @@ def test_progress_supports_spaced_revision_rescheduling():
     assert response.status_code == 200
     assert "Revision complete" in response.text
     assert "const days=[1,3,7,14,30]" in response.text
+
+ 
+def test_pdf_extract_rejects_non_pdf_and_empty_uploads():
+    unsupported = client.post(
+        "/api/documents/extract",
+        content=b"not a pdf",
+        headers={"content-type": "text/plain"},
+    )
+    assert unsupported.status_code == 415
+
+    empty = client.post(
+        "/api/documents/extract",
+        content=b"",
+        headers={"content-type": "application/pdf"},
+    )
+    assert empty.status_code == 400
+
+
+def test_pdf_extract_enforces_upload_size_limit():
+    response = client.post(
+        "/api/documents/extract",
+        content=b"x" * (8 * 1024 * 1024 + 1),
+        headers={"content-type": "application/pdf"},
+    )
+    assert response.status_code == 413
+
+
+def test_homepage_exposes_pdf_learning_import():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "/api/documents/extract" in response.text
+    assert 'accept="application/pdf,.pdf"' in response.text
+    assert "server-এ সংরক্ষণ করা হবে না" in response.text
