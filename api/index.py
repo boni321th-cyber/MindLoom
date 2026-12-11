@@ -62,15 +62,24 @@ def _ai_managers():
     if _api_cache is None:
         from src.backend.services.cache_service import CacheManager
         _api_cache = CacheManager(disk_cache_dir="/tmp/mindloom-cache")
+    shared_store = None
+    if settings.shared_store_enabled:
+        from src.backend.services.shared_store_service import UpstashRedisStore
+        shared_store = UpstashRedisStore(
+            settings.upstash_redis_rest_url, settings.upstash_redis_rest_token
+        )
     if _api_rate_limiter is None:
         from src.backend.services.rate_limit_service import RateLimiter
         _api_rate_limiter = RateLimiter(
             max_requests=settings.rate_limit_requests,
             time_window=settings.rate_limit_window,
+            shared_store=shared_store,
         )
     if _ai_budget is None:
         from src.backend.services.ai_budget_service import DailyAIBudget
-        _ai_budget = DailyAIBudget(daily_limit=settings.ai_daily_budget)
+        _ai_budget = DailyAIBudget(
+            daily_limit=settings.ai_daily_budget, shared_store=shared_store
+        )
     return {"ai": _ai_engine, "cache": _api_cache,
             "rate_limiter": _api_rate_limiter, "ai_budget": _ai_budget}
 
