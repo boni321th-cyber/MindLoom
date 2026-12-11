@@ -37,8 +37,10 @@ class QuestionRouter:
         )
         prompt = (
             "Analyze this student's question and return JSON with exactly these keys: "
-            "subject, intent, topic, language, level, clarification_needed, clarification, expression, equation. "
+            "subject, intent, topic, language, level, clarification_needed, clarification, expression, equation, chemical_equation, graph_expression. "
             "equation must be one complete single-variable equation copied verbatim from the student's question, otherwise empty. "
+            "chemical_equation must be one complete chemical reaction copied verbatim, otherwise empty. "
+            "graph_expression must be a single-variable function expression copied verbatim, otherwise empty. "
             "expression must be a plain numeric arithmetic expression copied from the student's question "
             "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
             "subject must be one of math, physics, chemistry, biology, geography, ict, economics, "
@@ -73,6 +75,8 @@ class QuestionRouter:
                 topic = str(data.get("topic", "")).strip()
                 expression = str(data.get("expression") or "").strip()
                 equation = str(data.get("equation") or "").strip()
+                chemical_equation = str(data.get("chemical_equation") or "").strip()
+                graph_expression = str(data.get("graph_expression") or "").strip()
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
@@ -113,6 +117,23 @@ class QuestionRouter:
                         or re.fullmatch(r"[0-9a-zA-Z.+*/^()=²³×÷−-]+", equation) is None
                     ):
                         equation = ""
+                if chemical_equation:
+                    normalized_chemical = re.sub(r"\\s+", "", chemical_equation)
+                    if (
+                        len(chemical_equation) > 256
+                        or normalized_chemical not in re.sub(r"\\s+", "", question)
+                        or re.fullmatch(r"[A-Za-z0-9()+₀-₉→⇒=+\\-\\s]+", chemical_equation) is None
+                        or not any(arrow in chemical_equation for arrow in ("->", "→", "⇒", "="))
+                    ):
+                        chemical_equation = ""
+                if graph_expression:
+                    normalized_graph = re.sub(r"\\s+", "", graph_expression)
+                    if (
+                        len(graph_expression) > 80
+                        or normalized_graph not in re.sub(r"\\s+", "", question)
+                        or re.fullmatch(r"[0-9xX.+*/^()\\-\\s]+", graph_expression) is None
+                    ):
+                        graph_expression = ""
                 return {
                     "ok": True,
                     "subject": subject,
@@ -123,6 +144,8 @@ class QuestionRouter:
                     "original_question": question,
                     "expression": expression,
                     "equation": equation,
+                    "chemical_equation": chemical_equation,
+                    "graph_expression": graph_expression,
                     "router_model": model,
                 }
             except Exception as exc:
