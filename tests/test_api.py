@@ -49,6 +49,69 @@ def test_math_preview_accepts_level_and_returns_complex_roots():
     assert any("√(21)" in step["text"] or "√21" in step["text"] for step in steps)
 
 
+
+def test_english_request_reports_actual_fallback_language(monkeypatch):
+    monkeypatch.setattr("api.index._ai_managers", lambda: None)
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "2x+1=3", "language": "English"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["language"] == "English"
+    assert payload["content_language"] == "Bengali"
+    assert payload["language_fallback"] is True
+
+
+def test_lesson_engine_exceptions_return_safe_service_error(monkeypatch):
+    def broken_engine(*args, **kwargs):
+        raise RuntimeError("internal details must not leak")
+
+    monkeypatch.setattr("src.engines.runner.run_subject_engine", broken_engine)
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "2x+1=3"},
+    )
+    assert response.status_code == 503
+    assert "internal details" not in response.text
+
+
+def test_tutor_daily_budget_is_enforced_before_provider_call(monkeypatch):
+    class Budget:
+        def consume(self):
+            return False
+
+    class RateLimit:
+        def can_request(self, user):
+            return True
+
+    class AI:
+        client = object()
+        models = []
+
+    monkeypatch.setattr(
+        "api.index._ai_managers",
+        lambda: {"ai": AI(), "rate_limiter": RateLimit(), "ai_budget": Budget()},
+    )
+    response = client.post(
+        "/api/tutor/ask",
+        json={"subject": "math", "topic": "algebra", "question": "Why?"},
+    )
+    assert response.status_code == 429
+    assert "Daily AI request budget" in response.json()["detail"]
+
+
+def test_lesson_response_exposes_language_contract_fields():
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "2x+1=3", "language": "Bengali"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["language"] == "Bengali"
+    assert payload["content_language"] == "Bengali"
+    assert payload["language_fallback"] is False
+
 def test_unknown_subject_is_rejected():
     response = client.post(
         "/api/lesson/preview",
