@@ -6,6 +6,7 @@ This is a classroom model, not a predictor of real-world traits.
 """
 from __future__ import annotations
 import itertools
+import math
 import re
 from collections import Counter
 
@@ -22,6 +23,47 @@ def _gametes(genotype: str) -> list[str]:
 class BiologyEngine:
     def execute(self, question: str) -> dict:
         text = str(question or "").strip()
+        hw_q = re.search(r"\b(?:allele\s+)?q\s*=\s*(0(?:\.\d+)?|1(?:\.0+)?)\b", text, re.I)
+        hw_q2 = re.search(r"\brecessive\s+(?:phenotype|trait)\s+frequency\s*=\s*(0(?:\.\d+)?|1(?:\.0+)?)\b", text, re.I)
+        if re.search(r"hardy[\s-]*weinberg", text, re.I) and (hw_q or hw_q2):
+            supplied = float((hw_q or hw_q2).group(1))
+            q = math.sqrt(supplied) if hw_q2 else supplied
+            p = 1.0 - q
+            frequencies = {"p2_homozygous_dominant": p*p,
+                           "2pq_heterozygous_carrier": 2*p*q,
+                           "q2_homozygous_recessive": q*q}
+            return {"ok": True, "operation": "hardy_weinberg",
+                    "result": {"p": p, "q": q, "genotype_frequencies": frequencies,
+                               "carrier_frequency": frequencies["2pq_heterozygous_carrier"],
+                               "recessive_phenotype_frequency": q*q,
+                               "input_kind": "recessive_phenotype_frequency" if hw_q2 else "recessive_allele_frequency",
+                               "assumptions": ["Hardy-Weinberg equilibrium", "random mating", "very large population", "no selection, mutation or migration"]},
+                    "steps": ["Identify the supplied allele frequency q or recessive phenotype frequency q².",
+                              "If q² was supplied, calculate q = square root(q²).",
+                              "Calculate p = 1 − q.",
+                              "Calculate p², 2pq and q²; verify their sum is 1."]}
+        if re.search(r"hardy[\s-]*weinberg", text, re.I):
+            return {"ok": False, "operation": "hardy_weinberg", "error": "q=... অথবা recessive phenotype frequency=... (0 থেকে 1) দাও।"}
+
+        mm = {key: re.search(pattern, text, re.I) for key, pattern in {
+            "vmax": r"\bV\s*max\s*=\s*(\d+(?:\.\d+)?)",
+            "km": r"\bK\s*m\s*=\s*(\d+(?:\.\d+)?)",
+            "substrate": r"(?:\[S\]|substrate(?:\s+concentration)?)\s*=\s*(\d+(?:\.\d+)?)"
+        }.items()}
+        if re.search(r"michaelis[\s-]*menten", text, re.I):
+            if not all(mm.values()):
+                return {"ok": False, "operation": "michaelis_menten", "error": "Vmax=..., Km=... এবং [S]=... স্পষ্টভাবে দাও।"}
+            vmax, km, substrate = (float(mm[k].group(1)) for k in ("vmax", "km", "substrate"))
+            if vmax <= 0 or km <= 0 or substrate < 0:
+                return {"ok": False, "operation": "michaelis_menten", "error": "Vmax ও Km positive হতে হবে; substrate concentration negative হতে পারবে না।"}
+            rate = vmax * substrate / (km + substrate)
+            return {"ok": True, "operation": "michaelis_menten",
+                    "result": {"vmax": vmax, "km": km, "substrate_concentration": substrate,
+                               "initial_rate": rate, "fraction_of_vmax": rate / vmax,
+                               "model": "v = Vmax[S] / (Km + [S])"},
+                    "steps": ["Read the explicitly labelled Vmax, Km and substrate concentration.",
+                              "Substitute into v = Vmax[S] / (Km + [S]).",
+                              "Calculate the initial reaction rate and its fraction of Vmax."]}
         match = re.search(r"\b([A-Za-z]{2}(?:[A-Za-z]{2})?)\s*[x×]\s*([A-Za-z]{2}(?:[A-Za-z]{2})?)\b", text)
         if not match:
             return {"ok": False, "operation": "genetic_cross",
