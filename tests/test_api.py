@@ -100,6 +100,13 @@ def test_lesson_voice_uses_current_step_and_can_auto_advance():
     assert "autoAdvanceInput.checked&&index<steps.length-1" in response.text
 
  
+def test_progress_dom_helper_is_defined_before_initial_render():
+    response = client.get("/")
+    assert response.status_code == 200
+    script = response.text
+    assert script.index("const make=(tag,cls,txt)=>") < script.index("renderProgress();")
+
+
 def test_homepage_exposes_student_progress_and_revision_reminders():
     response = client.get("/")
     assert response.status_code == 200
