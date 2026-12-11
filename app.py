@@ -234,6 +234,14 @@ def render_teaching_stage():
 
     if lesson and lesson.get("steps"):
 
+        evidence_meta = lesson.get("_evidence") or {}
+        if evidence_meta.get("source_path"):
+            st.caption(f"তথ্যসূত্র: {evidence_meta['source_path']} · SHA-256: {evidence_meta.get('sha256', '')[:12]}…")
+        elif lesson.get("_grounded"):
+            st.caption("এই পাঠটি সংযুক্ত reference material-এর সঙ্গে যাচাই করা হয়েছে।")
+        else:
+            st.warning("এই পাঠের জন্য স্থানীয় যাচাইকৃত উৎস সংযুক্ত নেই; তথ্য স্বাধীনভাবে যাচাই করে নাও।")
+
         raw = []
 
         for step_ in lesson["steps"]:
