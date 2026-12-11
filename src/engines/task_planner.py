@@ -56,13 +56,28 @@ class TaskPlanner:
                 })
                 capabilities.add("safe_arithmetic")
 
-        if any(cue in question.lower() for cue in _VISUAL_CUES):
+        if route.get("graph_expression"):
+            actions.append({
+                "capability": "graph_engine",
+                "purpose": "Build a graph lesson from the verbatim function expression using the existing SymPy graph engine.",
+                "status": "ready_to_execute",
+            })
+            capabilities.add("graph_engine")
+        elif any(cue in question.lower() for cue in _VISUAL_CUES):
             actions.append({
                 "capability": "visualization_candidate",
-                "purpose": "Determine whether a supported graph or diagram can clarify the answer.",
-                "status": "available_only_if_output_is_supported",
+                "purpose": "A visual request was detected, but no verbatim supported function expression was extracted.",
+                "status": "not_executed",
             })
             capabilities.add("visualization_candidate")
+
+        if subject == "chemistry" and route.get("chemical_equation"):
+            actions.append({
+                "capability": "chemical_equation_balancer",
+                "purpose": "Balance the verbatim chemical reaction and verify atom counts on both sides.",
+                "status": "ready_to_execute",
+            })
+            capabilities.add("chemical_equation_balancer")
 
         if subject in {"biology", "geography", "history"}:
             actions.append({
