@@ -40,10 +40,6 @@ class _OverBudget(Exception):
     pass
 
 
-class _NoNotes(Exception):
-    pass
-
-
 def session_id():
     if "sid" not in st.session_state:
         st.session_state.sid = uuid.uuid4().hex
