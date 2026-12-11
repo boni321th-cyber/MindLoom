@@ -24,8 +24,8 @@ class BiologyEngine:
     def execute(self, question: str) -> dict:
         text = str(question or "").strip()
         if re.search(r"photosynthesis", text, re.I):
-            matches = [re.search(r"\\bCO2\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I),
-                       re.search(r"\\bH2O\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I)]
+            matches = [re.search(r"\bCO2\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*mol", text, re.I),
+                       re.search(r"\bH2O\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*mol", text, re.I)]
             if not all(matches):
                 return {"ok": False, "operation": "photosynthesis_stoichiometry", "error": "CO2=... mol এবং H2O=... mol দাও।"}
             co2, water = (float(m.group(1)) for m in matches)
@@ -34,8 +34,8 @@ class BiologyEngine:
             glucose = min(co2, water) / 6
             return {"ok": True, "operation": "photosynthesis_stoichiometry", "result": {"co2_mol": co2, "water_mol": water, "limiting_reactant": "CO2" if co2 < water else ("H2O" if water < co2 else "both stoichiometrically equal"), "glucose_max_mol": glucose, "oxygen_max_mol": 6*glucose, "co2_consumed_mol": 6*glucose, "water_consumed_mol": 6*glucose, "balanced_equation": "6 CO2 + 6 H2O + light energy -> C6H12O6 + 6 O2", "assumption": "Ideal overall net reaction; complete conversion; sufficient light energy."}, "steps": ["Use the balanced overall net photosynthesis equation.", "The limiting reactant sets theoretical glucose yield: min(nCO2,nH2O)/6.", "Oxygen yield is six moles per mole of glucose."]}
         if re.search(r"cellular respiration|aerobic respiration", text, re.I):
-            mg = re.search(r"\\bglucose\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I)
-            mo = re.search(r"\\bO2\\s*=\\s*(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\s*mol", text, re.I)
+            mg = re.search(r"\bglucose\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*mol", text, re.I)
+            mo = re.search(r"\bO2\s*=\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*mol", text, re.I)
             if not mg or not mo:
                 return {"ok": False, "operation": "cellular_respiration", "error": "glucose=... mol এবং O2=... mol দাও।"}
             glucose, oxygen = float(mg.group(1)), float(mo.group(1))
@@ -44,9 +44,9 @@ class BiologyEngine:
             reacted = min(glucose, oxygen/6)
             return {"ok": True, "operation": "cellular_respiration", "result": {"glucose_mol": glucose, "oxygen_mol": oxygen, "limiting_reactant": "glucose" if glucose < oxygen/6 else ("O2" if oxygen/6 < glucose else "both stoichiometrically equal"), "glucose_fully_oxidized_mol": reacted, "co2_produced_mol": 6*reacted, "water_produced_mol": 6*reacted, "atp_estimate_mol_range": [30*reacted, 32*reacted], "balanced_equation": "C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O + energy", "assumption": "Aerobic eukaryotic textbook estimate of 30-32 ATP per glucose; actual yield varies."}, "steps": ["One glucose requires six O2 in the balanced equation.", "Identify the limiting reactant.", "Calculate CO2 and H2O at six moles per mole glucose.", "Estimate ATP as a 30-32 range, not a universal fixed yield."]}
         if re.search(r"osmosis|osmotic pressure|solute potential", text, re.I):
-            mi = re.search(r"\\bi\\s*=\\s*(\\d+(?:\\.\\d+)?)", text, re.I)
-            mc = re.search(r"\\bC\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*mol/L", text, re.I)
-            mt = re.search(r"\\bT\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*K", text, re.I)
+            mi = re.search(r"\bi\s*=\s*(\d+(?:\.\d+)?)", text, re.I)
+            mc = re.search(r"\bC\s*=\s*(\d+(?:\.\d+)?)\s*mol/L", text, re.I)
+            mt = re.search(r"\bT\s*=\s*(\d+(?:\.\d+)?)\s*K", text, re.I)
             if not all((mi, mc, mt)):
                 return {"ok": False, "operation": "osmosis_vant_hoff", "error": "i=..., C=... mol/L এবং T=... K দাও।"}
             factor, concentration, temperature = float(mi.group(1)), float(mc.group(1)), float(mt.group(1))
