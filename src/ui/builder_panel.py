@@ -99,7 +99,8 @@ def render_builder_panel(managers):
         elif route["subject"] == "physics":
             specialized_lesson = physics_lesson(original_question, route["level"])
         elif route.get("graph_expression"):
-            graph_steps = graph_lesson_steps(route["graph_expression"])
+            graph_expression = route["graph_expression"].replace("²", "**2").replace("³", "**3")
+            graph_steps = graph_lesson_steps(graph_expression)
             if graph_steps:
                 specialized_lesson = {
                     "title": "ফাংশনের গ্রাফ: " + route["graph_expression"],
