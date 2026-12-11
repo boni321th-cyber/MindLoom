@@ -35,3 +35,18 @@ def test_unknown_subject_is_not_silently_routed():
 
 def test_empty_topic_is_rejected():
     assert run_subject_engine("biology", "   ") is None
+
+
+def test_electronics_ohms_law_calculates_current():
+    from src.engines.electronics import electronics_lesson
+    lesson = electronics_lesson("ওহমের সূত্র: V=12V, R=4Ω")
+    assert lesson["_calculation"]["unknown"] == "current_A"
+    assert lesson["_calculation"]["result"] == 3
+    assert any("3" in step["text"] for step in lesson["steps"])
+
+
+def test_music_engine_calculates_tempo_and_meter():
+    from src.engines.music import music_lesson
+    lesson = music_lesson("স্বর, তাল ও ছন্দ: 80 BPM 4/4")
+    assert lesson["_calculation"]["beat_seconds"] == 0.75
+    assert lesson["_calculation"]["bar_seconds"] == 3.0
