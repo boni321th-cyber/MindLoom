@@ -149,7 +149,7 @@ def build_default_registry() -> EngineRegistry:
         EngineCapability("statistics_engine", "1.0", "Descriptive statistics and elementary classical probability.", ("statistics",), ("question",), ("result", "steps"), statistics),
         EngineCapability("economics_engine", "1.0", "Midpoint price elasticity and break-even analysis.", ("economics",), ("question",), ("result", "steps"), economics),
         EngineCapability("ict_engine", "1.0", "Safe positional number-base conversion.", ("ict",), ("question",), ("result", "steps"), ict),
-        EngineCapability("biology_engine", "1.0", "Bounded Mendelian monohybrid cross with explicit complete-dominance assumptions.", ("biology",), ("question",), ("result", "steps"), biology),
+        EngineCapability("biology_engine", "1.1", "Mendelian genetics, population genetics, enzyme kinetics, cell transport, photosynthesis and respiration stoichiometry, and van't Hoff osmosis models.", ("biology",), ("question",), ("result", "steps"), biology),
         EngineCapability("geography_engine", "1.0", "Great-circle distance and initial bearing from explicit coordinate pairs.", ("geography",), ("question",), ("result", "steps"), geography),
     ]
     for definition in definitions:
