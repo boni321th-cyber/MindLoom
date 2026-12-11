@@ -37,8 +37,6 @@ from src.engines.lesson_player import LessonPlayer
 from src.engines.equation_lesson import equation_lesson
 from src.engines.quadratic_lesson import quadratic_lesson
 from src.engines.graph_topic import graph_topic_lesson
-from src.engines.physics_lesson import physics_lesson
-from src.engines.chem_lesson import chem_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
 from src.engines.diagrams import DIAGRAMS
