@@ -31,6 +31,12 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "subject_not_supported")
 
+    def test_required_input_fields_are_enforced(self):
+        result = build_default_registry().execute("safe_arithmetic", {})
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "invalid_input")
+        self.assertEqual(result["missing_fields"], ["expression"])
+
     def test_invalid_handler_output_is_rejected(self):
         registry = EngineRegistry()
         registry.register(EngineCapability("bad", "1", "bad", (), (), (), lambda _: ["not", "a", "dict"]))
