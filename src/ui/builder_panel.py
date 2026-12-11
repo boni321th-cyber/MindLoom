@@ -185,7 +185,7 @@ def render_builder_panel(managers):
                 original_question,
                 route["language"],
                 route["level"],
-                reference=evidence["content"] if evidence else None,
+                reference=reference_material,
                 intent=route["intent"],
             )
 
