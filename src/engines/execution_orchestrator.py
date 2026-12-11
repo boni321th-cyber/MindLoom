@@ -36,6 +36,10 @@ class ExecutionOrchestrator:
             candidates.append(("economics_engine", {"question": question}))
         if subject == "ict":
             candidates.append(("ict_engine", {"question": question}))
+        if subject == "biology":
+            candidates.append(("biology_engine", {"question": question}))
+        if subject == "geography":
+            candidates.append(("geography_engine", {"question": question}))
         executions = []
         for name, payload in candidates:
             result = self.registry.execute(name, payload, subject=subject)
