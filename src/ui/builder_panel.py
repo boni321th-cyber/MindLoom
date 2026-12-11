@@ -158,6 +158,11 @@ def render_builder_panel(managers):
                 intent=route["intent"],
             )
 
+        for action in plan["actions"]:
+            if action["capability"] == "lesson_generation":
+                action["status"] = "executed" if lesson.get("steps") else "execution_failed"
+        if any(action.get("status") == "executed" for action in plan["actions"]):
+            plan["execution_status"] = "executed"
         tool_results = {}
         if math_result and math_result.get("ok"):
             tool_results["safe_arithmetic"] = {
