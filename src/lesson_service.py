@@ -13,6 +13,7 @@ from src.engines.physics_lesson import physics_lesson
 from src.engines.chem_lesson import chem_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
+from src.engines.subject_lesson import ict_lesson, economics_lesson, statistics_lesson
 from src.ai_engine import load_reference, _NOTES_REQUIRED
 
 CACHE_VERSION = "v2"        # প্রম্পট বা মডেল বদলালে v2 করে দিন
@@ -68,6 +69,12 @@ def _rule_based(subject, topic, level):
         return chem_lesson(topic, level)
     if subject == "science":
         return concept_lesson(topic, level)
+    if subject == "ict":
+        return ict_lesson(topic, level)
+    if subject == "economics":
+        return economics_lesson(topic, level)
+    if subject == "statistics":
+        return statistics_lesson(topic, level)
     return None
 
 
