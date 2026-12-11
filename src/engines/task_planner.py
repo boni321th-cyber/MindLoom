@@ -91,6 +91,8 @@ class TaskPlanner:
             "statistics": ("statistics_engine", "Run deterministic descriptive statistics or classical probability when the question contains explicit inputs."),
             "economics": ("economics_engine", "Run labelled break-even or midpoint price-elasticity calculations when required values are present."),
             "ict": ("ict_engine", "Run safe number-base conversion when source numeral and bases are explicit."),
+            "biology": ("biology_engine", "Compute a monohybrid Punnett cross only when both parental genotypes are explicitly supplied; complete dominance is an explicit model assumption."),
+            "geography": ("geography_engine", "Compute great-circle distance and initial bearing only from two explicit latitude/longitude pairs."),
         }
         if subject in subject_capabilities:
             capability, purpose = subject_capabilities[subject]
