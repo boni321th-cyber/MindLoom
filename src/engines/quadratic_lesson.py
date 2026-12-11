@@ -150,7 +150,18 @@ def quadratic_lesson(topic, level="beginner"):
 
         if D < 0:
             add("নিশ্চায়ক ঋণাত্মক। তাই বাস্তব সংখ্যায় এই সমীকরণের কোনো সমাধান নেই।",
-                ["D < 0", "বাস্তব সমাধান নেই"], "সমাধান নেই")
+                ["D < 0", "বাস্তব সমাধান নেই"], "বাস্তব সমাধান নেই")
+            real_part = sp.simplify(-b / (2 * a))
+            imaginary_part = sp.simplify(sp.sqrt(-D) / (2 * abs(a)))
+            real_text = sp.sstr(real_part).replace("sqrt", "√")
+            imag_text = sp.sstr(imaginary_part).replace("sqrt", "√")
+            if real_part == 0:
+                roots_text = f"x = ± {imag_text}i"
+            else:
+                roots_text = f"x = {real_text} + {imag_text}i অথবা x = {real_text} − {imag_text}i"
+            formula = "x = (−b ± i√(−D)) / 2a"
+            add("বাস্তব সমাধান না থাকলেও জটিল সংখ্যায় দুটি অনুবন্ধী মূল পাওয়া যায়। সূত্রে মান বসালে মূল দুটি নিচের মতো হয়।",
+                [formula, roots_text], "জটিল সংখ্যায় সমাধান")
         elif D == 0:
             add(pick("নিশ্চায়ক শূন্য, তাই দুটি সমাধান সমান, অর্থাৎ একটাই মান পাব। সূত্র হলো এক্স সমান মাইনাস বি ভাগ দুই এ। মান বসালে এক্স সমান " + _spk(roots[0]) + "।",
                      "নিশ্চায়ক শূন্য, তাই একটাই মূল। এক্স সমান " + _spk(roots[0]) + "।",
