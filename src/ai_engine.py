@@ -225,7 +225,7 @@ class AIEngine:
         }
         return common + levels.get(level, levels["beginner"])
 
-    def _build_prompt(self, subject: str, topic: str, voice_lang: str, level: str, reference=None):
+    def _build_prompt(self, subject: str, topic: str, voice_lang: str, level: str, reference=None, intent: str = "explain"):
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
         guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
@@ -263,10 +263,24 @@ class AIEngine:
                 "written on the board. Output strictly valid JSON following the exact rules."
             )
 
+        intent_guidance = {
+            "explain": "Explain the requested idea from first principles, with a concrete example and a clear recap.",
+            "solve": "Solve the exact problem the student submitted. Show each justified step and verify the result when possible.",
+            "calculate": "Perform the requested calculation. Show the formula, substitutions, units where relevant, and an independent check.",
+            "prove": "Build a logically valid proof. State assumptions, justify each inference, and identify the conclusion.",
+            "compare": "Compare the requested items using meaningful shared criteria; state similarities, differences, and when each matters.",
+            "analyze": "Analyze the specific material or situation in the question. Separate observations, reasoning, and conclusions.",
+            "summarize": "Summarize only the supplied or reliably established material. Preserve the central points and avoid adding unsupported details.",
+            "translate": "Translate the requested text faithfully into the requested language. Preserve meaning, tone, names, numbers, and technical terms.",
+            "create": "Create the requested artifact or example and make its purpose and important choices clear.",
+            "other": "Address the student's actual request directly; do not force it into an unrelated subject template.",
+        }.get(intent, "Address the student's actual request directly.")
         user = f"""
-You are an expert teacher at Bangladesh HSC level. Create a step-by-step teaching lesson.
+You are an expert teacher at Bangladesh HSC level. The student's requested task type is: {intent}.
+TASK-SPECIFIC OBJECTIVE: {intent_guidance}
+Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
 
-LESSON ARC (follow this order, each part in its own step or steps):
+LESSON ARC (follow this order when the task is explanation or teaching; for other intents, prioritize the task-specific objective above):
   a. Why this matters, and what the student must already know.
   b. The simplest everyday example.
   c. The idea or rule in plain words.
@@ -416,23 +430,17 @@ Return strictly valid JSON matching this schema:
 
     # ------------------------------------------------------------------ generation
 
-    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None) -> dict:
+    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain") -> dict:
         subject = subject.strip().lower()
         topic = topic.strip() or "y = x² - 3x + 2"
         if level not in _STEP_RANGE:
             level = "beginner"
         if reference is None:
             reference = load_reference(subject, topic)
-        if subject in _NOTES_REQUIRED and not reference:
-            bn = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
-            msg = ("এই বিষয়ের জন্য শিক্ষকের যাচাই করা তথ্য এখনো যোগ করা হয়নি, তাই পাঠ তৈরি করা হয়নি। তথ্য যোগ হলে পাঠটি পাওয়া যাবে।"
-                   if bn else "The teacher has not added checked notes for this subject yet, so no lesson was made.")
-            return {"title": topic, "steps": [{"say": msg, "draw": {"type": "text", "content": ""}}],
-                    "_model": "fallback", "_reason": "no_notes", "_grounded": False}
-
+        # Without checked notes, factual output is allowed but remains explicitly ungrounded.
         # 1. Groq AI Generation
         if self.client:
-            system, prompt = self._build_prompt(subject, topic, voice_lang, level, reference)
+            system, prompt = self._build_prompt(subject, topic, voice_lang, level, reference, intent)
             budget = _TOKEN_BUDGET[level]
             for model_name in self.models:
                 try:
