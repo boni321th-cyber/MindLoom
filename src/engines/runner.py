@@ -24,7 +24,7 @@ def run_subject_engine(subject: str, topic: str, level: str = "beginner") -> dic
 
         # Accept natural-language solve requests as well as bare expressions.
         math_topic = re.sub(
-            r"\\s*(?:please\\s+)?(?:solve(?:\\s+it)?|সমাধান\\s*কর(?:ো|ুন)?|সমাধান)\\s*[.!?]*\\s*$",
+            r"\s*(?:please\s+)?(?:solve(?:\s+it)?|সমাধান\s*কর(?:ো|ুন)?|সমাধান)\s*[.!?]*\s*$",
             "", topic, flags=re.IGNORECASE,
         ).strip()
         if not math_topic:
