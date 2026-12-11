@@ -30,7 +30,7 @@ class TaskPlannerTests(unittest.TestCase):
             "original_question": "Solve 2x + 3 = 7",
         })
         action = next(a for a in result["actions"] if a["capability"] == "symbolic_math_candidate")
-        self.assertEqual(action["status"], "available_only_if_engine_is_configured")
+        self.assertEqual(action["status"], "not_executed")
 
     def test_equation_route_plans_real_symbolic_executor(self):
         result = self.planner.plan({
