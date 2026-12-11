@@ -67,6 +67,41 @@ class ExecutionOrchestratorTests(unittest.TestCase):
         self.assertEqual(result["status"], "no_matching_capability")
         self.assertNotIn("biology", result["available_capabilities"])
 
+    def test_executes_chemistry_balancer(self):
+        result = self.orchestrator.execute({
+            "ok": True, "subject": "chemistry", "level": "beginner",
+            "original_question": "Balance H2 + O2 -> H2O",
+            "chemical_equation": "H2 + O2 -> H2O",
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["executions"][0]["capability"], "chemical_equation_balancer")
+        self.assertTrue(result["executions"][0]["result"]["lesson"]["steps"])
+
+    def test_executes_graph_engine(self):
+        result = self.orchestrator.execute({
+            "ok": True, "subject": "math", "original_question": "Draw y = x^2",
+            "graph_expression": "x^2",
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["executions"][0]["capability"], "graph_engine")
+        self.assertTrue(result["executions"][0]["result"]["steps"])
+
+    def test_physics_engine_rejects_unsupported_problem_without_fake_success(self):
+        result = self.orchestrator.execute({
+            "ok": True, "subject": "physics", "original_question": "Explain Newton's first law",
+        })
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "execution_failed")
+
+    def test_executes_supported_projectile_question(self):
+        result = self.orchestrator.execute({
+            "ok": True, "subject": "physics", "level": "beginner",
+            "original_question": "A projectile is thrown at 20 m/s at 45 degrees",
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["executions"][0]["capability"], "physics_projectile_engine")
+        self.assertTrue(result["executions"][0]["result"]["lesson"]["steps"])
+
     def test_rejects_invalid_route(self):
         self.assertEqual(self.orchestrator.execute({"ok": False})["status"], "invalid_route")
 
