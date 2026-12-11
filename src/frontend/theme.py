@@ -88,6 +88,30 @@ iframe {
     margin: 14px 0;
     color: var(--mindloom-text);
 }
+
+@media (max-width: 768px) {
+    [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        gap: 0.75rem !important;
+    }
+
+    [data-testid="column"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+    }
+
+    .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+
+    iframe {
+        height: min(78vh, 760px) !important;
+        min-height: 520px !important;
+    }
+}
 """
 
 
