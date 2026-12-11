@@ -63,7 +63,7 @@ class SymbolicMathExecutor:
         normalized = _normalise(source)
         if re.fullmatch(r"[0-9xX.+*/()=\-\s²³−×÷]+", normalized) is None:
             return {"ok": False, "status": "unsupported_characters", "error": "এই সমীকরণে অসমর্থিত চিহ্ন বা চলক আছে।"}
-        left_text, right_text = normalized.split("=", 1)
+        left_text, right_text = (part.strip() for part in normalized.split("=", 1))
         try:
             left = _node(ast.parse(left_text, mode="eval").body)
             right = _node(ast.parse(right_text, mode="eval").body)
