@@ -295,6 +295,7 @@ footer{margin-top:52px;color:#777;font-size:13px}
 <section class="panel" id="document-learning"><h2>PDF থেকে শেখার নোট</h2><p>সর্বোচ্চ 8 MB এবং 100 পৃষ্ঠার text-based PDF দিন। ফাইল server-এ সংরক্ষণ করা হবে না।</p><input id="pdf-file" type="file" accept="application/pdf,.pdf"><button id="extract-pdf" type="button">PDF-এর লেখা পড়ুন</button><div id="pdf-status" aria-live="polite"></div><pre id="pdf-text" class="document-text"></pre></section><section class="panel" id="student-progress"><h2>শেখার অগ্রগতি ও Revision</h2><p id="progress-summary">এই ব্রাউজারে সম্পন্ন পাঠের অগ্রগতি সংরক্ষিত হবে।</p><div class="progress-actions"><button id="enable-reminders" type="button">রিমাইন্ডার চালু করুন</button><button id="refresh-progress" type="button">অগ্রগতি আপডেট</button></div><div id="progress-items" class="progress-list" aria-live="polite"></div></section><section class="panel"><h2>Engine diagnostics</h2><p>প্রতিটি subject engine তার নির্ধারিত sample topic দিয়ে পরীক্ষা করুন।</p><button id="run-tests" type="button">Test all subject engines</button><div id="engine-results" aria-live="polite"></div></section>
 <footer>MindLoom · Preview foundation · API health: <span id="health">checking…</span></footer>
 </main><script>
+const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
 const byId=id=>document.getElementById(id);
 const PROGRESS_KEY='mindloom.learning.progress.v1';
 function readProgress(){try{const value=JSON.parse(localStorage.getItem(PROGRESS_KEY)||'[]');return Array.isArray(value)?value:[];}catch(error){return [];}}
@@ -317,7 +318,6 @@ else if(window.MediaRecorder&&navigator.mediaDevices){byId('voice-consent-wrap')
 else{byId('voice-question').disabled=true;byId('voice-question-status').textContent='এই browser-এ voice recording সমর্থিত নয়।';}
 byId('voice-question').addEventListener('click',()=>{if(questionRecognition){try{questionRecognition.lang=byId('language').value==='English'?'en-US':'bn-BD';questionRecognition.start();}catch(error){byId('voice-question-status').textContent='মাইক্রোফোন চালু করা যায়নি: '+error.message;}}else startRecordedVoiceQuestion();});
 byId('voice-question-stop').addEventListener('click',()=>{if(questionRecognition)questionRecognition.stop();else if(questionRecorder&&questionRecorder.state!=='inactive')questionRecorder.stop();});
-const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
 fetch('/api/health').then(r=>r.json()).then(d=>byId('health').textContent=d.ok?'online':'unavailable').catch(()=>byId('health').textContent='unavailable');
 fetch('/api/subjects').then(r=>r.json()).then(d=>{
  const root=byId('subjects'),sel=byId('subject');root.replaceChildren();sel.replaceChildren();
