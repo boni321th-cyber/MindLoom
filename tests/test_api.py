@@ -71,3 +71,12 @@ def test_homepage_contains_stepwise_graph_and_practice_controls():
     assert "renderGraph" in response.text
     assert "graph-explorer" in response.text
     assert "practice-check" in response.text
+
+
+def test_homepage_exposes_voice_playback_and_auto_read_controls():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "speakCurrentStep" in response.text
+    assert "speechSynthesis" in response.text
+    assert "প্রতি ধাপে পড়ে শোনাও" in response.text
+    assert "কণ্ঠ বন্ধ" in response.text
