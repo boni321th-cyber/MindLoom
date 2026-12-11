@@ -30,7 +30,7 @@ class TaskPlanner:
         }:
             intent = "other"
 
-        actions = [{"capability": "lesson_generation", "purpose": "Prepare a response grounded in the submitted question."}]
+        actions = [{"capability": "response_generation", "purpose": "Prepare a response grounded in the submitted question."}]
         capabilities = {"lesson_generation"}
 
         if intent in {"solve", "calculate", "prove"}:
