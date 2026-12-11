@@ -91,7 +91,7 @@ class TaskPlanner:
             "statistics": ("statistics_engine", "Run deterministic descriptive statistics or classical probability when the question contains explicit inputs."),
             "economics": ("economics_engine", "Run labelled break-even or midpoint price-elasticity calculations when required values are present."),
             "ict": ("ict_engine", "Run safe number-base conversion when source numeral and bases are explicit."),
-            "biology": ("biology_engine", "Execute supported Biology calculations only with explicit inputs: monohybrid/dihybrid inheritance, Hardy-Weinberg frequencies, Michaelis-Menten enzyme kinetics, spherical cell surface-area-to-volume geometry, or steady-state Fick membrane diffusion in SI units. Model assumptions are disclosed and outputs independently recomputed."),
+            "biology": ("biology_engine", "Execute supported Biology calculations only with explicit inputs: Mendelian inheritance, Hardy-Weinberg frequencies, Michaelis-Menten kinetics, spherical cell geometry, Fick membrane diffusion, overall photosynthesis and aerobic-respiration stoichiometry, or van't Hoff osmotic pressure. These bounded models are not full pathway simulations; assumptions are disclosed and outputs independently recomputed."),
             "geography": ("geography_engine", "Compute great-circle distance and initial bearing only from two explicit latitude/longitude pairs."),
         }
         if subject in subject_capabilities:
