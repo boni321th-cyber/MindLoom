@@ -183,3 +183,12 @@ def test_lesson_view_exposes_context_aware_tutor():
     assert "/api/tutor/ask" in response.text
     assert "steps.slice(0,index+1)" in response.text
     assert "AI Tutor" in response.text
+
+ 
+def test_voice_controls_support_bengali_and_english():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert 'id="language"' in response.text
+    assert "en-US" in response.text
+    assert "bn-BD" in response.text
+    assert "targetLanguage=d.language==='English'?'en':'bn'" in response.text
