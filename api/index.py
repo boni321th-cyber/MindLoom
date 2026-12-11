@@ -26,6 +26,7 @@ DIAGRAM_CAPABILITIES = ["photosynthesis", "watercycle"]
 # Warm serverless instances reuse these objects; persistent cache files live in /tmp.
 _api_cache = None
 _api_rate_limiter = None
+_ai_budget = None
 _ai_engine = None
 
 
@@ -50,7 +51,7 @@ async def _read_limited_body(request: Request, limit: int, label: str) -> bytes:
 
 def _ai_managers():
     """Create optional AI/cache services only when a provider key is configured."""
-    global _api_cache, _api_rate_limiter, _ai_engine
+    global _api_cache, _api_rate_limiter, _ai_budget, _ai_engine
     from src.config.settings import settings
 
     if not settings.ai_enabled:
@@ -67,7 +68,11 @@ def _ai_managers():
             max_requests=settings.rate_limit_requests,
             time_window=settings.rate_limit_window,
         )
-    return {"ai": _ai_engine, "cache": _api_cache, "rate_limiter": _api_rate_limiter}
+    if _ai_budget is None:
+        from src.backend.services.ai_budget_service import DailyAIBudget
+        _ai_budget = DailyAIBudget(daily_limit=settings.ai_daily_budget)
+    return {"ai": _ai_engine, "cache": _api_cache,
+            "rate_limiter": _api_rate_limiter, "ai_budget": _ai_budget}
 
 
 class LessonRequest(BaseModel):
@@ -102,7 +107,10 @@ def lesson_preview(payload: LessonRequest, request: Request):
     if subject not in SUBJECT_REGISTRY:
         raise HTTPException(status_code=404, detail="Unknown subject")
 
-    lesson = run_subject_engine(subject, topic, payload.level)
+    try:
+        lesson = run_subject_engine(subject, topic, payload.level)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="এই বিষয়ের lesson engine আপাতত কাজ করছে না। পরে আবার চেষ্টা করুন।") from exc
     source = "rule"
     if lesson is None:
         managers = _ai_managers()
@@ -110,6 +118,8 @@ def lesson_preview(payload: LessonRequest, request: Request):
             client_ip = request.client.host if request.client else "unknown"
             if not managers["rate_limiter"].can_request(client_ip):
                 raise HTTPException(status_code=429, detail="AI lesson request limit reached. Try again shortly.")
+            if not managers["ai_budget"].consume():
+                raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
             from src.backend.services.lesson_orchestrator import generate_lesson
             from src.core.errors import EngineUnavailableError
             try:
@@ -148,6 +158,8 @@ async def transcribe_voice(request: Request):
     client_ip = request.client.host if request.client else "unknown"
     if not managers["rate_limiter"].can_request(client_ip):
         raise HTTPException(status_code=429, detail="Voice request limit reached. Try again shortly.")
+    if not managers["ai_budget"].consume():
+        raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
     language = "en" if request.headers.get("x-voice-language") == "English" else "bn"
     filename, upload_mime = formats[mime]
     try:
@@ -175,6 +187,8 @@ def tutor_ask(payload: TutorRequest, request: Request):
     client_ip = request.client.host if request.client else "unknown"
     if not managers["rate_limiter"].can_request(client_ip):
         raise HTTPException(status_code=429, detail="AI tutor request limit reached. Try again shortly.")
+    if not managers["ai_budget"].consume():
+        raise HTTPException(status_code=429, detail="Daily AI request budget exhausted. Try again tomorrow.")
     ai = managers["ai"]
     prompt = (
         f"Subject: {subject}\nTopic: {payload.topic}\nStudent level: {payload.level}\n"
