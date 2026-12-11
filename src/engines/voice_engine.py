@@ -53,12 +53,20 @@ class VoiceEngine:
         'বিয়োগ': 'বিওগ',
     }
 
-    def prepare_text(self, text):
+    @staticmethod
+    def detect_language(text: str, default: str = "english") -> str:
+        """Choose Bengali when the narration contains Bengali script; otherwise English."""
+        if any("\u0980" <= char <= "\u09ff" for char in (text or "")):
+            return "bengali"
+        return default if default in {"bengali", "english"} else "english"
+
+    def prepare_text(self, text, lang="bengali"):
         text = text.strip()
-        for sym, word in self.SYMBOLS.items():
-            text = text.replace(sym, word)
-        for old, new in self.PRONUNCIATION.items():
-            text = text.replace(old, new)
+        if lang == "bengali":
+            for sym, word in self.SYMBOLS.items():
+                text = text.replace(sym, word)
+            for old, new in self.PRONUNCIATION.items():
+                text = text.replace(old, new)
         return text
 
     def generate_voice(self, text: str, lang: str = 'bengali') -> Path:
@@ -68,8 +76,14 @@ class VoiceEngine:
         if not text or not text.strip():
             return None
 
-        clean_lang = 'bengali' if ('bn' in lang.lower() or 'bengali' in lang.lower() or 'বাংলা' in lang.lower()) else 'english'
-        text = self.prepare_text(text)
+        requested_lang = (lang or "auto").lower()
+        if requested_lang in {"auto", "detect"}:
+            clean_lang = self.detect_language(text)
+        else:
+            clean_lang = "bengali" if (
+                "bn" in requested_lang or "bengali" in requested_lang or "বাংলা" in requested_lang
+            ) else "english"
+        text = self.prepare_text(text, clean_lang)
         cache_key = hashlib.md5(f"{text}|{self.rate}|{self.pitch}|{self.volume}|{clean_lang}|{self.voices.get(clean_lang, '')}".encode('utf-8')).hexdigest()
         audio_path = self.cache_dir / f"{cache_key}.mp3"
         
