@@ -185,6 +185,24 @@ class BiologyGeographyIntegrationTests(unittest.TestCase):
         self.assertEqual(result["executions"][0]["capability"], "biology_engine")
         self.assertEqual(result["executions"][0]["validation"]["status"], "ready_with_checks")
 
+    def test_cell_geometry_route_executes_and_validates(self):
+        result = ExecutionOrchestrator().execute({
+            "ok": True, "subject": "biology",
+            "original_question": "Cell surface area to volume radius=2 um"
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["executions"][0]["capability"], "biology_engine")
+        self.assertEqual(result["executions"][0]["validation"]["status"], "ready_with_checks")
+
+    def test_membrane_diffusion_route_executes_and_validates(self):
+        result = ExecutionOrchestrator().execute({
+            "ok": True, "subject": "biology",
+            "original_question": "Fick diffusion D=1e-9 area=0.01 delta C=2 thickness=1e-6"
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["executions"][0]["capability"], "biology_engine")
+        self.assertEqual(result["executions"][0]["validation"]["status"], "ready_with_checks")
+
     def test_geography_route_executes_and_validates(self):
         result = ExecutionOrchestrator().execute({
             "ok": True, "subject": "geography",
