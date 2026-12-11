@@ -5,12 +5,6 @@ It does not execute tools or claim that unavailable capabilities exist.
 """
 from __future__ import annotations
 
-_VISUAL_CUES = (
-    "graph", "plot", "diagram", "draw", "চিত্র", "গ্রাফ", "অঙ্কন",
-    "চিত্র আঁক", "গ্রাফ আঁক",
-)
-
-
 class TaskPlanner:
     """Build a small, auditable plan without subject/topic presets."""
 
@@ -56,14 +50,6 @@ class TaskPlanner:
                 "status": "ready_to_execute",
             })
             capabilities.add("graph_engine")
-        elif any(cue in question.lower() for cue in _VISUAL_CUES):
-            actions.append({
-                "capability": "visualization_candidate",
-                "purpose": "A visual request was detected, but no verbatim supported function expression was extracted.",
-                "status": "not_executed",
-            })
-            capabilities.add("visualization_candidate")
-
         return {
             "ok": True,
             "subject": subject,
