@@ -34,12 +34,20 @@ class TaskPlanner:
         capabilities = {"lesson_generation"}
 
         if intent in {"solve", "calculate", "prove"} and subject == "math":
-            actions.append({
-                "capability": "symbolic_math_candidate",
-                "purpose": "Check whether symbolic or numeric verification is applicable.",
-                "status": "available_only_if_engine_is_configured",
-            })
-            capabilities.add("symbolic_math_candidate")
+            if route.get("equation"):
+                actions.append({
+                    "capability": "symbolic_math",
+                    "purpose": "Solve the verbatim single-variable polynomial equation with a restricted parser and substitution checks.",
+                    "status": "ready_to_execute",
+                })
+                capabilities.add("symbolic_math")
+            else:
+                actions.append({
+                    "capability": "symbolic_math_candidate",
+                    "purpose": "No verbatim supported equation was extracted; symbolic execution is not attempted.",
+                    "status": "not_executed",
+                })
+                capabilities.add("symbolic_math_candidate")
             if route.get("expression"):
                 actions.append({
                     "capability": "safe_arithmetic",
