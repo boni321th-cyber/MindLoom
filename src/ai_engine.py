@@ -232,7 +232,7 @@ class AIEngine:
         ref_block, extra_fields = "", ""
         if reference:
             ref_block = (
-                "\nSOURCE MATERIAL (checked by the teacher). Everything factual in this lesson must come from it:\n"
+                "\nSOURCE MATERIAL (retrieved from local course notes; teacher-review status is not guaranteed). Keep factual claims within this material:\n"
                 '"""\n' + reference + '\n"""\n'
                 "SOURCE RULES:\n"
                 "- Use ONLY the facts, names, places, dates and numbers that appear in the source material. Do not add "
@@ -432,9 +432,17 @@ Return strictly valid JSON matching this schema:
 
     def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain") -> dict:
         subject = subject.strip().lower()
-        topic = topic.strip() or "y = x² - 3x + 2"
+        topic = str(topic or "").strip()
         if level not in _STEP_RANGE:
             level = "beginner"
+        if not topic:
+            return {
+                "title": "প্রশ্ন অনুপস্থিত",
+                "steps": [{"say": "প্রথমে একটি নির্দিষ্ট প্রশ্ন লিখো।", "draw": {"type": "text", "content": ""}}],
+                "_model": "fallback",
+                "_reason": "missing_question",
+                "_grounded": False,
+            }
         if reference is None:
             reference = load_reference(subject, topic)
         # Without checked notes, factual output is allowed but remains explicitly ungrounded.
@@ -465,7 +473,9 @@ Return strictly valid JSON matching this schema:
                             print(f"[AIEngine {model_name}] lesson rejected, not supported by the notes: " + "; ".join(problems[:4]))
                             continue
                     if lesson:
-                        lesson["_grounded"] = bool(reference)
+                        # Local-note support is not the same as independent teacher verification.
+                        lesson["_source_supported"] = bool(reference)
+                        lesson["_grounded"] = False
                         if not lesson["title"]:
                             lesson["title"] = f"{subject.title()}: {topic}"
                         lesson["_model"] = model_name
