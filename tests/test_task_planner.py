@@ -40,6 +40,13 @@ class TaskPlannerTests(unittest.TestCase):
         action = next(a for a in result["actions"] if a["capability"] == "symbolic_math")
         self.assertEqual(action["status"], "ready_to_execute")
 
+    def test_shared_math_tool_is_planned_without_math_subject_label(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "biology", "intent": "calculate",
+            "original_question": "Calculate 12 * 3", "expression": "12 * 3",
+        })
+        self.assertIn("safe_arithmetic", result["capabilities"])
+
     def test_adds_safe_arithmetic_only_when_expression_is_present(self):
         result = self.planner.plan({
             "ok": True, "subject": "math", "intent": "calculate",
