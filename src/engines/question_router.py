@@ -118,20 +118,20 @@ class QuestionRouter:
                     ):
                         equation = ""
                 if chemical_equation:
-                    normalized_chemical = re.sub(r"\\s+", "", chemical_equation)
+                    normalized_chemical = re.sub(r"\s+", "", chemical_equation)
                     if (
                         len(chemical_equation) > 256
-                        or normalized_chemical not in re.sub(r"\\s+", "", question)
-                        or re.fullmatch(r"[A-Za-z0-9()+₀-₉→⇒=+\\-\\s]+", chemical_equation) is None
+                        or normalized_chemical not in re.sub(r"\s+", "", question)
+                        or re.fullmatch(r"[A-Za-z0-9()+₀-₉→⇒=+\-\s]+", chemical_equation) is None
                         or not any(arrow in chemical_equation for arrow in ("->", "→", "⇒", "="))
                     ):
                         chemical_equation = ""
                 if graph_expression:
-                    normalized_graph = re.sub(r"\\s+", "", graph_expression)
+                    normalized_graph = re.sub(r"\s+", "", graph_expression)
                     if (
                         len(graph_expression) > 80
-                        or normalized_graph not in re.sub(r"\\s+", "", question)
-                        or re.fullmatch(r"[0-9xX.+*/^()\\-\\s]+", graph_expression) is None
+                        or normalized_graph not in re.sub(r"\s+", "", question)
+                        or re.fullmatch(r"[0-9xX.+*/^()\-\s]+", graph_expression) is None
                     ):
                         graph_expression = ""
                 return {
