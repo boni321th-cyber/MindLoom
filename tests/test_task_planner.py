@@ -54,6 +54,24 @@ class TaskPlannerTests(unittest.TestCase):
         })
         self.assertIn("visualization_candidate", result["capabilities"])
 
+    def test_chemical_reaction_plans_real_balancer(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "chemistry", "intent": "solve",
+            "original_question": "Balance H2 + O2 -> H2O",
+            "chemical_equation": "H2 + O2 -> H2O",
+        })
+        action = next(a for a in result["actions"] if a["capability"] == "chemical_equation_balancer")
+        self.assertEqual(action["status"], "ready_to_execute")
+
+    def test_graph_expression_plans_real_graph_engine(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "math", "intent": "create",
+            "original_question": "Draw y=x^2 - 4",
+            "graph_expression": "x^2 - 4",
+        })
+        action = next(a for a in result["actions"] if a["capability"] == "graph_engine")
+        self.assertEqual(action["status"], "ready_to_execute")
+
     def test_sensitive_fact_subject_requires_checked_knowledge(self):
         result = self.planner.plan({
             "ok": True, "subject": "biology", "intent": "explain",
