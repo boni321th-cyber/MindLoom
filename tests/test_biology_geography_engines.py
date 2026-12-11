@@ -41,7 +41,7 @@ class BiologyEngineTests(unittest.TestCase):
         self.assertIn("independent assortment", data["assumption"].lower())
 
     def test_dihybrid_cross_requires_matching_loci(self):
-        self.assertFalse(self.engine.execute("AaBb x Aabb")["ok"])
+        self.assertFalse(self.engine.execute("AaBb x AaCc")["ok"])
 
     def test_dihybrid_output_is_independently_verified(self):
         result = self.engine.execute("AaBb x AaBb")
