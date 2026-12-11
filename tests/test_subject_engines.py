@@ -97,3 +97,13 @@ def test_bangla_grammar_lesson():
     lesson = language_lesson("bangla", "বাংলা ব্যাকরণ: পদ")
     _assert_valid(lesson)
     assert "বিশেষ্য" in " ".join(step["text"] for step in lesson["steps"])
+
+
+def test_voice_language_detection_and_language_specific_text_preparation(tmp_path):
+    from src.engines.voice_engine import VoiceEngine
+
+    voice = VoiceEngine(cache_dir=tmp_path)
+    assert voice.detect_language("আজ আমরা আলো নিয়ে পড়ব") == "bengali"
+    assert voice.detect_language("Today we study light.") == "english"
+    assert voice.prepare_text("V = 12", "english") == "V = 12"
+    assert "সমান" in voice.prepare_text("V = 12", "bengali")
