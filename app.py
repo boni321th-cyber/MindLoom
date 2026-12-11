@@ -234,6 +234,11 @@ def render_teaching_stage():
 
     if lesson and lesson.get("steps"):
 
+        tool_results = lesson.get("_tool_results") or {}
+        arithmetic = tool_results.get("safe_arithmetic")
+        if arithmetic:
+            st.success(f"গণিত যাচাই: {arithmetic['expression']} = {arithmetic['value']}")
+
         evidence_meta = lesson.get("_evidence") or {}
         if evidence_meta.get("source_path"):
             st.caption(f"তথ্যসূত্র: {evidence_meta['source_path']} · SHA-256: {evidence_meta.get('sha256', '')[:12]}…")
