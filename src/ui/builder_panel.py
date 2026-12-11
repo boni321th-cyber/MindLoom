@@ -60,23 +60,38 @@ def render_builder_panel(managers):
             st.error(plan.get("error", "কাজের পরিকল্পনা তৈরি করা যায়নি।"))
             return
 
+        from src.engines.execution_orchestrator import ExecutionOrchestrator
+
+        engine_execution = ExecutionOrchestrator().execute(route)
+        plan["engine_execution"] = {
+            "status": engine_execution["status"],
+            "executions": engine_execution["executions"],
+        }
+        execution_by_name = {
+            item.get("capability"): item
+            for item in engine_execution.get("executions", [])
+        }
         math_result = None
         symbolic_result = None
-        if plan.get("subject") == "math" and route.get("equation"):
-            symbolic_result = SymbolicMathExecutor().solve(route["equation"])
-            if symbolic_result.get("ok"):
-                roots = ", ".join(item["exact"] for item in symbolic_result["solutions"]) or "কোনো বাস্তব root নেই"
-                st.success(f"প্রতীকী সমাধান: {symbolic_result['equation']} → x = {roots}")
-                st.caption(symbolic_result["verification"])
-            else:
-                st.info(symbolic_result.get("error", "এই সমীকরণটি সমর্থিত solver দিয়ে সমাধান করা যায়নি।"))
+        for name, target in (("safe_arithmetic", "math"), ("symbolic_math", "symbolic")):
+            item = execution_by_name.get(name)
+            if item and item.get("ok"):
+                if target == "math":
+                    math_result = item["result"]
+                else:
+                    symbolic_result = item["result"]
 
-        if plan.get("subject") == "math" and route.get("expression"):
-            math_result = SafeMathExecutor().evaluate(route["expression"])
-            if math_result.get("ok"):
-                st.success(f"গণনা যাচাই: {math_result['expression']} = {math_result['value']}")
-            else:
-                st.info("এই প্রশ্নের গাণিতিক অংশটি নিরাপদ numeric calculator দিয়ে যাচাই করা যায়নি।")
+        if symbolic_result:
+            roots = ", ".join(item["exact"] for item in symbolic_result["solutions"]) or "কোনো বাস্তব root নেই"
+            st.success(f"প্রতীকী সমাধান: {symbolic_result['equation']} → x = {roots}")
+            st.caption(symbolic_result["verification"])
+        elif "symbolic_math" in execution_by_name:
+            st.info(execution_by_name["symbolic_math"].get("error", "এই সমীকরণটি সমর্থিত solver দিয়ে সমাধান করা যায়নি।"))
+
+        if math_result:
+            st.success(f"গণনা যাচাই: {math_result['expression']} = {math_result['value']}")
+        elif "safe_arithmetic" in execution_by_name:
+            st.info("এই প্রশ্নের গাণিতিক অংশটি নিরাপদ numeric calculator দিয়ে যাচাই করা যায়নি।")
 
         original_question = route.get("original_question") or route["topic"]
         evidence_result = KnowledgeRetriever().retrieve(
@@ -119,19 +134,21 @@ def render_builder_panel(managers):
             st.info("এই প্রশ্নের সঙ্গে মেলা স্থানীয় নোট পাওয়া যায়নি।")
 
         specialized_lesson = None
-        if route["subject"] == "chemistry" and route.get("chemical_equation"):
-            specialized_lesson = chem_lesson(route["chemical_equation"], route["level"])
-        elif route["subject"] == "physics":
-            specialized_lesson = physics_lesson(original_question, route["level"])
-        elif route.get("graph_expression"):
-            graph_expression = route["graph_expression"].replace("²", "**2").replace("³", "**3")
-            graph_steps = graph_lesson_steps(graph_expression)
-            if graph_steps:
-                specialized_lesson = {
-                    "title": "ফাংশনের গ্রাফ: " + route["graph_expression"],
-                    "steps": graph_steps,
-                    "_model": "SymPy graph engine",
-                }
+        for capability, lesson_key in (
+            ("chemical_equation_balancer", "lesson"),
+            ("physics_projectile_engine", "lesson"),
+        ):
+            item = execution_by_name.get(capability)
+            if item and item.get("ok"):
+                specialized_lesson = item["result"].get(lesson_key)
+                break
+        graph_item = execution_by_name.get("graph_engine")
+        if specialized_lesson is None and graph_item and graph_item.get("ok"):
+            specialized_lesson = {
+                "title": "ফাংশনের গ্রাফ: " + route["graph_expression"],
+                "steps": graph_item["result"].get("steps", []),
+                "_model": "SymPy graph engine",
+            }
 
         if symbolic_result and symbolic_result.get("ok"):
             for action in plan["actions"]:
