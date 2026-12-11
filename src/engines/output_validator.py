@@ -65,6 +65,35 @@ class EngineOutputValidator:
                 return self._blocked("Symbolic substitution-check record is missing.")
             checks.append("solver_substitution_check_record_present")
             domain_checked = True
+        elif capability in {"statistics_engine", "economics_engine", "ict_engine"}:
+            result = payload.get("result")
+            steps = payload.get("steps")
+            if not isinstance(result, dict) or not result or not isinstance(steps, list) or not steps or not all(isinstance(step, str) and step.strip() for step in steps):
+                return self._blocked("Subject-engine result or reasoning steps are malformed.")
+            numeric_values = [value for value in result.values() if isinstance(value, (int, float)) and not isinstance(value, bool)]
+            if any(not math.isfinite(float(value)) for value in numeric_values):
+                return self._blocked("Subject-engine result contains a non-finite numeric value.")
+            if capability == "statistics_engine":
+                if payload.get("operation") == "descriptive_statistics":
+                    required = {"count", "sum", "mean", "median", "modes", "range", "minimum", "maximum", "population_variance", "population_standard_deviation"}
+                    if not required.issubset(result) or not isinstance(result.get("count"), int) or result["count"] < 1:
+                        return self._blocked("Descriptive-statistics result is incomplete.")
+                    if result["range"] < 0 or result["population_variance"] < 0 or result["population_standard_deviation"] < 0:
+                        return self._blocked("Descriptive-statistics dispersion values cannot be negative.")
+                elif payload.get("operation") == "classical_probability":
+                    if not {"favourable_outcomes", "total_outcomes", "probability", "percentage"}.issubset(result):
+                        return self._blocked("Probability result is incomplete.")
+                    if result["total_outcomes"] <= 0 or not 0 <= result["probability"] <= 1:
+                        return self._blocked("Probability must be within [0, 1].")
+                else:
+                    return self._blocked("Unknown statistics operation.")
+            elif capability == "economics_engine":
+                if payload.get("operation") not in {"break_even_analysis", "price_elasticity_midpoint"}:
+                    return self._blocked("Unknown economics operation.")
+            elif payload.get("operation") != "number_base_conversion":
+                return self._blocked("Unknown ICT operation.")
+            checks.append("domain_output_contract_checked")
+            domain_checked = True
         elif capability == "graph_engine":
             steps = payload.get("steps")
             if not isinstance(steps, list) or not steps or not all(_valid_step(item) for item in steps):
