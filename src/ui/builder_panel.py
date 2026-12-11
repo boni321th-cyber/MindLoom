@@ -88,18 +88,16 @@ def render_builder_panel(managers):
         trusted_sources = trusted_result.get("sources", [])
         evidence_verification = EvidenceVerifier().verify(trusted_sources)
         reference_parts = []
-        if evidence:
-            reference_parts.append("LOCAL COURSE NOTE (repository placement is not proof of teacher review):\\n" + evidence["content"])
         for source in trusted_sources:
             reference_parts.append(
-                f"LIVE SOURCE: {source['title']}\\nURL: {source['url']}\\n"
-                f"Revision: {source.get('revision_timestamp') or 'unknown'}\\n"
-                f"Content: {source['content']}"
+                f"LIVE SOURCE: {source['title']}\nURL: {source['url']}\n"
+                f"Revision: {source.get('revision_timestamp') or 'unknown'}\n"
+                f"Content: {source['content'][:900]}"
             )
-        reference_material = "\\n\\n".join(reference_parts) or None
+        if evidence:
+            reference_parts.append("LOCAL COURSE NOTE (repository placement is not proof of teacher review):\n" + evidence["content"][:1000])
+        reference_material = "\n\n".join(reference_parts)[:4000] or None
 
-        st.session_state.trusted_sources = trusted_sources
-        st.session_state.evidence_verification = evidence_verification
         st.session_state.question_route = route
         st.session_state.task_plan = plan
         st.session_state.knowledge_evidence = evidence_result
