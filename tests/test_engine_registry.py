@@ -55,6 +55,15 @@ class ExecutionOrchestratorTests(unittest.TestCase):
         self.assertEqual(result["status"], "executed")
         self.assertEqual(result["executions"][0]["result"]["value"], 36)
 
+    def test_shared_arithmetic_executes_for_non_math_subject(self):
+        result = self.orchestrator.execute({
+            "ok": True, "subject": "biology", "intent": "calculate",
+            "original_question": "Calculate 12 * 3", "expression": "12 * 3",
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["executions"][0]["capability"], "safe_arithmetic")
+        self.assertEqual(result["executions"][0]["result"]["value"], 36)
+
     def test_executes_symbolic_math_from_validated_route(self):
         result = self.orchestrator.execute({
             "ok": True, "subject": "math", "intent": "solve",
