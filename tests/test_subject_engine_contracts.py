@@ -52,3 +52,6 @@ def test_music_engine_calculates_tempo_and_meter():
     lesson = music_lesson("স্বর, তাল ও ছন্দ: 80 BPM 4/4")
     assert lesson["_calculation"]["beat_seconds"] == 0.75
     assert lesson["_calculation"]["bar_seconds"] == 3.0
+    localized = music_lesson("স্বর, তাল ও ছন্দ: ৮০ BPM 4/4")
+    assert localized["_calculation"]["bpm"] == 80
+    assert localized["_calculation"]["bar_seconds"] == 3.0
