@@ -32,6 +32,13 @@ class TaskPlannerTests(unittest.TestCase):
         action = next(a for a in result["actions"] if a["capability"] == "symbolic_math_candidate")
         self.assertEqual(action["status"], "available_only_if_engine_is_configured")
 
+    def test_adds_safe_arithmetic_only_when_expression_is_present(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "math", "intent": "calculate",
+            "original_question": "Calculate 12 * 3", "expression": "12 * 3",
+        })
+        self.assertIn("safe_arithmetic", result["capabilities"])
+
     def test_visual_request_marks_visualization_as_candidate(self):
         result = self.planner.plan({
             "ok": True, "subject": "math", "intent": "explain",
