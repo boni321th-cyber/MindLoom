@@ -64,23 +64,6 @@ class TaskPlanner:
             })
             capabilities.add("visualization_candidate")
 
-        if subject == "physics" and any(token in question.lower() for token in ("projectile", "throw", "প্রক্ষেপ", "নিক্ষেপ", "ছোড়", "ছুড়")):
-            actions.append({
-                "capability": "physics_projectile_engine",
-                "purpose": "Attempt the bounded projectile-motion engine; it runs only when speed, angle and units are parseable.",
-                "status": "ready_to_execute",
-            })
-            capabilities.add("physics_projectile_engine")
-
-        if subject == "chemistry" and route.get("chemical_equation"):
-            actions.append({
-                "capability": "chemical_equation_balancer",
-                "purpose": "Balance the verbatim chemical reaction and verify atom counts on both sides.",
-                "status": "ready_to_execute",
-            })
-            capabilities.add("chemical_equation_balancer")
-
-
         return {
             "ok": True,
             "subject": subject,
