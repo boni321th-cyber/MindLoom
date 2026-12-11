@@ -5,10 +5,12 @@ import re
 def music_lesson(topic, level="beginner"):
     raw = (topic or "").strip()
     t = raw.lower()
+    ascii_topic = raw.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))
+    normalized = ascii_topic.lower()
     if not any(k in t for k in ("স্বর", "তাল", "ছন্দ", "সঙ্গীত", "সংগীত", "music", "rhythm", "note", "scale", "bpm")):
         return None
-    bpm_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:bpm|বিপিএম)", t, re.I)
-    meter_match = re.search(r"(\d+)\s*/\s*(\d+)", t)
+    bpm_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:bpm|বিপিএম)", normalized, re.I)
+    meter_match = re.search(r"(\d+)\s*/\s*(\d+)", normalized)
     bpm = float(bpm_match.group(1)) if bpm_match else None
     meter = (int(meter_match.group(1)), int(meter_match.group(2))) if meter_match else None
     parts = [
