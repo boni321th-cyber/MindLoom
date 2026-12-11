@@ -53,6 +53,18 @@ class TaskPlannerTests(unittest.TestCase):
         })
         self.assertIn("checked_knowledge", result["capabilities"])
 
+    def test_ai_prompt_changes_instruction_for_each_task_intent(self):
+        engine = AIEngine.__new__(AIEngine)
+        _, translate_prompt = engine._build_prompt(
+            "english", "Translate this sentence", "Bengali", "beginner", intent="translate"
+        )
+        _, compare_prompt = engine._build_prompt(
+            "biology", "Compare mitosis and meiosis", "Bengali", "beginner", intent="compare"
+        )
+        self.assertIn("Translate the requested text faithfully", translate_prompt)
+        self.assertIn("Compare the requested items", compare_prompt)
+        self.assertNotEqual(translate_prompt, compare_prompt)
+
     def test_ai_failure_does_not_return_unrelated_hard_coded_example(self):
         engine = AIEngine.__new__(AIEngine)
         engine.client = None
