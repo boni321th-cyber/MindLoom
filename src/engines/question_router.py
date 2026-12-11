@@ -37,7 +37,9 @@ class QuestionRouter:
         )
         prompt = (
             "Analyze this student's question and return JSON with exactly these keys: "
-            "subject, intent, topic, language, level, clarification_needed, clarification. "
+            "subject, intent, topic, language, level, clarification_needed, clarification, expression. "
+            "expression must be a plain numeric arithmetic expression copied from the student's question "
+            "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
             "subject must be one of math, physics, chemistry, biology, geography, ict, economics, "
             "statistics, history, bangla, english, science, general. "
             "intent must be one of explain, solve, calculate, prove, compare, analyze, summarize, "
@@ -68,6 +70,7 @@ class QuestionRouter:
                 intent = str(data.get("intent", "explain")).strip().lower()
                 level = str(data.get("level", "beginner")).strip().lower()
                 topic = str(data.get("topic", "")).strip()
+                expression = str(data.get("expression") or "").strip()
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
@@ -87,6 +90,14 @@ class QuestionRouter:
                     }
                 if not topic:
                     topic = question
+                if expression:
+                    # Keep only expressions whose numeric literals and operators are present in the question.
+                    q_digits = set(re.findall(r"\\d+(?:\\.\\d+)?", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))))
+                    e_digits = set(re.findall(r"\\d+(?:\\.\\d+)?", expression))
+                    q_ops = set(re.findall(r"[+*/%()]|(?<![eE])-", question))
+                    e_ops = set(re.findall(r"[+*/%()]|(?<![eE])-", expression))
+                    if not e_digits.issubset(q_digits) or not e_ops.issubset(q_ops) or len(expression) > 160:
+                        expression = ""
                 return {
                     "ok": True,
                     "subject": subject,
@@ -95,6 +106,7 @@ class QuestionRouter:
                     "level": level,
                     "language": str(data.get("language") or "Bengali"),
                     "original_question": question,
+                    "expression": expression,
                     "router_model": model,
                 }
             except Exception as exc:
