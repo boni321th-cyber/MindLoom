@@ -30,6 +30,9 @@ def render_builder_panel(managers):
             st.warning("আগে তোমার প্রশ্নটি লিখো।")
             return
 
+        st.session_state.response = None
+        st.session_state.lesson = None
+
         if not managers["rate_limiter"].can_request("user"):
             st.warning("একটু অপেক্ষা করে আবার চেষ্টা করো।")
             return
@@ -112,7 +115,7 @@ def render_builder_panel(managers):
             for action in plan["actions"]:
                 if action["capability"] == "symbolic_math":
                     action["status"] = "execution_failed"
-        for capability in ("graph_engine", "chemical_equation_balancer"):
+        for capability in ("graph_engine", "chemical_equation_balancer", "physics_projectile_engine"):
             for action in plan["actions"]:
                 if action["capability"] == capability:
                     action["status"] = (
