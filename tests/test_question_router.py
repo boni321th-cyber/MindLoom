@@ -64,6 +64,16 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["expression"], "")
 
+    def test_routes_only_equation_verbatim_from_question(self):
+        ai = FakeAI(
+            '{"subject":"math","intent":"solve","topic":"Solve x² - 4 = 0",'
+            '"language":"Bengali","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"x² - 4 = 0"}'
+        )
+        result = QuestionRouter(ai).understand("Solve x² - 4 = 0")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["equation"], "x² - 4 = 0")
+
     def test_no_model_client_returns_clear_error(self):
         ai = SimpleNamespace(client=None, models=[])
         result = QuestionRouter(ai).understand("Calculate 2 + 2")
