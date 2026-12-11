@@ -283,6 +283,56 @@ class EngineOutputValidator:
                     return self._blocked("Membrane diffusion output is malformed.")
                 checks.append("fick_membrane_diffusion_recomputed")
                 domain_checked = True
+            elif operation == "photosynthesis_stoichiometry":
+                try:
+                    co2, water = float(result["co2_mol"]), float(result["water_mol"])
+                    glucose = min(co2, water) / 6
+                    if min(co2, water) < 0 or not all(math.isfinite(v) for v in (co2, water)):
+                        return self._blocked("Photosynthesis reactant amounts are invalid.")
+                    expected = {"glucose_max_mol": glucose, "oxygen_max_mol": 6*glucose,
+                                "co2_consumed_mol": 6*glucose, "water_consumed_mol": 6*glucose}
+                    for key, value in expected.items():
+                        if not math.isclose(float(result[key]), value, rel_tol=1e-12, abs_tol=1e-12):
+                            return self._blocked("Photosynthesis stoichiometry failed recomputation: " + key)
+                    if result.get("balanced_equation") != "6 CO2 + 6 H2O + light energy -> C6H12O6 + 6 O2":
+                        return self._blocked("Photosynthesis equation metadata is invalid.")
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return self._blocked("Photosynthesis result is malformed.")
+                checks.append("photosynthesis_stoichiometry_recomputed")
+                domain_checked = True
+            elif operation == "cellular_respiration":
+                try:
+                    glucose, oxygen = float(result["glucose_mol"]), float(result["oxygen_mol"])
+                    reacted = min(glucose, oxygen/6)
+                    if min(glucose, oxygen) < 0 or not all(math.isfinite(v) for v in (glucose, oxygen)):
+                        return self._blocked("Respiration reactant amounts are invalid.")
+                    expected = {"glucose_fully_oxidized_mol": reacted, "co2_produced_mol": 6*reacted,
+                                "water_produced_mol": 6*reacted}
+                    for key, value in expected.items():
+                        if not math.isclose(float(result[key]), value, rel_tol=1e-12, abs_tol=1e-12):
+                            return self._blocked("Respiration stoichiometry failed recomputation: " + key)
+                    atp = result["atp_estimate_mol_range"]
+                    if not isinstance(atp, list) or len(atp) != 2 or not math.isclose(float(atp[0]),30*reacted,rel_tol=1e-12,abs_tol=1e-12) or not math.isclose(float(atp[1]),32*reacted,rel_tol=1e-12,abs_tol=1e-12):
+                        return self._blocked("Respiration ATP range is invalid.")
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return self._blocked("Respiration result is malformed.")
+                checks.append("respiration_stoichiometry_recomputed")
+                domain_checked = True
+            elif operation == "osmosis_vant_hoff":
+                try:
+                    factor, concentration, temperature = (float(result[k]) for k in ("van_t_hoff_factor","concentration_mol_L","temperature_K"))
+                    pressure = factor*concentration*1000*8.314462618*temperature
+                    if factor <= 0 or concentration < 0 or temperature <= 0 or not all(math.isfinite(v) for v in (factor,concentration,temperature,pressure)):
+                        return self._blocked("Osmosis inputs are invalid.")
+                    for key, value in (("osmotic_pressure_Pa",pressure),("osmotic_pressure_kPa",pressure/1000),("solute_potential_MPa",-pressure/1e6)):
+                        if not math.isclose(float(result[key]),value,rel_tol=1e-12,abs_tol=1e-12):
+                            return self._blocked("Osmosis calculation failed recomputation: " + key)
+                    if result.get("model") != "Pi = i C R T; Psi_s = -Pi":
+                        return self._blocked("Osmosis model metadata is invalid.")
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return self._blocked("Osmosis result is malformed.")
+                checks.append("osmotic_pressure_recomputed")
+                domain_checked = True
             else:
                 return self._blocked("Unknown Biology operation.")
             if not isinstance(payload.get("steps"), list) or not payload["steps"] or not all(isinstance(s, str) and s.strip() for s in payload["steps"]):
