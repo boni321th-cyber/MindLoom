@@ -19,13 +19,13 @@ from pathlib import Path
 
 import streamlit as st
 
-from src.frontend.theme import apply_theme
-from src.frontend.builder_panel import render_builder_panel
-
-# Setup Root Workspace Import Path
+# Setup Root Workspace Import Path before importing project modules.
 project_root = Path(__file__).parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
+
+from src.frontend.theme import apply_theme
+from src.frontend.builder_panel import render_builder_panel
 
 from src.backend.services.ai_service import AIEngine
 from src.backend.services.cache_service import CacheManager
@@ -190,7 +190,7 @@ def _add_audio(item):
     try:
         path = managers["voice"].generate_voice(
             item["say"],
-            lang="bengali"
+            lang="auto"
         )
     except Exception:
         logging.getLogger(__name__).exception("Voice generation failed")
@@ -212,7 +212,7 @@ def _add_audio(item):
         try:
             mp = managers["voice"].generate_voice(
                 more["say"],
-                lang="bengali"
+                lang="auto"
             )
         except Exception:
             logging.getLogger(__name__).exception("Supplementary voice generation failed")
@@ -300,7 +300,7 @@ def render_teaching_stage():
 
         st.components.v1.html(
             st.session_state.player_html,
-            height=1000
+            height=860
         )
 
     else:
