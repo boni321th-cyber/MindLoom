@@ -94,7 +94,7 @@ class QuestionRouter:
                     # Keep only expressions whose numeric literals and operators are present in the question.
                     normalized_question = re.sub(r"\s+", "", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")))
                     normalized_expression = re.sub(r"\s+", "", expression)
-                    safe_characters = re.fullmatch(r"[\d.+*/%()\-]+", expression) is not None
+                    safe_characters = re.fullmatch(r"[\d\s.+*/%()\-]+", expression) is not None
                     if (
                         not safe_characters
                         or normalized_expression not in normalized_question
