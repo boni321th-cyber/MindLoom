@@ -131,7 +131,7 @@ class QuestionRouter:
                     if (
                         len(graph_expression) > 80
                         or normalized_graph not in re.sub(r"\s+", "", question)
-                        or re.fullmatch(r"[0-9xX.+*/^()\-\s]+", graph_expression) is None
+                        or re.fullmatch(r"[0-9xX.+*/^()²³\-\s]+", graph_expression) is None
                     ):
                         graph_expression = ""
                 return {
