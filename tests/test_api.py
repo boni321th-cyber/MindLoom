@@ -307,3 +307,78 @@ def test_pyproject_includes_ai_and_pdf_runtime_dependencies():
     pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
     assert "groq>=0.4.2" in pyproject
     assert "pypdf>=5.0" in pyproject
+
+
+def test_shared_ai_guard_failure_returns_safe_503(monkeypatch):
+    class BrokenRateLimit:
+        def can_request(self, user):
+            raise RuntimeError("redis credentials or host must not leak")
+    class Budget:
+        def consume(self):
+            return True
+    class AI:
+        client = object()
+        models = []
+    monkeypatch.setattr(
+        "api.index._ai_managers",
+        lambda: {"ai": AI(), "rate_limiter": BrokenRateLimit(), "ai_budget": Budget()},
+    )
+    response = client.post(
+        "/api/tutor/ask",
+        json={"subject": "math", "topic": "algebra", "question": "Why?"},
+    )
+    assert response.status_code == 503
+    assert "redis credentials" not in response.text
+    assert "protection service" in response.json()["detail"]
+
+
+def test_english_translation_success_sets_actual_content_language(monkeypatch):
+    class RateLimit:
+        def can_request(self, user):
+            return True
+    class Budget:
+        def consume(self):
+            return True
+    class AI:
+        client = object()
+        models = ["test-model"]
+    managers = {"ai": AI(), "rate_limiter": RateLimit(), "ai_budget": Budget()}
+    monkeypatch.setattr("api.index._ai_managers", lambda: managers)
+    called = []
+    def translate(lesson, ai):
+        called.append(True)
+        return lesson
+    monkeypatch.setattr("api.index._translate_lesson_payload", translate)
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "2x+1=3", "language": "English"},
+    )
+    assert response.status_code == 200
+    assert called
+    assert response.json()["content_language"] == "English"
+    assert response.json()["language_fallback"] is False
+
+
+def test_english_translation_failure_keeps_bengali_fallback_contract(monkeypatch):
+    class RateLimit:
+        def can_request(self, user):
+            return True
+    class Budget:
+        def consume(self):
+            return True
+    class AI:
+        client = object()
+        models = ["test-model"]
+    managers = {"ai": AI(), "rate_limiter": RateLimit(), "ai_budget": Budget()}
+    monkeypatch.setattr("api.index._ai_managers", lambda: managers)
+    def fail_translation(lesson, ai):
+        raise ValueError("provider error must not leak")
+    monkeypatch.setattr("api.index._translate_lesson_payload", fail_translation)
+    response = client.post(
+        "/api/lesson/preview",
+        json={"subject": "math", "topic": "2x+1=3", "language": "English"},
+    )
+    assert response.status_code == 200
+    assert response.json()["content_language"] == "Bengali"
+    assert response.json()["language_fallback"] is True
+    assert "provider error" not in response.text
