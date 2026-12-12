@@ -4,6 +4,9 @@ from src.engines.chemistry_engine import ChemistryEngine
 from src.engines.ict_engine import ICTEngine
 from src.engines.statistics_engine import StatisticsEngine
 from src.engines.economics_engine import EconomicsEngine
+from src.engines.physics_engine import PhysicsEngine
+from src.engines.mathematics_engine import MathematicsEngine
+from src.engines.global_core import GlobalCore
 
 class SubjectEngineBatchTests(unittest.TestCase):
     def test_biology_requires_approved_source(self):
@@ -15,8 +18,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(len(e.execute("knowledge_search",{"query":"cell"})["result"]["matches"]),1)
 
     def test_ict_base_conversion(self):
-        e=ICTEngine()
-        r=e.execute("base_conversion",{"value":"101101","source_base":2,"target_base":16})
+        r=ICTEngine().execute("base_conversion",{"value":"101101","source_base":2,"target_base":16})
         self.assertEqual(r["result"]["result"],"2D")
 
     def test_ict_truth_table(self):
@@ -48,6 +50,25 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual({x["capability_id"] for x in e.capability_manifest()},
                          {"molecule_analysis","reaction_balance","chemical_equilibrium"})
         self.assertTrue(all(x["state"]=="available" for x in e.capability_manifest()))
+
+    def test_physics_projectile(self):
+        r=PhysicsEngine().execute("projectile_motion",{"speed_m_s":20,"angle_deg":45})
+        self.assertAlmostEqual(r["result"]["maximum_height_m"],10.1971621,places=5)
+        self.assertGreater(r["result"]["flight_time_s"],0)
+
+    def test_math_linear_equation(self):
+        r=MathematicsEngine().execute("linear_equation",{"equation":"2x+3=11"})
+        self.assertEqual(r["result"]["solutions"],["4"])
+
+    def test_global_core_lazy_subject_routing(self):
+        core=GlobalCore()
+        self.assertEqual(core.health()["instantiated_subjects"],[])
+        r=core.route("ict","base_conversion",{"value":"1111","source_base":2,"target_base":10})
+        self.assertEqual(r["result"]["result"],"15")
+        self.assertEqual(core.health()["instantiated_subjects"],["ict"])
+
+    def test_global_core_rejects_unknown_subject(self):
+        self.assertEqual(GlobalCore().route("astronomy","x",{})["status"],"unknown_subject")
 
 if __name__ == "__main__":
     unittest.main()
