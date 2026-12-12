@@ -31,7 +31,7 @@ def binary_conversion_lesson(topic, level="beginner"):
         direction = "decimal_to_binary"
         formula = f"{value} ÷ 2 করে ভাগশেষ পড়লে ({raw})₂"
         title = "দশমিক থেকে দ্বিমিক"
-    result = f"উত্তর: {value}₁₀" if direction == "binary_to_decimal" else f"উত্তর: ({raw})₂"
+    result = f"উত্তর: {_bn(value)}₁₀" if direction == "binary_to_decimal" else f"উত্তর: ({raw})₂"
     steps = [
         {"say": "দ্বিমিক পদ্ধতিতে কেবল ০ ও ১ ব্যবহার করা হয়।", "text": title, "prev": "", "note": "ধারণা", "graph": None, "hold": False, "answers": None, "more": None},
         {"say": "প্রদত্ত সংখ্যাটি লিখে স্থানীয় মান অনুযায়ী হিসাব করি।", "text": "প্রদত্ত সংখ্যা: " + raw, "prev": title, "note": "ইনপুট", "graph": None, "hold": False, "answers": None, "more": None},
