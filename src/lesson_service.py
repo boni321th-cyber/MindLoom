@@ -15,7 +15,8 @@ from src.engines.chem_lesson import chem_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
 from src.engines.statistics_lesson import statistics_lesson
-from src.engines.ict_lesson import binary_conversion_lesson, logic_gate_lesson
+from src.engines.ict_lesson import binary_conversion_lesson, binary_arithmetic_lesson, logic_gate_lesson
+from src.engines.economics_lesson import economics_lesson
 
 CACHE_VERSION = "v1"
 DAILY_AI_BUDGET = 300
@@ -75,7 +76,11 @@ def _rule_based(subject, topic, level):
     if subject == "statistics":
         return statistics_lesson(topic, level)
     if subject == "ict":
-        return binary_conversion_lesson(topic, level) or logic_gate_lesson(topic, level)
+        return (binary_conversion_lesson(topic, level)
+                or binary_arithmetic_lesson(topic, level)
+                or logic_gate_lesson(topic, level))
+    if subject == "economics":
+        return economics_lesson(topic, level)
     return None
 
 
