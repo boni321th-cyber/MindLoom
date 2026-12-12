@@ -217,9 +217,15 @@ def _add_audio(item):
             "audio": mb
         }
 
+    handwriting = HandwritingEngine.prepare_step(
+        str(item.get("text", "")),
+        audio_b64,
+    )
+
     return {
         **item,
         "audio": audio_b64,
+        "handwriting": handwriting,
         "more": more
     }
 
