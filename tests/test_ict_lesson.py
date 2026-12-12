@@ -12,7 +12,7 @@ class ICTLessonTests(unittest.TestCase):
         self.assertIn("(1010)₂", self.texts(binary_conversion_lesson("10 to binary")))
         self.assertIn("১৫₁₀", self.texts(binary_conversion_lesson("17 octal")))
         self.assertIn("২৫৫₁₀", self.texts(binary_conversion_lesson("FF hex")))
-        self.assertIn("(FF)_16", self.texts(binary_conversion_lesson("255 to hexadecimal")))
+        self.assertIn("(FF)₁₆", self.texts(binary_conversion_lesson("255 to hexadecimal")))
 
     def test_binary_arithmetic(self):
         self.assertIn("(1100)₂", self.texts(binary_arithmetic_lesson("1010 + 10")))
