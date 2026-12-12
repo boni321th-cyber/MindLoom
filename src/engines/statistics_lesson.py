@@ -1,104 +1,149 @@
 import math
 import re
+from collections import Counter
 
 _BN_TO_EN = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 _EN_TO_BN = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
-_MEAN_WORDS = ("গাণিতিক গড়", "গড়", "গড়", "arithmetic mean", "mean")
-_MEDIAN_WORDS = ("মধ্যক", "median")
-_MODE_WORDS = ("প্রচুরক", "mode")
-_VARIANCE_WORDS = ("ভেদাঙ্ক", "variance")
-_STD_WORDS = ("প্রমিত বিচ্যুতি", "standard deviation", "standard deviation")
+_WORDS = {
+    "mean": ("গাণিতিক গড়", "গড়", "গড়", "arithmetic mean", "mean"),
+    "median": ("মধ্যক", "median"),
+    "mode": ("প্রচুরক", "mode"),
+    "variance": ("ভেদাঙ্ক", "variance"),
+    "std": ("প্রমিত বিচ্যুতি", "standard deviation"),
+    "sample_variance": ("নমুনা ভেদাঙ্ক", "sample variance"),
+    "sample_std": ("নমুনা প্রমিত বিচ্যুতি", "sample standard deviation"),
+    "frequency": ("frequency table", "বারম্বারতা সারণি", "frequency distribution"),
+    "grouped": ("grouped data", "শ্রেণিবদ্ধ উপাত্ত", "শ্রেণি ব্যবধান"),
+}
 
 
-def _format_number(value):
+def _fmt(value):
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     rendered = f"{value:.4f}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
     return rendered.translate(_EN_TO_BN)
 
 
-def _parse_values(topic, minimum=2, maximum=20):
-    text = str(topic or "").translate(_BN_TO_EN)
-    tokens = re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?", text)
-    if not tokens:
+def _numbers(text):
+    normalized = str(text or "").translate(_BN_TO_EN)
+    tokens = re.findall(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?", normalized)
+    if not 2 <= len(tokens) <= 100:
         return None
-    if not minimum <= len(tokens) <= maximum:
+    try:
+        values = [float(token) for token in tokens]
+    except ValueError:
         return None
-    values = [float(token) for token in tokens]
     if any(not math.isfinite(v) or abs(v) > 1_000_000 for v in values):
         return None
     return values
 
 
-def _lesson(title, concept, values, formula, result, explanation, level):
-    values_text = ", ".join(_format_number(v) for v in values)
+def _lesson(title, concept, formula, result, level, extra=None):
     steps = [
         {"say": concept, "text": title, "prev": "", "note": "মূল ধারণা", "graph": None, "hold": False, "answers": None, "more": None},
-        {"say": "প্রথমে উপাত্তগুলো সাজিয়ে বা একত্রে লিখি।", "text": "প্রদত্ত উপাত্ত: " + values_text, "prev": title, "note": "উপাত্ত", "graph": None, "hold": False, "answers": None, "more": None},
-        {"say": explanation, "text": formula, "prev": "প্রদত্ত উপাত্ত: " + values_text, "note": "সূত্র প্রয়োগ", "graph": None, "hold": False, "answers": None, "more": None},
-        {"say": "হিসাব অনুযায়ী ফলাফল পাওয়া গেল " + _format_number(result) + "।", "text": "উত্তর: " + _format_number(result), "prev": formula, "note": "ফলাফল", "graph": None, "hold": False, "answers": None, "more": None},
+        {"say": "প্রথমে প্রদত্ত উপাত্ত ও প্রয়োজনীয় মানগুলো লিখি।", "text": extra or formula, "prev": title, "note": "উপাত্ত", "graph": None, "hold": False, "answers": None, "more": None},
+        {"say": "এবার নির্দিষ্ট সূত্র প্রয়োগ করে হিসাব করি।", "text": formula, "prev": extra or title, "note": "সূত্র প্রয়োগ", "graph": None, "hold": False, "answers": None, "more": None},
+        {"say": "হিসাবের ফলাফল: " + str(result), "text": "উত্তর: " + str(result), "prev": formula, "note": "ফলাফল", "graph": None, "hold": False, "answers": None, "more": None},
     ]
-    return {"title": title + ": " + values_text, "steps": steps, "_model": "Python statistics (deterministic)", "_level": level if level in ("beginner", "intermediate", "advanced") else "beginner"}
+    return {"title": title, "steps": steps, "_model": "Python statistics (deterministic)", "_level": level if level in ("beginner", "intermediate", "advanced") else "beginner"}
 
 
-def _topic_kind(topic):
+def _kind(topic):
     t = str(topic or "").lower()
-    if any(w in t for w in _STD_WORDS[:2]) or "standard deviation" in t:
-        return "std"
-    if any(w in t for w in _VARIANCE_WORDS) or "variance" in t:
-        return "variance"
-    if any(w in t for w in _MODE_WORDS) or re.search(r"\bmode\b", t):
-        return "mode"
-    if any(w in t for w in _MEDIAN_WORDS) or re.search(r"\bmedian\b", t):
-        return "median"
-    if any(w in t for w in _MEAN_WORDS[:3]) or re.search(r"\barithmetic\s+mean\b|\bmean\b", t):
-        return "mean"
+    if "sample standard deviation" in t or "নমুনা প্রমিত বিচ্যুতি" in t:
+        return "sample_std"
+    if "sample variance" in t or "নমুনা ভেদাঙ্ক" in t:
+        return "sample_variance"
+    if any(w in t for w in _WORDS["grouped"]):
+        return "grouped"
+    if any(w in t for w in _WORDS["frequency"]):
+        return "frequency"
+    for kind in ("std", "variance", "mode", "median", "mean"):
+        if any(w in t for w in _WORDS[kind]):
+            return kind
     return None
 
 
-def statistics_lesson(topic, level="beginner"):
-    """Create deterministic descriptive-statistics lessons from an explicit numeric data set."""
-    kind = _topic_kind(topic)
-    values = _parse_values(topic)
-    if kind is None or values is None:
-        # The original preset mean topic remains usable without explicit observations.
-        if kind == "mean" and not re.search(r"(?<![A-Za-z])[-+]?\d", str(topic or "").translate(_BN_TO_EN)):
-            values = [2, 4, 7]
-        else:
-            return None
-
-    if kind == "mean":
-        result = sum(values) / len(values)
-        return _lesson("গাণিতিক গড় (Arithmetic Mean)", "সব মানের যোগফলকে মোট মানের সংখ্যা দিয়ে ভাগ করলে গাণিতিক গড় পাওয়া যায়।", values,
-                       f"গড় = ({' + '.join(_format_number(v) for v in values)}) ÷ {len(values)} = {_format_number(result)}",
-                       result, "যোগফলকে পর্যবেক্ষণের সংখ্যা দিয়ে ভাগ করি।", level)
-    if kind == "median":
-        ordered = sorted(values)
-        n = len(ordered)
-        result = ordered[n // 2] if n % 2 else (ordered[n // 2 - 1] + ordered[n // 2]) / 2
-        formula = "সাজানো উপাত্ত: " + ", ".join(_format_number(v) for v in ordered) + "\nমধ্যক = " + _format_number(result)
-        return _lesson("মধ্যক (Median)", "উপাত্ত ছোট থেকে বড় সাজালে মাঝের মানটি মধ্যক। মানের সংখ্যা জোড় হলে মাঝের দুইটির গড় নিতে হয়।", values, formula, result, "উপাত্ত সাজিয়ে মাঝের মান বা মাঝের দুই মানের গড় নিই।", level)
-    if kind == "mode":
-        counts = {v: values.count(v) for v in set(values)}
-        highest = max(counts.values())
-        modes = sorted(v for v, count in counts.items() if count == highest)
-        if highest == 1:
-            return None
-        result_text = ", ".join(_format_number(v) for v in modes)
-        formula = "বারম্বারতা: " + "; ".join(_format_number(v) + " → " + str(counts[v]) for v in sorted(counts)) + "\nপ্রচুরক = " + result_text
-        return _lesson("প্রচুরক (Mode)", "যে মানটি সবচেয়ে বেশি বার আসে, সেটিই প্রচুরক। একাধিক মান সমান সর্বোচ্চ বার এলে একাধিক প্রচুরক থাকতে পারে।", values, formula, modes[0], "প্রতিটি মান কতবার এসেছে তা গুনি; সর্বোচ্চ বার আসা মানটি প্রচুরক।", level)
-    mean = sum(values) / len(values)
-    variance = sum((v - mean) ** 2 for v in values) / len(values)
-    if kind == "variance":
-        formula = f"জনসমষ্টির ভেদাঙ্ক = Σ(x − গড়)² ÷ n = {_format_number(variance)}"
-        return _lesson("জনসমষ্টির ভেদাঙ্ক (Population Variance)", "প্রতিটি মান গড় থেকে কত দূরে, সেই বিচ্যুতির বর্গের গড় হলো জনসমষ্টির ভেদাঙ্ক।", values, formula, variance, "প্রথমে গড় বের করি, তারপর প্রতিটি মানের বিচ্যুতির বর্গের গড় নিই।", level)
-    result = math.sqrt(variance)
-    formula = f"প্রমিত বিচ্যুতি = √ভেদাঙ্ক = √{_format_number(variance)} = {_format_number(result)}"
-    return _lesson("জনসমষ্টির প্রমিত বিচ্যুতি (Population Standard Deviation)", "প্রমিত বিচ্যুতি উপাত্তের মানগুলো গড়ের চারপাশে কতটা ছড়ানো তা বোঝায়। এখানে জনসমষ্টির সূত্র ব্যবহার করা হয়েছে।", values, formula, result, "আগে জনসমষ্টির ভেদাঙ্ক বের করি, তারপর তার বর্গমূল নিই।", level)
-
-
-# Backward-compatible public function used by the existing lesson service.
-def arithmetic_mean_lesson(topic, level="beginner"):
-    if _topic_kind(topic) not in (None, "mean"):
+def _grouped_rows(topic):
+    t = str(topic or "").translate(_BN_TO_EN)
+    pairs = re.findall(r"(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)\s*[:=]\s*(\d+)", t)
+    if not 2 <= len(pairs) <= 30:
         return None
-    return statistics_lesson(topic, level)
+    rows = []
+    previous_upper = None
+    for low_s, high_s, freq_s in pairs:
+        low, high, freq = float(low_s), float(high_s), int(freq_s)
+        if not (math.isfinite(low) and math.isfinite(high) and low < high and 0 < freq <= 1_000_000):
+            return None
+        if previous_upper is not None and low < previous_upper:
+            return None
+        rows.append((low, high, freq))
+        previous_upper = high
+    return rows
+
+
+def statistics_lesson(topic, level="beginner"):
+    """Deterministic descriptive statistics, sample statistics and explicit frequency/grouped tables."""
+    kind = _kind(topic)
+    if kind is None:
+        return None
+    if kind == "grouped":
+        rows = _grouped_rows(topic)
+        if rows is None:
+            return None
+        total_f = sum(f for _, _, f in rows)
+        weighted = sum(((lo + hi) / 2) * f for lo, hi, f in rows)
+        mean = weighted / total_f
+        table = ["শ্রেণি | মধ্যমান | বারম্বারতা | f×মধ্যমান"]
+        table += [f"{_fmt(lo)}–{_fmt(hi)} | {_fmt((lo+hi)/2)} | {_fmt(f)} | {_fmt(((lo+hi)/2)*f)}" for lo, hi, f in rows]
+        table += [f"Σf = {_fmt(total_f)}", f"Σ(f×মধ্যমান) = {_fmt(weighted)}"]
+        formula = "শ্রেণিবদ্ধ গড় = Σ(f×মধ্যমান) ÷ Σf = " + _fmt(weighted) + " ÷ " + _fmt(total_f) + " = " + _fmt(mean)
+        return _lesson("শ্রেণিবদ্ধ উপাত্তের গড়", "প্রতিটি শ্রেণির মধ্যমানকে তার বারম্বারতা দিয়ে গুণ করে মোট গুণফলকে মোট বারম্বারতা দিয়ে ভাগ করি।", formula, _fmt(mean), level, "\n".join(table))
+    values = _numbers(topic)
+    if values is None:
+        return None
+    counts = Counter(values)
+    if kind == "frequency":
+        table = ["মান | বারম্বারতা"] + [f"{_fmt(v)} | {_fmt(counts[v])}" for v in sorted(counts)]
+        table += [f"মোট পর্যবেক্ষণ = {len(values)}"]
+        return _lesson("বারম্বারতা সারণি", "প্রতিটি স্বতন্ত্র মান কতবার এসেছে তা গুনে সারণি তৈরি করি।", "\n".join(table), f"{len(values)}টি পর্যবেক্ষণ", level, "উপাত্ত: " + ", ".join(map(_fmt, values)))
+    n = len(values)
+    mean = sum(values) / n
+    if kind == "mean":
+        result = mean
+        formula = f"গড় = ({' + '.join(map(_fmt, values))}) ÷ {n} = {_fmt(result)}"
+        title, concept = "গাণিতিক গড় (Arithmetic Mean)", "সব মানের যোগফলকে মোট মানের সংখ্যা দিয়ে ভাগ করলে গাণিতিক গড় পাওয়া যায়।"
+    elif kind == "median":
+        ordered = sorted(values)
+        result = ordered[n // 2] if n % 2 else (ordered[n//2 - 1] + ordered[n//2]) / 2
+        formula = "সাজানো উপাত্ত: " + ", ".join(map(_fmt, ordered)) + "\nমধ্যক = " + _fmt(result)
+        title, concept = "মধ্যক (Median)", "উপাত্ত সাজালে মাঝের মানটি মধ্যক; জোড় সংখ্যক মান হলে মাঝের দুইটির গড় নিই।"
+    elif kind == "mode":
+        high = max(counts.values())
+        modes = sorted(v for v, c in counts.items() if c == high)
+        if high == 1:
+            return None
+        result = ", ".join(map(_fmt, modes))
+        formula = "বারম্বারতা: " + "; ".join(f"{_fmt(v)} → {counts[v]}" for v in sorted(counts)) + "\nপ্রচুরক = " + result
+        title, concept = "প্রচুরক (Mode)", "সর্বাধিক বার আসা মান বা মানগুলোই প্রচুরক।"
+        return _lesson(title, concept, formula, result, level, "উপাত্ত: " + ", ".join(map(_fmt, values)))
+    elif kind in ("variance", "std", "sample_variance", "sample_std"):
+        sample = kind.startswith("sample")
+        if sample and n < 2:
+            return None
+        divisor = n - 1 if sample else n
+        variance = sum((v - mean) ** 2 for v in values) / divisor
+        result = math.sqrt(variance) if kind.endswith("std") else variance
+        label = "নমুনা" if sample else "জনসমষ্টি"
+        title = label + (" প্রমিত বিচ্যুতি" if kind.endswith("std") else " ভেদাঙ্ক")
+        formula = f"{label} ভেদাঙ্ক = Σ(x − গড়)² ÷ {'(n−1)' if sample else 'n'} = {_fmt(variance)}"
+        if kind.endswith("std"):
+            formula += "\nপ্রমিত বিচ্যুতি = √" + _fmt(variance) + " = " + _fmt(result)
+        concept = "বিচ্যুতির বর্গের যোগফলকে " + ("n−1" if sample else "n") + " দিয়ে ভাগ করি।"
+    else:
+        return None
+    return _lesson(title, concept, formula, _fmt(result), level, "উপাত্ত: " + ", ".join(map(_fmt, values)))
+
+
+def arithmetic_mean_lesson(topic, level="beginner"):
+    return statistics_lesson(topic, level) if _kind(topic) in (None, "mean") else None
