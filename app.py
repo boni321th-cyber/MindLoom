@@ -88,14 +88,8 @@ managers = init_managers()
 # --------------------------------------------------
 
 if "lesson" not in st.session_state:
-    st.session_state.lesson = (
-        graph_topic_lesson("y = x² - 3x + 2")
-        or managers["ai"].generate_lesson(
-            "math",
-            "y = x² - 3x + 2",
-            "Bengali"
-        )
-    )
+    # Start with a genuinely empty workspace; lessons are created only on request.
+    st.session_state.lesson = None
 
 if "step_idx" not in st.session_state:
     st.session_state.step_idx = 0
@@ -280,9 +274,10 @@ def render_teaching_stage():
 
             st.session_state.player_key = key
 
-        st.components.v1.html(
+        st.iframe(
             st.session_state.player_html,
-            height=1000
+            height=1000,
+            scrolling=True,
         )
 
     else:
