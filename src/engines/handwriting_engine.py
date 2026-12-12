@@ -148,6 +148,6 @@ class HandwritingEngine:
             except (binascii.Error, ValueError):
                 raise ValueError("audio_b64 is not valid base64")
         # Escape HTML script delimiters while retaining valid JavaScript JSON.
-        text_json = json.dumps(text, ensure_ascii=False).replace("<", r"\\u003c").replace(">", r"\\u003e").replace("&", r"\\u0026")
+        text_json = json.dumps(text, ensure_ascii=False).replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
         audio_src = f"data:audio/mp3;base64,{audio_b64}" if audio_b64 else ""
         return cls.HTML_TEMPLATE.replace("__AUDIO_SRC__", audio_src).replace("__TEXT_JSON__", text_json)
