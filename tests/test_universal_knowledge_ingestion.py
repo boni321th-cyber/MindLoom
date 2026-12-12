@@ -10,10 +10,10 @@ class UniversalKnowledgeIngestionTests(unittest.TestCase):
         (self.root / "biology").mkdir()
         self.path = self.root / "biology" / "cell.md"
         self.path.write_text(
-            "---\\nsource_title: Cell Biology\\nstatus: draft\\nreviewed_by: pending\\nsource_pages: 10-12\\n---\\n"
-            "# Cell structure\\nA cell is the basic structural and functional unit of living organisms. "
+            "---\nsource_title: Cell Biology\nstatus: draft\nreviewed_by: pending\nsource_pages: 10-12\n---\n"
+            "# Cell structure\nA cell is the basic structural and functional unit of living organisms. "
             "The cell membrane surrounds the cell and regulates movement of substances. "
-            "The cytoplasm contains structures that perform important cellular functions.\\n",
+            "The cytoplasm contains structures that perform important cellular functions.\n",
             encoding="utf-8")
         self.engine = UniversalKnowledgeIngestion(self.root)
 
@@ -21,7 +21,7 @@ class UniversalKnowledgeIngestionTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_front_matter(self):
-        meta, body = parse_front_matter("---\\nsource_title: Biology\\nteacher_verified: false\\n---\\nBody")
+        meta, body = parse_front_matter("---\nsource_title: Biology\nteacher_verified: false\n---\nBody")
         self.assertEqual(meta["source_title"], "Biology")
         self.assertFalse(meta["teacher_verified"])
         self.assertEqual(body, "Body")
@@ -52,7 +52,7 @@ class UniversalKnowledgeIngestionTests(unittest.TestCase):
         self.assertEqual(self.engine.search(" ")["status"], "empty_query")
 
     def test_explicit_review_metadata(self):
-        text = ("---\\nteacher_verified: true\\nreviewed_by: A Teacher\\nreviewed_on: 2026-12-01\\n---\\n"
+        text = ("---\nteacher_verified: true\nreviewed_by: A Teacher\nreviewed_on: 2026-12-01\n---\n"
                 "A sufficiently detailed note containing more than eighty characters so it can be indexed safely.")
         (self.root / "biology" / "reviewed.md").write_text(text, encoding="utf-8")
         self.assertEqual(self.engine.ingest_file("biology/reviewed.md")["review_state"],
