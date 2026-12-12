@@ -135,7 +135,8 @@ class HandwritingEngine:
 </html>"""
 
     @classmethod
-    def generate_html(cls, text: str, audio_b64: str = "") -> str:
+    def prepare_step(cls, text: str, audio_b64: str = "") -> dict:
+        """Validate handwriting content for embedding in the shared lesson timeline."""
         if not isinstance(text, str):
             text = str(text or "")
         if len(text) > 20000:
@@ -147,7 +148,12 @@ class HandwritingEngine:
                 base64.b64decode(audio_b64, validate=True)
             except (binascii.Error, ValueError):
                 raise ValueError("audio_b64 is not valid base64")
+        return {"text": text, "audio": audio_b64}
+
+    @classmethod
+    def generate_html(cls, text: str, audio_b64: str = "") -> str:
+        payload = cls.prepare_step(text, audio_b64)
         # Escape HTML script delimiters while retaining valid JavaScript JSON.
-        text_json = json.dumps(text, ensure_ascii=False).replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
-        audio_src = f"data:audio/mp3;base64,{audio_b64}" if audio_b64 else ""
+        text_json = json.dumps(payload["text"], ensure_ascii=False).replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+        audio_src = f"data:audio/mp3;base64,{payload['audio']}" if payload["audio"] else ""
         return cls.HTML_TEMPLATE.replace("__AUDIO_SRC__", audio_src).replace("__TEXT_JSON__", text_json)
