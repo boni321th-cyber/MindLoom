@@ -8,7 +8,6 @@ import tempfile
 import threading
 from pathlib import Path
 
-import edge_tts
 
 
 class VoiceEngine:
