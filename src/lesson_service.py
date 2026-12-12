@@ -17,6 +17,7 @@ from src.engines.diagram_lesson import diagram_lesson
 from src.engines.statistics_lesson import statistics_lesson
 from src.engines.ict_lesson import binary_conversion_lesson, binary_arithmetic_lesson, logic_gate_lesson
 from src.engines.economics_lesson import economics_lesson
+from src.engines.lesson_contract import LessonContractError, validate_lesson
 
 CACHE_VERSION = "v1"
 DAILY_AI_BUDGET = 300
@@ -28,6 +29,7 @@ MESSAGES = {
     "unavailable": "এই মুহূর্তে এই পাঠটি তৈরি করা যাচ্ছে না। কয়েক মিনিট পরে আবার চেষ্টা করো।",
     "budget": "আজকের জন্য নতুন পাঠ তৈরির সীমা শেষ হয়েছে। কাল আবার চেষ্টা করো।",
     "no_notes": "এই বিষয়ের জন্য শিক্ষকের যাচাই করা নোট এখনো যোগ করা হয়নি। যাচাই করা নোট যোগ না করা পর্যন্ত তথ্যভিত্তিক পাঠ তৈরি করা হবে না।",
+    "invalid_lesson": "তৈরি হওয়া পাঠটি যাচাইয়ের নিয়ম পূরণ করেনি। বিষয়টি আবার লিখে চেষ্টা করো।",
 }
 
 _lock = threading.Lock()
@@ -95,6 +97,13 @@ def _generate(ai, subject, topic, level):
     return lesson
 
 
+def _validated_lesson(lesson, topic, level, status):
+    try:
+        return validate_lesson(lesson, topic=topic, level=level, language=LANG), status
+    except LessonContractError:
+        return None, "invalid_lesson"
+
+
 def get_lesson(managers, subject, topic, level):
     """Return (lesson, status); status keys are defined in MESSAGES plus rule/cache/ai."""
     subject = str(subject or "").strip().lower()
@@ -112,7 +121,7 @@ def get_lesson(managers, subject, topic, level):
     except Exception:
         lesson = None
     if lesson:
-        return lesson, "rule"
+        return _validated_lesson(lesson, topic, level, "rule")
 
     norm = re.sub(r"\s+", " ", topic.lower())
     key = f"{CACHE_VERSION}:{subject}:{level}:{LANG}:{norm}"
@@ -120,7 +129,7 @@ def get_lesson(managers, subject, topic, level):
 
     hit = cache.get(key)
     if hit is not None:
-        return copy.deepcopy(hit), "cache"
+        return _validated_lesson(copy.deepcopy(hit), topic, level, "cache")
 
     def cooling():
         return time.time() - _failed.get(key, 0) < COOLDOWN_SECONDS
@@ -141,7 +150,7 @@ def get_lesson(managers, subject, topic, level):
 
     try:
         lesson = cache.get_or_create(key, factory, ttl_seconds=AI_TTL)
-        return copy.deepcopy(lesson), "ai"
+        return _validated_lesson(copy.deepcopy(lesson), topic, level, "ai")
     except _OverBudget:
         return None, "budget"
     except Exception:
