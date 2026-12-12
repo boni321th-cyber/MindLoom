@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +50,16 @@ class VoiceEngineTests(unittest.TestCase):
             result = self.engine.generate_voice("test audio", "english")
         self.assertIsNone(result)
         self.assertIn("offline", self.engine.last_error)
+
+    def test_provider_timeout_cancels_generation(self):
+        async def slow_save(text, voice, destination):
+            await asyncio.sleep(0.1)
+
+        self.engine.timeout = 0.01
+        with patch.object(self.engine, "_save", slow_save):
+            result = self.engine.generate_voice("slow audio", "english")
+        self.assertIsNone(result)
+        self.assertIn("TimeoutError", self.engine.last_error)
 
     def test_oversized_input_is_rejected(self):
         self.assertIsNone(self.engine.generate_voice("x" * 5001))
