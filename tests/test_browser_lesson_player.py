@@ -65,6 +65,16 @@ class LessonPlayerBrowserTests(unittest.TestCase):
         """)
         return page
 
+    def test_status_regions_and_answer_input_are_accessible(self):
+        page = self.open_player([{"say": "উত্তর দাও", "text": "২ + ২", "answers": ["4"]}])
+        try:
+            self.assertEqual(page.locator("#cap").get_attribute("aria-live"), "polite")
+            self.assertEqual(page.locator("#info").get_attribute("role"), "status")
+            self.assertEqual(page.locator("#fb").get_attribute("aria-live"), "polite")
+            self.assertEqual(page.get_by_label("তোমার উত্তর").count(), 1)
+        finally:
+            page.close()
+
     def test_step_navigation_and_keyboard_activation(self):
         page = self.open_player([
             {"say": "প্রথম ধাপ", "text": "প্রথম লেখা"},
