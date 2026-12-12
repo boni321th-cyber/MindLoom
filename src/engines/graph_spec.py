@@ -1,4 +1,5 @@
-﻿import re
+﻿import math
+import re
 import numpy as np
 import sympy as sp
 from sympy.parsing.sympy_parser import (
@@ -43,8 +44,10 @@ def build_graph(expression, xmin=-5, xmax=5, n=240):
         return None
     try:
         xmin, xmax = float(xmin), float(xmax)
-        if not (xmin < xmax) or xmax - xmin > 200:
-            xmin, xmax = -5.0, 5.0
+        if not (math.isfinite(xmin) and math.isfinite(xmax) and xmin < xmax and xmax - xmin <= 200):
+            return None
+        if isinstance(n, bool) or not isinstance(n, int) or not 20 <= n <= 1000:
+            return None
         x = sp.Symbol("x", real=True)
         names = {"x": x, "pi": sp.pi, "e": sp.E, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan,
                  "sqrt": sp.sqrt, "exp": sp.exp, "log": sp.log, "abs": sp.Abs}
