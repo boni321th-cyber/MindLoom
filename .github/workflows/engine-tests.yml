@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "app.py"
+      - "requirements.txt"
       - "src/ai_engine.py"
       - "src/engines/**"
       - "src/lesson_service.py"
@@ -16,6 +17,7 @@ on:
       - main
     paths:
       - "app.py"
+      - "requirements.txt"
       - "src/ai_engine.py"
       - "src/engines/**"
       - "src/lesson_service.py"
