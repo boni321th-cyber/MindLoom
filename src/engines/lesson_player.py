@@ -632,6 +632,14 @@ requestAnimationFrame(render);
 
     @classmethod
     def generate_html(cls, items, meta="", diagrams=None):
+        if not isinstance(items, list) or not items or len(items) > 200:
+            raise ValueError("lesson player expects 1 to 200 step objects")
+        if any(not isinstance(item, dict) for item in items):
+            raise ValueError("each lesson player step must be an object")
+        if any(len(str(item.get("say", ""))) > 5000 or len(str(item.get("text", ""))) > 10000 for item in items):
+            raise ValueError("lesson player step text exceeds the supported limit")
+        if diagrams is not None and not isinstance(diagrams, dict):
+            raise ValueError("diagrams must be an object")
         data = json.dumps(items, ensure_ascii=False).replace("</", "<\\/")
         m = json.dumps(str(meta), ensure_ascii=False).replace("</", "<\\/")
         dj = json.dumps(diagrams or {}, ensure_ascii=False).replace("</", "<\\/")
