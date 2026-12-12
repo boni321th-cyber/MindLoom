@@ -59,9 +59,9 @@ class LessonPlayer:
  .dsvg .dbn{font-size:13px;font-weight:700;fill:#fff}
 </style></head><body>
 <div id="page"></div>
-<div id="cap"></div>
-<div id="answerRow" class="ansrow"><input id="ans" type="text" placeholder="তোমার উত্তর (একাধিক হলে কমা দিয়ে লেখো)"><button id="check">যাচাই করো</button></div>
-<div id="fb"></div>
+<div id="cap" role="status" aria-live="polite"></div>
+<div id="answerRow" class="ansrow"><label for="ans" class="sr-only">তোমার উত্তর</label><input id="ans" type="text" placeholder="তোমার উত্তর (একাধিক হলে কমা দিয়ে লেখো)"><button id="check">যাচাই করো</button></div>
+<div id="fb" role="status" aria-live="polite"></div>
 <div class="bar">
   <button class="alt" id="prev">⏮ আগের</button>
   <button id="toggle">▶ পাঠ শুরু করুন</button>
@@ -74,7 +74,7 @@ class LessonPlayer:
   <label class="ctl"><input id="hold" type="checkbox"> প্রতি ধাপে থামো</label>
   <button class="alt" id="fs">⛶ পূর্ণ পর্দা</button>
 </div>
-<div id="info"></div>
+<div id="info" role="status" aria-live="polite"></div>
 <audio id="player"></audio>
 <script>
 const steps = __STEPS_JSON__;
