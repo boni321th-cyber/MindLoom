@@ -3,14 +3,17 @@ name: Deterministic Engine Tests
 on:
   pull_request:
     paths:
+      - "app.py"
+      - "src/ai_engine.py"
       - "src/engines/**"
       - "src/lesson_service.py"
+      - "src/ui/**"
+      - "knowledge/**"
       - "tests/**"
       - ".github/workflows/engine-tests.yml"
   push:
     branches:
       - main
-      - feat/remaining-subject-selection
     paths:
       - "src/engines/**"
       - "src/lesson_service.py"
