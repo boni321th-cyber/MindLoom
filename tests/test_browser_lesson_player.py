@@ -50,12 +50,14 @@ class LessonPlayerBrowserTests(unittest.TestCase):
         ))
         page.set_content(LessonPlayer.generate_html(steps, "Browser test", diagrams), wait_until="domcontentloaded")
         page.evaluate("""
-            window.__rafCalls = 0;
-            const nativeRaf = window.requestAnimationFrame.bind(window);
-            window.requestAnimationFrame = callback => {
-              window.__rafCalls += 1;
-              return nativeRaf(callback);
-            };
+            () => {
+              window.__rafCalls = 0;
+              const nativeRaf = window.requestAnimationFrame.bind(window);
+              window.requestAnimationFrame = callback => {
+                window.__rafCalls += 1;
+                return nativeRaf(callback);
+              };
+            }
         """)
         return page
 
