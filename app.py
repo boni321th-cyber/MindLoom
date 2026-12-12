@@ -11,7 +11,6 @@ Strict Rules Compliance:
 """
 
 import sys
-import base64
 import hashlib
 import json
 from pathlib import Path
@@ -30,7 +29,6 @@ if str(project_root) not in sys.path:
 from src.ai_engine import AIEngine
 from src.cache_manager import CacheManager
 from src.rate_limiter import RateLimiter
-from src.engines.handwriting_engine import HandwritingEngine
 from src.engines.lesson_pipeline import prepare_lesson_step
 from src.engines.voice_engine import VoiceEngine
 from src.engines.lesson_player import LessonPlayer
