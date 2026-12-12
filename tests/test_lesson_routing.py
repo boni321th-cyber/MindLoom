@@ -58,6 +58,12 @@ class LessonRoutingIntegrationTests(unittest.TestCase):
                 self.assertIsNone(lesson)
                 self.assertEqual(status, "no_notes")
 
+    def test_invalid_ai_lesson_is_rejected_at_service_boundary(self):
+        with patch("src.lesson_service._generate", return_value={"title": "bad", "steps": [{}]}):
+            lesson, status = get_lesson(self.managers, "english", "sample topic", "beginner")
+        self.assertIsNone(lesson)
+        self.assertEqual(status, "invalid_lesson")
+
     def test_remaining_ai_subjects_route_through_ai(self):
         for subject in ("bangla", "english"):
             with self.subTest(subject=subject):
