@@ -1,4 +1,4 @@
-name: Deterministic Engine Tests
+name: MindLoom Engine and Browser Tests
 
 on:
   pull_request:
@@ -15,8 +15,12 @@ on:
     branches:
       - main
     paths:
+      - "app.py"
+      - "src/ai_engine.py"
       - "src/engines/**"
       - "src/lesson_service.py"
+      - "src/ui/**"
+      - "knowledge/**"
       - "tests/**"
       - ".github/workflows/engine-tests.yml"
 
