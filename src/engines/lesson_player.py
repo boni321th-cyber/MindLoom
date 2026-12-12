@@ -592,7 +592,12 @@ document.getElementById('check').onclick = () => {
   fb.textContent = ok ? 'ঠিক আছে! সুন্দর হয়েছে। এবার পরের ধাপে গিয়ে উত্তরটা মিলিয়ে নাও।' : 'এখনো মেলেনি। আরেকবার ধাপে ধাপে চেষ্টা করো।';
 };
 
+let renderFrame = null;
+function scheduleRender() {
+  if (renderFrame === null) renderFrame = requestAnimationFrame(render);
+}
 function render() {
+  renderFrame = null;
   const s = steps[idx];
   let progress = 0;
   if (!s.audio || inMore) { progress = 1; }
@@ -624,10 +629,19 @@ function render() {
     }
   }
   toggle.textContent = finished ? '🔄 আবার শুরু' : (!started ? '▶ পাঠ শুরু করুন' : (player.paused ? '▶ চালান' : '⏸ থামান'));
-  requestAnimationFrame(render);
+  if (!player.paused && !player.ended) scheduleRender();
 }
+['play', 'playing', 'timeupdate', 'seeking', 'seeked', 'pause', 'ended', 'loadedmetadata'].forEach(name => {
+  player.addEventListener(name, scheduleRender);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && renderFrame !== null) {
+    cancelAnimationFrame(renderFrame);
+    renderFrame = null;
+  } else scheduleRender();
+});
 load(0, false);
-requestAnimationFrame(render);
+scheduleRender();
 </script></body></html>"""
 
     @classmethod
