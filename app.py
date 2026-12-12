@@ -31,6 +31,7 @@ from src.ai_engine import AIEngine
 from src.cache_manager import CacheManager
 from src.rate_limiter import RateLimiter
 from src.engines.handwriting_engine import HandwritingEngine
+from src.engines.lesson_pipeline import prepare_lesson_step
 from src.engines.voice_engine import VoiceEngine
 from src.engines.lesson_player import LessonPlayer
 from src.engines.equation_lesson import equation_lesson
@@ -175,62 +176,11 @@ def _expand(step):
 # --------------------------------------------------
 
 def _add_audio(item):
-
-    audio_b64 = ""
-
-    path = managers["voice"].generate_voice(
-        item["say"],
-        lang="bengali"
+    return prepare_lesson_step(
+        item,
+        managers["voice"],
+        language="bengali",
     )
-
-    if (
-        path
-        and Path(path).name != "test_output.mp3"
-        and Path(path).exists()
-    ):
-        audio_b64 = base64.b64encode(
-            Path(path).read_bytes()
-        ).decode("utf-8")
-
-    more = item.get("more")
-
-    if more:
-
-        mp = managers["voice"].generate_voice(
-            more["say"],
-            lang="bengali"
-        )
-
-        mb = ""
-
-        if (
-            mp
-            and Path(mp).name != "test_output.mp3"
-            and Path(mp).exists()
-        ):
-            mb = base64.b64encode(
-                Path(mp).read_bytes()
-            ).decode("utf-8")
-
-        more = {
-            **more,
-            "audio": mb,
-            "audio_mime": "audio/mpeg" if mb else ""
-        }
-
-    handwriting = HandwritingEngine.prepare_step(
-        str(item.get("text", "")),
-        audio_b64,
-    )
-
-    return {
-        **item,
-        "audio": audio_b64,
-        "audio_mime": "audio/mpeg" if audio_b64 else "",
-        "handwriting": handwriting,
-        "more": more
-    }
-
 
 # --------------------------------------------------
 # MAIN TEACHING STAGE
