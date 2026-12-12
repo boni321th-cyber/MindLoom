@@ -20,6 +20,8 @@ class LessonPlayer:
  .block.more{background:rgba(0,212,170,.14)}
  .line{font-size:26px;line-height:36px;min-height:36px;color:#1a237e;white-space:pre-wrap;word-break:break-word}
  .line .h{visibility:hidden}
+ .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .handwriting-canvas{display:block;width:100%;max-width:820px;height:auto;aspect-ratio:800/340;background:#1a1a1a;border:2px solid #00d4aa;border-radius:10px}
  .note{font-size:20px;line-height:36px;color:#c62828;padding-left:14px}
  .gbox{width:100%;height:324px;background:rgba(255,255,255,.88);border:1px dashed #9aa5b1;border-radius:6px;break-inside:avoid}
  .pen{display:inline-block;width:10px;height:10px;background:#ffb300;border-radius:50%;margin-left:5px;vertical-align:middle}
@@ -119,9 +121,12 @@ function clearPage() {
 function addTextBlock(step, typed) {
   const wrapEl = document.createElement('div');
   wrapEl.className = 'block' + (typed ? ' cur' : '');
-  const o = {lines: [], total: 0, last: -1, noteEl: null, wrapEl: wrapEl};
-  (step.text || '').split('\n').forEach(t => {
-    const el = document.createElement('div'); el.className = 'line';
+  const handwritingText = typed && step.handwriting && typeof step.handwriting.text === 'string'
+    ? step.handwriting.text : '';
+  const useHandwriting = handwritingText.length > 0;
+  const o = {lines: [], total: 0, last: -1, noteEl: null, wrapEl: wrapEl, canvas: null, handwritingText: handwritingText};
+  (step.text || '').split('\\n').forEach(t => {
+    const el = document.createElement('div'); el.className = useHandwriting ? 'line sr-only' : 'line';
     const v = document.createElement('span');
     const h = document.createElement('span'); h.className = 'h';
     const g = graphemes(t);
@@ -129,6 +134,15 @@ function addTextBlock(step, typed) {
     el.appendChild(v); el.appendChild(h); wrapEl.appendChild(el);
     o.lines.push({el: el, v: v, h: h, g: g}); o.total += g.length;
   });
+  if (useHandwriting) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'handwriting-canvas';
+    canvas.width = 800; canvas.height = 340;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', handwritingText);
+    wrapEl.insertBefore(canvas, wrapEl.firstChild);
+    o.canvas = canvas;
+  }
   if (step.note) {
     const n = document.createElement('div'); n.className = 'note'; n.textContent = '← ' + step.note;
     n.style.visibility = typed ? 'hidden' : 'visible';
@@ -615,6 +629,29 @@ function render() {
       else if (pen.parentNode) { pen.parentNode.removeChild(pen); }
     }
     if (curText.noteEl && progress > 0.25) { curText.noteEl.style.visibility = 'visible'; }
+    if (curText.canvas) {
+      const canvas = curText.canvas, ctx = canvas.getContext('2d');
+      const chars = graphemes(curText.handwritingText);
+      const visible = Math.floor(progress * chars.length);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = "bold 30px 'Nirmala UI', 'Hind Siliguri', sans-serif";
+      ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+      let x = 48, y = 72;
+      for (let i = 0; i < visible; i++) {
+        const ch = chars[i];
+        if (ch === '\n' || x + ctx.measureText(ch).width > canvas.width - 48) {
+          x = 48; y += 52;
+        }
+        if (y > canvas.height - 28) { break; }
+        ctx.fillText(ch, x, y);
+        x += ctx.measureText(ch).width;
+      }
+      if (visible > 0 && visible < chars.length && !player.paused) {
+        ctx.beginPath(); ctx.arc(Math.min(x + 7, canvas.width - 24), y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffc107'; ctx.fill();
+      }
+    }
   }
   if (curGraph && curGraph.board) {
     curGraph.prog = progress;
