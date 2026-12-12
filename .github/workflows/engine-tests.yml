@@ -1,0 +1,33 @@
+name: Deterministic Engine Tests
+
+on:
+  pull_request:
+    paths:
+      - "src/engines/statistics_lesson.py"
+      - "src/engines/ict_lesson.py"
+      - "tests/test_statistics_lesson.py"
+      - "tests/test_ict_lesson.py"
+      - ".github/workflows/engine-tests.yml"
+  push:
+    branches:
+      - main
+      - feat/remaining-subject-selection
+    paths:
+      - "src/engines/statistics_lesson.py"
+      - "src/engines/ict_lesson.py"
+      - "tests/test_statistics_lesson.py"
+      - "tests/test_ict_lesson.py"
+      - ".github/workflows/engine-tests.yml"
+
+jobs:
+  deterministic-engines:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run Statistics and ICT unit tests
+        run: python -m unittest discover -s tests -p "test_*_lesson.py" -v
