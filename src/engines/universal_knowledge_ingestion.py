@@ -9,8 +9,8 @@ _ALLOWED_SUFFIXES = {".md", ".txt"}
 _MAX_FILE_BYTES = 2_000_000
 _MAX_CHUNK_CHARS = 2400
 _MIN_CHUNK_CHARS = 80
-_TOKEN_RE = re.compile(r"[\\w\\u0980-\\u09ff]+", re.UNICODE)
-_FRONT_KEY = re.compile(r"^([a-zA-Z][a-zA-Z0-9_-]*):\\s*(.*?)\\s*$")
+_TOKEN_RE = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
+_FRONT_KEY = re.compile(r"^([a-zA-Z][a-zA-Z0-9_-]*):\s*(.*?)\s*$")
 
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -27,13 +27,13 @@ def _parse_scalar(value: str) -> Any:
     if value.lower() in {"null", "none", "~"}:
         return None
     if value.startswith("[") and value.endswith("]"):
-        return [part.strip().strip("'\\\"") for part in value[1:-1].split(",") if part.strip()]
+        return [part.strip().strip("'\\"") for part in value[1:-1].split(",") if part.strip()]
     return value
 
 def parse_front_matter(text: str) -> tuple[dict, str]:
-    if not text.startswith("---\\n"):
+    if not text.startswith("---\n"):
         return {}, text
-    marker = text.find("\\n---", 4)
+    marker = text.find("\n---", 4)
     if marker < 0:
         return {}, text
     metadata = {}
@@ -42,7 +42,7 @@ def parse_front_matter(text: str) -> tuple[dict, str]:
         if match:
             metadata[match.group(1).lower().replace("-", "_")] = _parse_scalar(match.group(2))
     body = text[marker + 4:]
-    return metadata, body[1:] if body.startswith("\\n") else body
+    return metadata, body[1:] if body.startswith("\n") else body
 
 def _review_state(metadata: dict) -> str:
     reviewer = str(metadata.get("reviewed_by") or "").strip()
@@ -71,7 +71,7 @@ def _split_sections(body: str) -> list[tuple[str, str]]:
         for line in lines + [""]:
             if not line.strip():
                 if paragraph:
-                    chunks.append((title, "\\n".join(paragraph).strip()))
+                    chunks.append((title, "\n".join(paragraph).strip()))
                     paragraph = []
             else:
                 paragraph.append(line.rstrip())
