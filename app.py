@@ -214,7 +214,8 @@ def _add_audio(item):
 
         more = {
             **more,
-            "audio": mb
+            "audio": mb,
+            "audio_mime": "audio/mpeg" if mb else ""
         }
 
     handwriting = HandwritingEngine.prepare_step(
@@ -225,6 +226,7 @@ def _add_audio(item):
     return {
         **item,
         "audio": audio_b64,
+        "audio_mime": "audio/mpeg" if audio_b64 else "",
         "handwriting": handwriting,
         "more": more
     }
