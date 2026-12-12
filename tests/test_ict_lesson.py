@@ -25,7 +25,7 @@ class ICTLessonTests(unittest.TestCase):
         table = self.texts(logic_gate_lesson("AND truth table"))
         self.assertIn("0 | 0 | 0", table)
         self.assertIn("1 | 1 | 1", table)
-        self.assertIn("0 | 1 | 0", self.texts(logic_gate_lesson("NAND truth table")))
+        self.assertIn("0 | 1 | 1", self.texts(logic_gate_lesson("NAND truth table")))
 
     def test_invalid_or_ambiguous_inputs(self):
         self.assertIsNone(binary_conversion_lesson("102 binary"))
