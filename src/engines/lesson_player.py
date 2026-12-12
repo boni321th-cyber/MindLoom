@@ -125,7 +125,7 @@ function addTextBlock(step, typed) {
     ? step.handwriting.text : '';
   const useHandwriting = handwritingText.length > 0;
   const o = {lines: [], total: 0, last: -1, noteEl: null, wrapEl: wrapEl, canvas: null, handwritingText: handwritingText};
-  (step.text || '').split('\\n').forEach(t => {
+  (step.text || '').split('\\n').split('\\n').forEach(t => {
     const el = document.createElement('div'); el.className = useHandwriting ? 'line sr-only' : 'line';
     const v = document.createElement('span');
     const h = document.createElement('span'); h.className = 'h';
