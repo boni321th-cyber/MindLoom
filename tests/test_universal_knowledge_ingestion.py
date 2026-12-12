@@ -48,6 +48,19 @@ class UniversalKnowledgeIngestionTests(unittest.TestCase):
         (self.root / "biology" / "scan.pdf").write_bytes(b"%PDF")
         self.assertEqual(self.engine.ingest_file("biology/scan.pdf")["status"], "unsupported_file")
 
+
+    def test_rejects_symlinked_source(self):
+        outside = self.root / "outside.txt"
+        outside.write_text("This is a long enough document to test that symlinked files cannot be ingested.", encoding="utf-8")
+        link = self.root / "biology" / "linked.txt"
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is unavailable on this runner.")
+        result = self.engine.ingest_file("biology/linked.txt")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "invalid_or_missing_path")
+
     def test_empty_query(self):
         self.assertEqual(self.engine.search(" ")["status"], "empty_query")
 
