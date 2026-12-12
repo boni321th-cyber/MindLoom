@@ -26,14 +26,6 @@ class LessonPlayerBrowserTests(unittest.TestCase):
 
     def open_player(self, steps, viewport=(1280, 900), diagrams=None):
         page = self.browser.new_page(viewport={"width": viewport[0], "height": viewport[1]})
-        page.add_init_script("""
-            window.__rafCalls = 0;
-            const nativeRaf = window.requestAnimationFrame.bind(window);
-            window.requestAnimationFrame = callback => {
-              window.__rafCalls += 1;
-              return nativeRaf(callback);
-            };
-        """)
         mock_jsxgraph = """
           window.JXG = {JSXGraph: {
             initBoard: function(id) {
@@ -57,6 +49,14 @@ class LessonPlayerBrowserTests(unittest.TestCase):
             status=200, content_type="text/css", body=""
         ))
         page.set_content(LessonPlayer.generate_html(steps, "Browser test", diagrams), wait_until="domcontentloaded")
+        page.evaluate("""
+            window.__rafCalls = 0;
+            const nativeRaf = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = callback => {
+              window.__rafCalls += 1;
+              return nativeRaf(callback);
+            };
+        """)
         return page
 
     def test_step_navigation_and_keyboard_activation(self):
