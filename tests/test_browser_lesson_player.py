@@ -131,6 +131,24 @@ class LessonPlayerBrowserTests(unittest.TestCase):
         finally:
             page.close()
 
+    def test_widget_text_is_rendered_as_text_not_html(self):
+        hostile = '<img src=x onerror=window.__mindloomXss=1>'
+        widget = {
+            "start": [1, 1],
+            "species": [
+                {"side": "L", "atoms": {"X": 1}, "f": "X"},
+                {"side": "R", "atoms": {"X": 1}, "f": "X"},
+            ],
+            "elements": [hostile],
+        }
+        page = self.open_player([{"say": "নিরাপদ ছক", "widget": widget}])
+        try:
+            self.assertEqual(page.locator("#page table td").first.inner_text(), hostile)
+            self.assertEqual(page.locator("#page img").count(), 0)
+            self.assertFalse(page.evaluate("window.__mindloomXss === 1"))
+        finally:
+            page.close()
+
     def test_paused_player_does_not_keep_request_animation_frame_loop(self):
         page = self.open_player([{"say": "স্থির", "text": "স্থির পাঠ"}])
         try:
