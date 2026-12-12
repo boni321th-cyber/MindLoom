@@ -1,0 +1,120 @@
+import unittest
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # Local installs may omit the optional browser-test dependency.
+    sync_playwright = None
+
+from src.engines.lesson_player import LessonPlayer
+
+
+@unittest.skipIf(sync_playwright is None, "Playwright is not installed")
+class LessonPlayerBrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.playwright = sync_playwright().start()
+        try:
+            cls.browser = cls.playwright.chromium.launch()
+        except Exception:
+            cls.playwright.stop()
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+
+    def open_player(self, steps, viewport=(1280, 900), diagrams=None):
+        page = self.browser.new_page(viewport={"width": viewport[0], "height": viewport[1]})
+        page.add_init_script("""
+            window.__rafCalls = 0;
+            const nativeRaf = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = callback => {
+              window.__rafCalls += 1;
+              return nativeRaf(callback);
+            };
+        """)
+        mock_jsxgraph = """
+          window.JXG = {JSXGraph: {
+            initBoard: function(id) {
+              const host = document.getElementById(id);
+              host.innerHTML = '<svg data-testid="mock-graph" viewBox="0 0 100 100"></svg>';
+              return {
+                getBoundingBox: () => [ -3, 5, 3, -1 ],
+                create: () => ({setAttribute: function(){}, Value: () => 30, X: () => 0, Y: () => 0}),
+                update: function(){},
+              };
+            },
+            freeBoard: function(){}
+          }};
+        """
+        page.route("https://cdn.jsdelivr.net/**", lambda route: route.fulfill(
+            status=200,
+            content_type="text/css" if route.request.url.endswith(".css") else "application/javascript",
+            body="" if route.request.url.endswith(".css") else mock_jsxgraph,
+        ))
+        page.route("https://fonts.googleapis.com/**", lambda route: route.fulfill(
+            status=200, content_type="text/css", body=""
+        ))
+        page.set_content(LessonPlayer.generate_html(steps, "Browser test", diagrams), wait_until="domcontentloaded")
+        return page
+
+    def test_step_navigation_and_keyboard_activation(self):
+        page = self.open_player([
+            {"say": "প্রথম ধাপ", "text": "প্রথম লেখা"},
+            {"say": "দ্বিতীয় ধাপ", "text": "দ্বিতীয় লেখা"},
+        ], viewport=(390, 844))
+        try:
+            self.assertEqual(page.locator("#cap").inner_text(), "প্রথম ধাপ")
+            page.locator("#next").focus()
+            page.keyboard.press("Enter")
+            self.assertEqual(page.locator("#cap").inner_text(), "দ্বিতীয় ধাপ")
+            self.assertTrue(page.locator("#prev").is_visible())
+            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 392)
+        finally:
+            page.close()
+
+    def test_svg_diagram_renders_nodes_and_edges(self):
+        diagram = {
+            "demo": {
+                "title": "Browser diagram",
+                "nodes": [
+                    {"id": "a", "x": 180, "y": 200, "label": "A", "color": "#336699", "icon": "bubble"},
+                    {"id": "b", "x": 600, "y": 200, "label": "B", "color": "#336699", "icon": "bubble"},
+                ],
+                "edges": [{"from": "a", "to": "b", "label": "connects", "step": 1}],
+            }
+        }
+        page = self.open_player([{"say": "চিত্র", "diagram": "demo", "focus": 0}], diagrams=diagram)
+        try:
+            self.assertEqual(page.locator("#page svg.dsvg").count(), 1)
+            self.assertEqual(page.locator("#page svg .node").count(), 2)
+            self.assertEqual(page.locator("#page svg .edge").count(), 1)
+        finally:
+            page.close()
+
+    def test_graph_block_initializes_in_browser(self):
+        graph = {
+            "xmin": -2, "xmax": 2, "ymin": -1, "ymax": 5,
+            "xs": [-2, -1, 0, 1, 2], "ys": [4, 1, 0, 1, 4],
+            "curve": "draw", "plotted": [], "marksOld": [], "marksNew": [],
+            "arrows": [], "notes": [], "title": "y = x²",
+        }
+        page = self.open_player([{"say": "গ্রাফ", "graph": graph}])
+        try:
+            self.assertEqual(page.locator("#gb0 [data-testid='mock-graph']").count(), 1)
+            self.assertNotIn("গ্রাফ দেখানো যায়নি", page.locator("#gb0").inner_text())
+        finally:
+            page.close()
+
+    def test_paused_player_does_not_keep_request_animation_frame_loop(self):
+        page = self.open_player([{"say": "স্থির", "text": "স্থির পাঠ"}])
+        try:
+            page.wait_for_timeout(150)
+            self.assertEqual(page.evaluate("window.__rafCalls"), 0)
+        finally:
+            page.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
