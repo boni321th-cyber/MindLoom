@@ -49,7 +49,7 @@ def _chapter_lookup(payload: dict[str, Any]) -> dict[str, Any]:
         chapter for chapter in CHAPTERS
         if query in chapter["title_bn"].casefold()
         or query == str(chapter["number"])
-        or query in str(chapter["number"])
+        
     ]
     return {
         "ok": True,
