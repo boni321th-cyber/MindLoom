@@ -624,10 +624,36 @@ function render() {
     }
   }
   toggle.textContent = finished ? '🔄 আবার শুরু' : (!started ? '▶ পাঠ শুরু করুন' : (player.paused ? '▶ চালান' : '⏸ থামান'));
-  requestAnimationFrame(render);
+  if (!player.paused && !document.hidden) { scheduleRender(); }
 }
+let renderFrame = null;
+function scheduleRender() {
+  if (renderFrame === null && !player.paused && !document.hidden) {
+    renderFrame = requestAnimationFrame(render);
+  }
+}
+function refreshRender() {
+  if (renderFrame !== null) {
+    cancelAnimationFrame(renderFrame);
+    renderFrame = null;
+  }
+  render();
+}
+['play', 'playing', 'timeupdate', 'seeked', 'loadedmetadata', 'ratechange', 'pause', 'ended'].forEach(eventName => {
+  player.addEventListener(eventName, refreshRender);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (renderFrame !== null) { cancelAnimationFrame(renderFrame); renderFrame = null; }
+  } else {
+    refreshRender();
+  }
+});
+player.addEventListener('error', () => {
+  infoEl.textContent = 'এই ধাপের অডিও চালানো যায়নি। আবার চেষ্টা করো অথবা পরের ধাপে যাও।';
+});
 load(0, false);
-requestAnimationFrame(render);
+refreshRender();
 </script></body></html>"""
 
     @classmethod
