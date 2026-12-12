@@ -14,6 +14,16 @@ class LessonPlayerTests(unittest.TestCase):
         self.assertIn("diagram1", html)
         self.assertIn("MindLoom", html)
 
+    def test_includes_shared_clock_handwriting_canvas(self):
+        html = LessonPlayer.generate_html([{
+            "say": "লিখছি",
+            "text": "বাংলা লেখা",
+            "handwriting": {"text": "বাংলা লেখা", "audio": ""},
+        }])
+        self.assertIn("handwriting-canvas", html)
+        self.assertIn("step.handwriting.text", html)
+        self.assertIn("player.currentTime", html)
+
     def test_escapes_script_closing_sequences_in_student_content(self):
         html = LessonPlayer.generate_html([{"say": "</script><script>alert(1)", "text": "নিরাপদ"}])
         self.assertIn(r"<\/script>", html)
