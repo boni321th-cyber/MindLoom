@@ -593,6 +593,7 @@ document.getElementById('check').onclick = () => {
 };
 
 function render() {
+  renderFrame = null;
   const s = steps[idx];
   let progress = 0;
   if (!s.audio || inMore) { progress = 1; }
