@@ -29,7 +29,7 @@ class LessonPlayerBrowserTests(unittest.TestCase):
         cls.browser.close()
         cls.playwright.stop()
 
-    def open_player(self, steps, viewport=(1280, 900), diagrams=None):
+    def open_player(self, steps, viewport=(1280, 900), diagrams=None, mock_graph=True):
         page = self.browser.new_page(viewport={"width": viewport[0], "height": viewport[1]})
         mock_jsxgraph = """
           window.JXG = {JSXGraph: {
@@ -45,14 +45,13 @@ class LessonPlayerBrowserTests(unittest.TestCase):
             freeBoard: function(){}
           }};
         """
-        page.route("https://cdn.jsdelivr.net/**", lambda route: route.fulfill(
-            status=200,
-            content_type="text/css" if route.request.url.endswith(".css") else "application/javascript",
-            body="" if route.request.url.endswith(".css") else mock_jsxgraph,
-        ))
-        page.route("https://fonts.googleapis.com/**", lambda route: route.fulfill(
-            status=200, content_type="text/css", body=""
-        ))
+        if mock_graph:
+            page.route("https://cdn.jsdelivr.net/**", lambda route: route.fulfill(
+                status=200,
+                content_type="text/css" if route.request.url.endswith(".css") else "application/javascript",
+                body="" if route.request.url.endswith(".css") else mock_jsxgraph,
+            ))
+        page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
         page.set_content(LessonPlayer.generate_html(steps, "Browser test", diagrams), wait_until="domcontentloaded")
         page.evaluate("""
             () => {
@@ -110,6 +109,24 @@ class LessonPlayerBrowserTests(unittest.TestCase):
         page = self.open_player([{"say": "গ্রাফ", "graph": graph}])
         try:
             self.assertEqual(page.locator("#gb0 [data-testid='mock-graph']").count(), 1)
+            self.assertNotIn("গ্রাফ দেখানো যায়নি", page.locator("#gb0").inner_text())
+        finally:
+            page.close()
+
+    def test_graph_renders_with_real_jsxgraph_in_browser(self):
+        graph = {
+            "xmin": -2, "xmax": 2, "ymin": -1, "ymax": 5,
+            "xs": [-2, -1, 0, 1, 2], "ys": [4, 1, 0, 1, 4],
+            "curve": "full", "plotted": [], "marksOld": [], "marksNew": [],
+            "arrows": [], "notes": [], "title": "y = x²",
+        }
+        page = self.open_player([{"say": "বাস্তব গ্রাফ", "graph": graph}], mock_graph=False)
+        try:
+            page.wait_for_function(
+                "() => typeof window.JXG !== 'undefined' && document.querySelector('#gb0 svg')",
+                timeout=12000,
+            )
+            self.assertGreater(page.locator("#gb0 svg").count(), 0)
             self.assertNotIn("গ্রাফ দেখানো যায়নি", page.locator("#gb0").inner_text())
         finally:
             page.close()
