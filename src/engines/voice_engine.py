@@ -73,17 +73,25 @@ class VoiceEngine:
                 os.close(fd)
                 temporary = Path(tmp_name)
                 errors = []
+                timed_out = threading.Event()
 
                 def worker():
                     try:
                         self._generate(clean_text, voice, temporary)
                     except Exception as exc:
                         errors.append(exc)
+                    finally:
+                        if timed_out.is_set():
+                            try:
+                                temporary.unlink(missing_ok=True)
+                            except OSError:
+                                pass
 
                 thread = threading.Thread(target=worker, name="mindloom-edge-tts", daemon=True)
                 thread.start()
                 thread.join(self.timeout)
                 if thread.is_alive():
+                    timed_out.set()
                     self.last_error = "voice_generation_timeout"
                     return None
                 if errors:
