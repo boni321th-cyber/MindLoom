@@ -1,4 +1,9 @@
+import base64
+import io
+import math
+import struct
 import unittest
+import wave
 
 try:
     from playwright.sync_api import sync_playwright
@@ -128,6 +133,62 @@ class LessonPlayerBrowserTests(unittest.TestCase):
               return count;
             }""")
             self.assertGreater(white_pixels, 0)
+        finally:
+            page.close()
+
+    def test_audio_playback_seek_pause_and_handwriting_share_one_clock(self):
+        sample_rate = 8000
+        duration = 1.2
+        frames = bytearray()
+        for i in range(int(sample_rate * duration)):
+            sample = int(5000 * math.sin(2 * math.pi * 440 * i / sample_rate))
+            frames.extend(struct.pack("<h", sample))
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(sample_rate)
+            wav.writeframes(bytes(frames))
+        audio = base64.b64encode(buffer.getvalue()).decode("ascii")
+        text = "বাংলা অডিওর সঙ্গে লেখা ধাপে ধাপে প্রকাশ হবে"
+        page = self.open_player([{
+            "say": "অডিও পরীক্ষা",
+            "text": text,
+            "audio": audio,
+            "audio_mime": "audio/wav",
+            "handwriting": {"text": text, "audio": audio},
+        }])
+        try:
+            page.locator("#toggle").click()
+            page.wait_for_function(
+                "() => { const p = document.querySelector('#player'); return !p.paused && p.currentTime > 0.18; }",
+                timeout=4000,
+            )
+            count_script = """() => {
+              const c = document.querySelector('canvas.handwriting-canvas');
+              const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+              let n = 0;
+              for (let i = 0; i < d.length; i += 4) {
+                if (d[i] > 220 && d[i + 1] > 220 && d[i + 2] > 220) n++;
+              }
+              return n;
+            }"""
+            early_pixels = page.evaluate(count_script)
+            page.locator("#toggle").click()
+            page.wait_for_function("() => document.querySelector('#player').paused")
+            paused_at = page.locator("#player").evaluate("(p) => p.currentTime")
+            page.wait_for_timeout(180)
+            still_at = page.locator("#player").evaluate("(p) => p.currentTime")
+            self.assertLess(abs(still_at - paused_at), 0.04)
+            page.locator("#player").evaluate("(p) => { p.currentTime = 0.9; }")
+            page.wait_for_timeout(120)
+            later_pixels = page.evaluate(count_script)
+            self.assertGreater(later_pixels, early_pixels)
+            page.locator("#toggle").click()
+            page.wait_for_function(
+                "() => !document.querySelector('#player').paused && document.querySelector('#player').currentTime > 0.9",
+                timeout=2000,
+            )
         finally:
             page.close()
 
