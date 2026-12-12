@@ -86,7 +86,7 @@ class VoiceEngine:
                 name="mindloom-edge-tts",
             )
             worker.start()
-            worker.join(timeout=self.timeout)
+            worker.join(timeout=self.timeout + 1)
             if worker.is_alive():
                 self.last_error = f"TimeoutError: TTS exceeded {self.timeout:g} seconds"
                 return None
