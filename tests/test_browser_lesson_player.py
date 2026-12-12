@@ -107,6 +107,28 @@ class LessonPlayerBrowserTests(unittest.TestCase):
         finally:
             page.close()
 
+    def test_handwriting_canvas_uses_accessible_text_and_renders(self):
+        page = self.open_player([{
+            "say": "লিখছি",
+            "text": "বাংলা লেখা",
+            "handwriting": {"text": "বাংলা লেখা", "audio": ""},
+        }])
+        try:
+            canvas = page.locator("canvas.handwriting-canvas")
+            self.assertEqual(canvas.get_attribute("aria-label"), "বাংলা লেখা")
+            white_pixels = page.evaluate("""() => {
+              const c = document.querySelector('canvas.handwriting-canvas');
+              const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+              let count = 0;
+              for (let i = 0; i < data.length; i += 4) {
+                if (data[i] > 220 && data[i + 1] > 220 && data[i + 2] > 220) count++;
+              }
+              return count;
+            }""")
+            self.assertGreater(white_pixels, 0)
+        finally:
+            page.close()
+
     def test_paused_player_does_not_keep_request_animation_frame_loop(self):
         page = self.open_player([{"say": "স্থির", "text": "স্থির পাঠ"}])
         try:
