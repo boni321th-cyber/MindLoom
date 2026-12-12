@@ -20,7 +20,7 @@ def _parse(topic):
         return None
     a, b = float(demand.group(1)), float(demand.group(2))
     c, d = float(supply.group(1)), float(supply.group(2))
-    if not all(math.isfinite(x) for x in (a,b,c,d)) or not (0 <= a <= 1_000_000 and 0 < b <= 100_000 and 0 <= c <= 1_000_000 and 0 < d <= 100_000):
+    if not all(math.isfinite(x) for x in (a,b,c,d)) or not (0 < a <= 1_000_000 and 0 < b <= 100_000 and 0 <= c <= 1_000_000 and 0 < d <= 100_000):
         return None
     return a, b, c, d
 
@@ -38,7 +38,7 @@ def economics_lesson(topic, level="beginner"):
     lv = level if level in ("beginner", "intermediate", "advanced") else "beginner"
     demand = lambda p: a - b * p
     supply = lambda p: c + d * p
-    max_price = max(price * 1.5, a / b * 0.75, 1.0)
+    max_price = a / b
     sample_prices = [max_price * i / 10 for i in range(11)]
     graph_data = {
         "x_label": "Price (P)",
