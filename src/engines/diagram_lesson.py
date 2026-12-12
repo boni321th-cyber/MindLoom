@@ -148,33 +148,41 @@ def validate(spec):
         a, b = str(e.get("from", "")), str(e.get("to", ""))
         if a not in ids or b not in ids or a == b:
             raise ValueError(f"edge {a}->{b} refers to unknown or identical nodes")
-        try:
-            step = int(e.get("step"))
-        except Exception:
-            raise ValueError("edge step must be an integer")
+        raw_step = e.get("step")
+        if isinstance(raw_step, bool) or not isinstance(raw_step, int) or raw_step < 1:
+            raise ValueError("edge step must be a positive integer")
+        step = raw_step
         edges.append({"from": a, "to": b, "label": _s(e.get("label"), 1, 18, "edge label"), "step": step})
     if {e["from"] for e in edges} | {e["to"] for e in edges} != ids:
         raise ValueError("every node must appear in at least one edge")
     needed = sorted({e["step"] for e in edges})
     if needed != list(range(1, len(needed) + 1)):
         raise ValueError("edge steps must be consecutive integers starting at 1")
+    raw_steps = spec.get("steps")
+    if not isinstance(raw_steps, list):
+        raise ValueError("steps must be a list")
     say = {}
-    for st in spec.get("steps") or []:
-        try:
-            k = int(st.get("step"))
-        except Exception:
-            continue
+    for st in raw_steps:
+        if not isinstance(st, dict):
+            raise ValueError("each narration step must be an object")
+        k = st.get("step")
+        if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+            raise ValueError("narration step must be a positive integer")
+        if k in say:
+            raise ValueError(f"duplicate narration for step {k}")
         say[k] = _s(st.get("say"), 15, 300, f"step {k} say")
         if not _bn_ok(say[k]):
             raise ValueError(f"step {k} say must be written in Bengali script")
-    for k in needed:
-        if k not in say:
-            raise ValueError(f"missing narration for step {k}")
+    if set(say) != set(needed):
+        raise ValueError("narration steps must exactly match edge step numbers")
     summ = spec.get("summary") or {}
+    if not isinstance(summ, dict):
+        raise ValueError("summary must be an object")
     ssay = _s(summ.get("say"), 15, 300, "summary say")
-    lines = [_s(x, 1, 44, "summary line") for x in (summ.get("lines") or [])][:4]
-    if not lines:
-        raise ValueError("summary lines are missing")
+    raw_lines = summ.get("lines")
+    if not isinstance(raw_lines, list) or not 2 <= len(raw_lines) <= 4:
+        raise ValueError("summary needs 2 to 4 lines")
+    lines = [_s(x, 1, 44, "summary line") for x in raw_lines]
     mode, arr = _layout(nodes, edges)
     by_id = {n["id"]: n for n in nodes}
     if mode == "cycle":
@@ -219,7 +227,10 @@ def generate_spec(topic, level, ai, use_cache=True):
     path = _CACHE / f"diag_{key}.json"
     if use_cache and path.exists():
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            cached = json.loads(path.read_text(encoding="utf-8"))
+            checked = validate(cached)
+            checked["warnings"] = cached.get("warnings") or []
+            return checked
         except Exception:
             pass
     if ai is None or getattr(ai, "client", None) is None:
