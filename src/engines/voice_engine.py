@@ -44,6 +44,9 @@ class VoiceEngine:
             return lock
 
     def _generate(self, text, voice, destination):
+        # Lazy import keeps the engine testable in minimal CI environments.
+        import edge_tts
+
         async def save():
             communicator = edge_tts.Communicate(
                 text=text, voice=voice, rate=self.rate, pitch=self.pitch, volume=self.volume
