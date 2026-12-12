@@ -10,8 +10,8 @@ class StatisticsLessonsTests(unittest.TestCase):
 
     def test_population_and_sample_statistics(self):
         self.assertIn("২.৬৬৬৭", self.texts("population variance 2, 4, 6"))
-        self.assertIn("২", self.texts("sample variance 2, 4, 6"))
-        self.assertIn("১.৪১৪২", self.texts("sample standard deviation 2, 4, 6"))
+        self.assertIn("৪", self.texts("sample variance 2, 4, 6"))
+        self.assertIn("২", self.texts("sample standard deviation 2, 4, 6"))
 
     def test_frequency_table(self):
         text = self.texts("frequency table 2, 2, 3, 4, 4, 4")
@@ -20,7 +20,7 @@ class StatisticsLessonsTests(unittest.TestCase):
 
     def test_grouped_data_mean(self):
         text = self.texts("grouped data 0-10:2, 10-20:3")
-        self.assertIn("১৩", text)
+        self.assertIn("১১", text)
         self.assertIn("Σf", text)
 
     def test_mean_median_mode_and_bengali_digits(self):
