@@ -15,6 +15,10 @@ class HandwritingEngineTests(unittest.TestCase):
         html = HandwritingEngine.generate_html("বাংলা পাঠ", audio)
         self.assertIn("data:audio/mp3;base64," + audio, html)
 
+    def test_prepares_shared_timeline_payload(self):
+        payload = HandwritingEngine.prepare_step("বাংলা লেখা", "")
+        self.assertEqual(payload, {"text": "বাংলা লেখা", "audio": ""})
+
     def test_rejects_invalid_audio_payload(self):
         with self.assertRaises(ValueError):
             HandwritingEngine.generate_html("test", "not base64!")
