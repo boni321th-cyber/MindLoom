@@ -90,11 +90,25 @@ class UniversalKnowledgeIngestion:
 
     def ingest_file(self, relative_path: str) -> dict:
         try:
-            candidate = (self.root / relative_path).resolve(strict=True)
+            requested = Path(relative_path)
+            if requested.is_absolute():
+                raise ValueError("absolute paths are not accepted")
+            lexical = self.root / requested
+            # Reject symlinks in every requested path component before resolving.
+            cursor = self.root
+            for part in requested.parts:
+                if part in {"", ".", ".."}:
+                    if part == "..":
+                        raise ValueError("parent traversal is not accepted")
+                    continue
+                cursor = cursor / part
+                if cursor.is_symlink():
+                    raise ValueError("symlink paths are not accepted")
+            candidate = lexical.resolve(strict=True)
             candidate.relative_to(self.root)
         except (OSError, ValueError, TypeError):
             return {"ok": False, "status": "invalid_or_missing_path", "chunks": []}
-        if candidate.is_symlink() or not candidate.is_file() or candidate.suffix.lower() not in _ALLOWED_SUFFIXES:
+        if not candidate.is_file() or candidate.suffix.lower() not in _ALLOWED_SUFFIXES:
             return {"ok": False, "status": "unsupported_file", "chunks": []}
         try:
             if candidate.stat().st_size > _MAX_FILE_BYTES:
