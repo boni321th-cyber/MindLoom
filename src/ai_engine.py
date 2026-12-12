@@ -1,6 +1,7 @@
 import os
 import json
 import re
+from datetime import date
 import unicodedata
 from pathlib import Path
 
@@ -144,31 +145,79 @@ def _words(t):
     return [w for w in _norm_text(t).split() if len(w) >= 3 and not any(c.isdigit() for c in w)]
 
 
-def load_reference(subject, topic, base_dir=None):
-    """Find the teacher's checked notes for a topic: knowledge/<subject>/*.md (or .txt).
-    The first line may be 'topics: a, b, c'; otherwise the file name is the topic. Returns text or None."""
+def _parse_reference_metadata(raw):
+    """Parse the small, dependency-free metadata header used by verified notes."""
+    lines = raw.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}, raw
     try:
-        base = Path(base_dir or os.getenv("MINDLOOM_KNOWLEDGE_DIR") or _KNOWLEDGE_DIR) / str(subject).strip().lower()
+        end = lines.index("---", 1)
+    except ValueError:
+        return {}, raw
+    metadata = {}
+    for line in lines[1:end]:
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        metadata[key.strip().lower()] = value.strip()
+    return metadata, "\n".join(lines[end + 1:])
+
+
+def _verified_subject_metadata(metadata, subject):
+    required = (
+        "curriculum",
+        "grade",
+        "source_title",
+        "source_publisher",
+        "source_pages",
+        "reviewed_by",
+        "reviewed_on",
+    )
+    if metadata.get("status", "").lower() != "teacher-verified":
+        return False
+    if metadata.get("subject", "").lower() != subject:
+        return False
+    if any(not metadata.get(key) for key in required):
+        return False
+    try:
+        date.fromisoformat(metadata["reviewed_on"])
+    except ValueError:
+        return False
+    return True
+
+
+def load_reference(subject, topic, base_dir=None):
+    """Load teacher-reviewed notes. Biology and Geography require provenance metadata."""
+    try:
+        clean_subject = str(subject).strip().lower()
+        base = Path(base_dir or os.getenv("MINDLOOM_KNOWLEDGE_DIR") or _KNOWLEDGE_DIR) / clean_subject
         t = _norm_text(topic)
         if not t or not base.is_dir():
             return None
         for f in sorted(list(base.glob("*.md")) + list(base.glob("*.txt"))):
             raw = f.read_text(encoding="utf-8-sig")
-            first, _, rest = raw.partition("\n")
-            keys, body = [f.stem.replace("-", " ").replace("_", " ")], raw
-            if first.strip().lower().startswith("topics:"):
-                keys += first.split(":", 1)[1].split(",")
-                body = rest
-            for k in keys:
-                k = _norm_text(k)
-                if k and (k in t or t in k):
+            metadata, body = _parse_reference_metadata(raw)
+            keys = [f.stem.replace("-", " ").replace("_", " ")]
+            if clean_subject in {"biology", "geography"}:
+                if not _verified_subject_metadata(metadata, clean_subject):
+                    print(f"[AIEngine] notes file '{f.name}' is missing teacher-verification provenance")
+                    continue
+                keys += metadata.get("topics", "").split(",")
+            else:
+                first, _, rest = raw.partition("\n")
+                if first.strip().lower().startswith("topics:"):
+                    keys += first.split(":", 1)[1].split(",")
+                    body = rest
+            for key in keys:
+                normalized = _norm_text(key)
+                if normalized and (normalized in t or t in normalized):
                     body = body.strip()
-                    if any(m in body for m in _PLACEHOLDER_MARKS) or len(_norm_text(body)) < _MIN_REFERENCE_CHARS:
+                    if any(mark in body for mark in _PLACEHOLDER_MARKS) or len(_norm_text(body)) < _MIN_REFERENCE_CHARS:
                         print(f"[AIEngine] notes file '{f.name}' is still the template or too short, so it was ignored")
                         break
                     return body[:_MAX_REFERENCE_CHARS]
-    except Exception as e:
-        print(f"[AIEngine] could not read reference notes: {e}")
+    except Exception as exc:
+        print(f"[AIEngine] could not read reference notes: {exc}")
     return None
 
 
