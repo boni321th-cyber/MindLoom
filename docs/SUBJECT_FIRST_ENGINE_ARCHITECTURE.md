@@ -48,3 +48,14 @@ or topic as supported merely because it appears in a syllabus map.
 capability manifests, required-input checks, build proposals, disable/enable,
 and fail-closed result handling. It is a reusable runtime primitive, not a
 claim that every subject engine or curriculum has already been implemented.
+
+
+## Geography engine status (2026 NCTB textbook)
+
+`src/engines/geography_engine.py` now provides one unified Geography engine
+and a lazily loaded chapter-index capability. Its 15 chapter titles and page
+ranges are transcribed from the uploaded NCTB 2026 Class 9–10 *Geography and
+Environment* table of contents (PDF page 6). The chapter index is traceable,
+but it is not a substitute for ingesting and verifying the full chapter text.
+The engine explicitly reports `chapter_index_only` coverage and does not
+pretend that every Geography topic can already be taught from verified notes.
