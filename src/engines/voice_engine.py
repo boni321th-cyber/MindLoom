@@ -43,7 +43,7 @@ class VoiceEngine:
     def _sync_worker(self, text, voice, audio_path):
         temporary = Path(str(audio_path) + ".part")
         try:
-            asyncio.run(self._save(text, voice, temporary))
+            asyncio.run(asyncio.wait_for(self._save(text, voice, temporary), timeout=self.timeout))
             if not temporary.is_file() or temporary.stat().st_size == 0:
                 raise RuntimeError("TTS returned an empty audio file")
             temporary.replace(audio_path)
