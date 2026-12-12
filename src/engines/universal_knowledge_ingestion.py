@@ -27,7 +27,7 @@ def _parse_scalar(value: str) -> Any:
     if value.lower() in {"null", "none", "~"}:
         return None
     if value.startswith("[") and value.endswith("]"):
-        return [part.strip().strip("'\\"") for part in value[1:-1].split(",") if part.strip()]
+        return [part.strip().strip("'").strip('"') for part in value[1:-1].split(",") if part.strip()]
     return value
 
 def parse_front_matter(text: str) -> tuple[dict, str]:
