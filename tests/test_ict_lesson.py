@@ -1,31 +1,35 @@
 import unittest
-
-from src.engines.ict_lesson import binary_conversion_lesson, logic_gate_lesson
+from src.engines.ict_lesson import binary_conversion_lesson, binary_arithmetic_lesson, logic_gate_lesson
 
 
 class ICTLessonTests(unittest.TestCase):
-    def test_binary_to_decimal(self):
-        lesson = binary_conversion_lesson("1010 binary")
+    def texts(self, lesson):
         self.assertIsNotNone(lesson)
-        self.assertTrue(any("১০" in step["text"] for step in lesson["steps"]))
+        return " ".join(step["text"] for step in lesson["steps"])
 
-    def test_decimal_to_binary(self):
-        lesson = binary_conversion_lesson("10 to binary")
-        self.assertTrue(any("1010" in step["text"] for step in lesson["steps"]))
+    def test_binary_decimal_octal_hex_conversions(self):
+        self.assertIn("১০₁₀", self.texts(binary_conversion_lesson("1010 binary")))
+        self.assertIn("(1010)₂", self.texts(binary_conversion_lesson("10 to binary")))
+        self.assertIn("১৫₁₀", self.texts(binary_conversion_lesson("17 octal")))
+        self.assertIn("২৫৫₁₀", self.texts(binary_conversion_lesson("FF hex")))
+        self.assertIn("(FF)_16", self.texts(binary_conversion_lesson("255 to hexadecimal")))
 
-    def test_invalid_binary_and_ambiguous_topic_rejected(self):
+    def test_binary_arithmetic(self):
+        self.assertIn("(1100)₂", self.texts(binary_arithmetic_lesson("1010 + 10")))
+        self.assertIn("(1000)₂", self.texts(binary_arithmetic_lesson("10000 - 1000")))
+        self.assertIn("(110)₂", self.texts(binary_arithmetic_lesson("10 × 11")))
+        self.assertIsNone(binary_arithmetic_lesson("10 - 11"))
+
+    def test_logic_gates_and_truth_table(self):
+        self.assertIn("XOR(1, 0) = 1", self.texts(logic_gate_lesson("XOR 1 0")))
+        table = self.texts(logic_gate_lesson("AND truth table"))
+        self.assertIn("0 | 0 | 0", table)
+        self.assertIn("1 | 1 | 1", table)
+        self.assertIn("0 | 1 | 0", self.texts(logic_gate_lesson("NAND truth table")))
+
+    def test_invalid_or_ambiguous_inputs(self):
         self.assertIsNone(binary_conversion_lesson("102 binary"))
         self.assertIsNone(binary_conversion_lesson("number system"))
-
-    def test_logic_gates(self):
-        and_lesson = logic_gate_lesson("AND 1 0")
-        xor_lesson = logic_gate_lesson("XOR 1 0")
-        not_lesson = logic_gate_lesson("NOT 1")
-        self.assertTrue(any("= 0" in step["text"] for step in and_lesson["steps"]))
-        self.assertTrue(any("= 1" in step["text"] for step in xor_lesson["steps"]))
-        self.assertTrue(any("= 0" in step["text"] for step in not_lesson["steps"]))
-
-    def test_invalid_gate_inputs(self):
         self.assertIsNone(logic_gate_lesson("AND 1"))
         self.assertIsNone(logic_gate_lesson("NOT 1 0"))
 
