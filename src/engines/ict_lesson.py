@@ -44,8 +44,9 @@ def binary_conversion_lesson(topic, level="beginner"):
     target = match.group(2)
     base, label = (2, "দ্বিমিক") if target in ("binary", "দ্বিমিক", "বাইনারি") else ((8, "অক্টাল") if target in ("octal", "অক্টাল") else (16, "হেক্সাডেসিমাল"))
     converted = format(value, "b" if base == 2 else ("o" if base == 8 else "X"))
+    base_subscript = {2: "₂", 8: "₈", 16: "₁₆"}[base]
     return _lesson("দশমিক থেকে " + label, "প্রদত্ত দশমিক সংখ্যাকে লক্ষ্য ভিত্তি দিয়ে বারবার ভাগ করি এবং ভাগশেষ উল্টো দিক থেকে পড়ি।",
-                   _format(value) + "₁₀", f"{value} ÷ {base} করে ভাগশেষ পড়লে {converted}", "(" + converted + ")_" + str(base), level)
+                   _format(value) + "₁₀", f"{value} ÷ {base} করে ভাগশেষ পড়লে {converted}", "(" + converted + ")" + base_subscript, level)
 
 
 def binary_arithmetic_lesson(topic, level="beginner"):
@@ -53,9 +54,11 @@ def binary_arithmetic_lesson(topic, level="beginner"):
     if len(text) > 100:
         return None
     match = re.search(r"(?<![01])([01]{1,16})\s*([+\-×*/])\s*([01]{1,16})\s*(?:binary|দ্বিমিক|বাইনারি)?", text)
-    if not match or (match.group(2) == "/" and int(match.group(1), 2) % int(match.group(3), 2) if int(match.group(3), 2) else True):
+    if not match:
         return None
     a, op, b = int(match.group(1), 2), match.group(2), int(match.group(3), 2)
+    if op == "/" and (b == 0 or a % b != 0):
+        return None
     if op == "+": value = a + b
     elif op == "-":
         if a < b: return None
