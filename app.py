@@ -283,7 +283,7 @@ def render_teaching_stage():
         st.iframe(
             st.session_state.player_html,
             height=1000,
-            scrolling=True,
+            alt="MindLoom lesson player with synchronized narration and visuals",
         )
 
     else:
