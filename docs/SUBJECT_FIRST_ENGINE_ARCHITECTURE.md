@@ -1,39 +1,50 @@
-# Subject-first expert engine architecture
+# Unified subject engines with demand-driven production capabilities
 
-MindLoom must not create or execute a chapter/topic engine as an orphan. The
-required ownership hierarchy is:
+MindLoom exposes one expert engine per subject. Biology, Geography, Chemistry,
+Physics, Mathematics, ICT, Statistics and Economics are each represented by one
+unified subject engine. There are no separately registered chapter engines,
+topic engines or lesson engines.
 
-`Global Core → Subject Expert Engine → Chapter → Topic Capability`
+## Internal organization
 
-A subject engine owns its subject identity, version, chapter map, topic map,
-subject-specific interpretation rules and the set of topic capabilities that
-are actually implemented. Topic capabilities are registered inside that
-subject engine; they cannot be attached to an undeclared chapter/topic.
+A subject engine owns its curriculum map, chapter/topic knowledge, subject
+reasoning, teaching behavior, assessment, evidence policy and multimodal
+capabilities. These are internal components and capabilities, not additional
+subject-facing engines. Lessons are generated outputs of the subject engine.
 
-## Runtime contract
+## Demand-driven production engineering
 
-- `SubjectEngineRegistry.register_subject` registers the subject root and
-  validates its chapter/topic manifest.
-- `execute_topic` refuses execution if the parent subject engine is absent.
-- A syllabus topic without a callable implementation returns
-  `topic_capability_unavailable`; it is not counted as implemented coverage.
-- A topic attached to the wrong chapter is rejected.
-- Required inputs are checked before a topic handler runs.
-- Handler exceptions and malformed outputs fail closed.
-- The registry reports declared topic count separately from executable topic
-  count. A syllabus outline must never be presented as completed AI expertise.
+The subject engine declares available internal capabilities without loading
+all implementation code at startup. On demand:
 
-## Rollout order
+1. The request planner selects a declared capability.
+2. The capability loader imports/initializes only that implementation.
+3. Input validation runs before execution.
+4. The result contract is validated before returning a response.
+5. Loaded capabilities can be reused; disabled capabilities cannot execute.
 
-1. Build and validate each subject expert engine.
-2. Import teacher-reviewed textbook/source material and preserve page-level
-   provenance.
-3. Map the official chapters and topics into that subject engine.
-4. Implement topic capabilities incrementally under their owning subject.
-5. Add domain-specific output verification and assessment.
-6. Only then expose the subject/topic as supported in the student workflow.
+If a requested capability does not exist, the engine returns a build proposal.
+It does not write and execute arbitrary code in the live process. A new
+capability requires a domain specification, trusted source material, acceptance
+tests, security review, human approval, and a validated deployment before it
+can be activated.
 
-The initial registry is an architecture contract, not a claim that Biology,
-Geography, ICT, Statistics, Economics or other subject engines are already
-implemented. Existing generic arithmetic, symbolic math and graph tools remain
-shared utilities; they do not substitute for a subject expert engine.
+## Shared Global Core
+
+Global Core routes requests to one subject engine. Generic utilities such as
+safe arithmetic, symbolic math, graphing, OCR, audio and file ingestion may be
+shared when domain-compatible, but they do not replace subject expertise.
+Subject-specific reasoning and verification remain owned by the subject engine.
+
+## Coverage and honesty
+
+A curriculum entry is not proof of an implemented capability. Report declared,
+loaded and validated capability coverage separately. Do not advertise a subject
+or topic as supported merely because it appears in a syllabus map.
+
+## Current implementation scope
+
+`DemandDrivenSubjectEngine` provides the lifecycle foundation: lazy loading,
+capability manifests, required-input checks, build proposals, disable/enable,
+and fail-closed result handling. It is a reusable runtime primitive, not a
+claim that every subject engine or curriculum has already been implemented.
