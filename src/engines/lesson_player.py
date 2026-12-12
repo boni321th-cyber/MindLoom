@@ -507,6 +507,11 @@ function measure(s) {
   } catch (e) {}
 }
 function setSpeed(r) { player.defaultPlaybackRate = r; player.playbackRate = r; }
+function audioDataUrl(item) {
+  const allowed = ['audio/mpeg', 'audio/wav', 'audio/ogg'];
+  const mime = allowed.includes(item.audio_mime) ? item.audio_mime : 'audio/mpeg';
+  return 'data:' + mime + ';base64,' + item.audio;
+}
 function ensureGain() {
   if (gainNode) { return; }
   try {
@@ -541,7 +546,7 @@ function load(i, autoplay) {
   if (s.hold) { infoEl.textContent += s.graph ? (s.graph.proj ? ' • স্লাইডার টেনে কোণ বদলাও' : ' • লাল বিন্দুটা টেনে দেখুন') : ' • নিজে করে দেখো, তারপর "পরের" চাপো'; }
   ansRow.style.display = s.answers ? 'flex' : 'none'; fb.textContent = ''; ans.value = '';
   if (s.audio) {
-    player.src = 'data:audio/mp3;base64,' + s.audio; if (!s.dur) { measure(s); }
+    player.src = audioDataUrl(s); if (!s.dur) { measure(s); }
     setSpeed(parseFloat(spd.value));
     if (autoplay) { player.play().catch(() => {}); }
   } else {
@@ -562,7 +567,7 @@ function showMore(m) {
   if (!fits()) { const s = steps[idx]; clearPage(); addCurrentStatic(s); add(); }
   capEl.textContent = m.say;
   if (m.audio) {
-    player.src = 'data:audio/mp3;base64,' + m.audio; setSpeed(parseFloat(spd.value));
+    player.src = audioDataUrl(m); setSpeed(parseFloat(spd.value));
     player.play().catch(() => {});
   }
 }
