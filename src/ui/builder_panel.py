@@ -41,24 +41,10 @@ def render_builder_panel(managers):
         format_func=lambda value: labels.get(value, value),
     )
 
-    preset_topics = {
-        "math": "y = x² - 3x + 2",
-        "physics": "20 m/s বেগে 30° কোণে ছোড়া বল",
-        "chemistry": "H2 + O2 -> H2O",
-        "biology": "কোষের গঠন ও অঙ্গাণুর কাজ",
-        "geography": "বাংলাদেশের নদী ও ব-দ্বীপ",
-        "ict": "দ্বিমিক সংখ্যা পদ্ধতি ও রূপান্তর",
-        "economics": "চাহিদা ও যোগানের সম্পর্ক",
-        "statistics": "গাণিতিক গড় (Arithmetic Mean)",
-        "science": "সালোকসংশ্লেষণ",
-        "history": "১৯৭১ সালের মুক্তিযুদ্ধ",
-        "bangla": "আমার সোনার বাংলা",
-        "english": "Action and Reaction",
-    }
-
     topic = st.text_input(
         "বিষয়বস্তু লিখুন",
-        value=preset_topics[subject],
+        value="",
+        placeholder="যে বিষয়টি শিখতে চাও, লিখো...",
         key="lesson_topic",
     )
 
