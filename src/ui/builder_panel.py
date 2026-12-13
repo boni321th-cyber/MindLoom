@@ -1,3 +1,4 @@
+import json
 import streamlit as st
 
 from src.engines.question_router import QuestionRouter
@@ -202,6 +203,14 @@ def render_builder_panel(managers):
             reference_parts.append("LOCAL COURSE NOTE (repository placement is not proof of teacher review):\n" + evidence["content"][:1000])
         if rag_result.get("context"):
             reference_parts.append("APPROVED UPLOADED DOCUMENT EVIDENCE:\n" + rag_result["context"])
+        for item in engine_execution.get("executions", []):
+            capability = item.get("capability")
+            computed = item.get("result")
+            if capability and isinstance(computed, dict) and computed.get("ok") is True:
+                reference_parts.append(
+                    f"COMPUTED SUBJECT ENGINE OUTPUT [{capability}] (calculation output, not a textbook citation):\\n"
+                    + json.dumps(computed, ensure_ascii=False, default=str)[:4000]
+                )
         if rag_result.get("comparison", {}).get("has_potential_conflicts"):
             reference_parts.append(
                 "EVIDENCE CONFLICT WARNING: approved passages contain potentially inconsistent numeric claims. "
@@ -216,6 +225,20 @@ def render_builder_panel(managers):
         st.session_state.trusted_sources = trusted_sources
         st.session_state.evidence_verification = evidence_verification
         st.session_state.math_result = math_result
+        subject_engine_runs = [
+            item for item in engine_execution.get("executions", [])
+            if item.get("capability") not in {"safe_arithmetic", "symbolic_math", "graph_engine"}
+        ]
+        if subject_engine_runs:
+            with st.expander("Subject Engine-এর গণনার ফলাফল", expanded=True):
+                for item in subject_engine_runs:
+                    st.write(f"**{item.get('subject', route['subject'])} · {item.get('capability')}**")
+                    if item.get("ok"):
+                        st.caption(f"Output validation: {item.get('release_status', 'needs_review')}")
+                        st.code(json.dumps(item.get("result"), ensure_ascii=False, indent=2, default=str)[:5000])
+                    else:
+                        st.warning(item.get("error") or item.get("status") or "এই capability চালানো যায়নি।")
+
         with st.expander("MindLoom-এর কাজের পরিকল্পনা", expanded=False):
             st.write(f"বিষয়: {plan['subject']} · কাজ: {plan['intent']}")
             for action in plan["actions"]:
