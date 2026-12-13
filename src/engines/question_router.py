@@ -176,19 +176,30 @@ class QuestionRouter:
                     keys = set(engine_payload)
                     valid_payload = required.issubset(keys) and keys.issubset(required | optional)
                     normalized_question = re.sub(r"\s+", "", question).casefold()
-                    numeric_values = re.findall(r"(?<![\w.])[+-]?\d+(?:\.\d+)?", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")))
+                    from collections import Counter
+                    from decimal import Decimal
+                    raw_numbers = re.findall(r"(?<![\w.])[+-]?\d+(?:\.\d+)?", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")))
+                    def normalize_number(value):
+                        return format(Decimal(str(value)).normalize(), "f")
+                    available_numbers = Counter(normalize_number(value) for value in raw_numbers)
+                    def consume_number(value):
+                        try:
+                            key = normalize_number(value)
+                            if available_numbers[key] <= 0:
+                                return False
+                            available_numbers[key] -= 1
+                            return True
+                        except Exception:
+                            return False
                     def grounded(value):
                         if isinstance(value, bool) or value is None:
                             return False
                         if isinstance(value, (int, float)):
-                            try:
-                                from decimal import Decimal
-                                normalized_number = format(Decimal(str(value)).normalize(), "f")
-                                return normalized_number in numeric_values
-                            except Exception:
-                                return False
+                            return consume_number(value)
                         if isinstance(value, str):
                             candidate = re.sub(r"\s+", "", value).casefold()
+                            if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", candidate):
+                                return consume_number(candidate)
                             return bool(candidate) and candidate in normalized_question
                         if isinstance(value, (list, tuple)):
                             return bool(value) and all(grounded(item) for item in value)
