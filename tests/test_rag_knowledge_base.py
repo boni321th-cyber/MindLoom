@@ -47,6 +47,20 @@ class SharedRAGTests(unittest.TestCase):
         self.assertTrue(answer["citations"])
         self.assertIn("SOURCE 1", answer["context"])
 
+    def test_subject_engine_reads_the_same_persistent_rag_store(self):
+        from src.engines import rag_knowledge_base
+        from src.engines.ict_engine import ICTEngine
+        rag_knowledge_base.DEFAULT_DB = Path(self.temp.name) / "shared.sqlite3"
+        result = self.store.ingest("ict-notes.txt",
+            b"Binary number representation uses positional place values.", subject="ict")
+        self.store.review_document(result["document_id"], True, "reviewer", "Checked source")
+        engine = ICTEngine()
+        found = engine.execute("knowledge_search", {"query": "binary number representation"})
+        self.assertTrue(found["ok"])
+        self.assertEqual(found["result"]["shared_rag_status"], "evidence_found")
+        self.assertTrue(any(item["source"]["filename"] == "ict-notes.txt"
+                            for item in found["result"]["matches"]))
+
     def test_duplicate_upload_is_idempotent(self):
         payload = b"An uploaded document with a traceable source passage."
         first = self.store.ingest("same.txt", payload)
