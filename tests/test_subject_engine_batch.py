@@ -75,6 +75,28 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(r["result"]["total"], 3)
         self.assertEqual(r["result"]["table"][1]["frequency"], 2)
 
+    def test_statistics_rejects_non_finite_frequency_values(self):
+        engine = StatisticsEngine()
+        for values in ([1, float("nan")], [1, float("inf")], [float("-inf")]):
+            with self.subTest(values=values):
+                self.assertFalse(engine.execute("frequency_table", {"values": values})["ok"])
+
+    def test_statistics_rejects_boolean_measurements(self):
+        engine = StatisticsEngine()
+        self.assertFalse(engine.execute("descriptive_statistics", {"values": [1, True, 3]})["ok"])
+        self.assertFalse(engine.execute("frequency_table", {"values": [False, 1]})["ok"])
+
+    def test_statistics_rejects_overflowed_derived_results(self):
+        engine = StatisticsEngine()
+        result = engine.execute("descriptive_statistics", {
+            "values": [-1e308, 1e308]})
+        self.assertFalse(result["ok"])
+
+    def test_statistics_reports_quartile_convention(self):
+        result = StatisticsEngine().execute("descriptive_statistics", {"values": [1, 2, 3, 4]})
+        self.assertEqual(result["result"]["quartile_method"],
+                         "linear interpolation at (n - 1) * p")
+
     def test_economics_equilibrium(self):
         r = EconomicsEngine().execute("market_equilibrium", {
             "demand_intercept": 100, "demand_slope": 2,
