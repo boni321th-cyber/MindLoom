@@ -38,7 +38,7 @@ def _elasticity(p:dict[str,Any])->dict[str,Any]:
         return {"ok":False,"error":"invalid_positive_price_quantity_inputs"}
 class EconomicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
-        super().__init__("economics","Economics",version="0.1.0")
+        super().__init__("economics","Economics",version="0.2.0")
         self.declare_capability(CapabilitySpec("market_equilibrium","Solve linear demand-supply equilibrium",lambda:_equilibrium,("demand_intercept","demand_slope","supply_intercept","supply_slope")))
         self.declare_capability(CapabilitySpec("price_elasticity","Calculate midpoint price elasticity",lambda:_elasticity,("quantity_initial","quantity_final","price_initial","price_final")))
 def create_engine()->EconomicsEngine: return EconomicsEngine()
