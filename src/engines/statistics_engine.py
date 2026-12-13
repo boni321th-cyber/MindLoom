@@ -2,7 +2,8 @@
 from __future__ import annotations
 from statistics import mean, median, multimode
 from typing import Any
-from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+from src.engines.demand_driven_subject_engine import CapabilitySpec
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _describe(p:dict[str,Any])->dict[str,Any]:
     try:
@@ -27,7 +28,7 @@ def _frequency(p:dict[str,Any])->dict[str,Any]:
         return {"ok":True,"total":len(values),"table":[{"value":k,"frequency":counts[k],"relative_frequency":counts[k]/len(values)} for k in sorted(counts)]}
     except (KeyError,TypeError,ValueError):
         return {"ok":False,"error":"invalid_values"}
-class StatisticsEngine(DemandDrivenSubjectEngine):
+class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("statistics","Statistics",version="0.1.0")
         self.declare_capability(CapabilitySpec("descriptive_statistics","Mean, median, mode, variance and standard deviation",lambda:_describe,("values",)))
