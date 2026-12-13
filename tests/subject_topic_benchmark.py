@@ -137,8 +137,10 @@ def main() -> int:
         "cases": [],
     }
     for subject, questions in TOPIC_CASES.items():
-        route = core.route(subject, "domain_query", {"query": "engine capability smoke check"})
-        engine_ready = route.get("status") == "executed" or route.get("status") == "execution_failed"
+        # Missing-field validation instantiates the existing engine without
+        # invoking retrieval or writing any test content to the knowledge store.
+        route = core.route(subject, "domain_query", {})
+        engine_ready = route.get("status") == "invalid_input" and route.get("missing_fields") == ["query"]
         for index, question in enumerate(questions, 1):
             started = time.monotonic()
             response = ai.generate_response(
