@@ -138,13 +138,13 @@ def _chempy(p:dict[str,Any])->dict[str,Any]:
 
 
 def _cantera(p:dict[str,Any])->dict[str,Any]:
+    if isinstance(p.get("temperature_k"), bool) or isinstance(p.get("pressure_atm"), bool):
+        return {"ok": False, "error": "invalid_thermodynamic_state"}
     try:
         import cantera as ct
         mechanism = str(p.get("mechanism", "gri30.yaml")).strip()
         if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
             return {"ok": False, "error": "unsupported_builtin_mechanism"}
-        if isinstance(p["temperature_k"], bool) or isinstance(p["pressure_atm"], bool):
-            raise ValueError("boolean_is_not_a_thermodynamic_measurement")
         temperature = float(p["temperature_k"])
         pressure = float(p["pressure_atm"])
         composition = str(p["composition"]).strip()
