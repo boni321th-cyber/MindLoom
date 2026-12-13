@@ -188,7 +188,7 @@ def render_builder_panel(managers):
         reference_parts = []
         for source in trusted_sources:
             reference_parts.append(
-                f"LIVE SOURCE: {source['title']}\nURL: {source['url']}\n"
+                f"[WEB SOURCE: {source['title']}]\nURL: {source['url']}\n"
                 f"Revision: {source.get('revision_timestamp') or 'unknown'}\n"
                 f"Content: {source['content'][:900]}"
             )
