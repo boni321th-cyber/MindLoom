@@ -2,7 +2,8 @@
 from __future__ import annotations
 import re
 from typing import Any
-from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+from src.engines.demand_driven_subject_engine import CapabilitySpec
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _linear(p:dict[str,Any])->dict[str,Any]:
     # Deliberately narrow grammar; do not pass arbitrary user code to SymPy.
@@ -24,7 +25,7 @@ def _linear(p:dict[str,Any])->dict[str,Any]:
                 "classification":"unique" if len(solutions)==1 else "none_or_identity"}
     except Exception as exc:
         return {"ok":False,"error":"equation_parse_or_solve_failed","detail":type(exc).__name__}
-class MathematicsEngine(DemandDrivenSubjectEngine):
+class MathematicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("mathematics","Mathematics",version="0.1.0")
         self.declare_capability(CapabilitySpec("linear_equation","Solve a first-degree equation",lambda:_linear,("equation",)))
