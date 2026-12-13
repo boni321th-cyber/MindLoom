@@ -84,6 +84,9 @@ class QuestionRouter:
             "otherwise use beginner. language should identify the student's language. "
             "topic should preserve the complete task/question in concise form. "
             "Use clarification_needed=true only when essential information is missing.\n"
+            "engine_capability must be an exact ID from the contracts below only when the question requests that calculation. "
+            "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
+            "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
             "Subject-engine contracts (do not invent missing values): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
