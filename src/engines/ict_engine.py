@@ -92,10 +92,57 @@ def _expression_truth(p: dict[str, Any]) -> dict[str, Any]:
             "row_count": len(rows), "expression": source}
 
 
+
+def _base_arithmetic(p: dict[str, Any]) -> dict[str, Any]:
+    """Perform exact integer arithmetic on values written in any supported base."""
+    try:
+        left_text, right_text = str(p["left"]).strip(), str(p["right"]).strip()
+        source = int(p["source_base"])
+        target = int(p.get("target_base", source))
+        operator = str(p["operator"]).strip().upper()
+        if source not in (2, 8, 10, 16) or target not in (2, 8, 10, 16):
+            raise ValueError
+        if not left_text or not right_text or max(len(left_text), len(right_text)) > 4096:
+            raise ValueError
+        pattern = {2: r"[+-]?[01]+", 8: r"[+-]?[0-7]+", 10: r"[+-]?[0-9]+", 16: r"[+-]?[0-9a-fA-F]+"}[source]
+        if re.fullmatch(pattern, left_text) is None or re.fullmatch(pattern, right_text) is None:
+            raise ValueError
+        left, right = int(left_text, source), int(right_text, source)
+        if operator == "ADD": result = left + right
+        elif operator == "SUBTRACT": result = left - right
+        elif operator == "MULTIPLY": result = left * right
+        elif operator in ("DIVIDE", "MODULO"):
+            if right == 0: return {"ok": False, "error": "division_by_zero"}
+            quotient = abs(left) // abs(right) * (-1 if (left < 0) != (right < 0) else 1)
+            remainder = left - quotient * right
+            result = quotient if operator == "DIVIDE" else remainder
+        elif operator == "AND": result = left & right
+        elif operator == "OR": result = left | right
+        elif operator == "XOR": result = left ^ right
+        else: return {"ok": False, "error": "unsupported_arithmetic_operator"}
+        digits = "0123456789ABCDEF"
+        def encode(number: int) -> str:
+            if number == 0: return "0"
+            sign = "-" if number < 0 else ""
+            number = abs(number)
+            output = []
+            while number:
+                number, remainder = divmod(number, target)
+                output.append(digits[remainder])
+            return sign + "".join(reversed(output))
+        return {"ok": True, "left_decimal": left, "right_decimal": right,
+                "operator": operator, "result_decimal": result,
+                "result": encode(result), "source_base": source, "target_base": target,
+                "exact_integer_arithmetic": True}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_integer_or_base_arithmetic_input"}
+
+
 class ICTEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("ict","ICT",version="0.2.0")
         self.declare_capability(CapabilitySpec("base_conversion","Convert binary/octal/decimal/hex",lambda:_convert,("value","source_base","target_base")))
         self.declare_capability(CapabilitySpec("truth_table","Generate Boolean logic truth table",lambda:_truth,("operator",)))
+        self.declare_capability(CapabilitySpec("base_arithmetic", "Exact signed integer arithmetic across binary, octal, decimal and hexadecimal", lambda: _base_arithmetic, ("left", "right", "source_base", "operator"), version="1.0.0"))
         self.declare_capability(CapabilitySpec("boolean_expression_truth_table","Evaluate a Boolean expression for all variable combinations",lambda:_expression_truth,("expression",)))
 def create_engine()->ICTEngine: return ICTEngine()
