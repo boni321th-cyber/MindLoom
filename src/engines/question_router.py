@@ -71,7 +71,7 @@ class QuestionRouter:
         )
         prompt = (
             "Analyze this student's question and return JSON with exactly these keys: "
-            "subject, intent, topic, language, level, clarification_needed, clarification, expression, equation, graph_expression. "
+            "subject, intent, topic, language, level, clarification_needed, clarification, expression, equation, graph_expression, engine_capability, engine_payload. "
             "equation must be one complete single-variable equation copied verbatim from the student's question, otherwise empty. "
             "graph_expression must be a single-variable function expression copied verbatim, otherwise empty. "
             "expression must be a plain numeric arithmetic expression copied from the student's question "
