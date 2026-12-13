@@ -22,7 +22,7 @@ class ExecutionOrchestrator:
         # Select reusable tools from validated extracted inputs, not subject labels.
         if route.get("expression"):
             candidates.append(("safe_arithmetic", {"expression": route["expression"]}))
-        if route.get("equation"):
+        if route.get("equation") and route.get("engine_capability") != "linear_equation":
             candidates.append(("symbolic_math", {"equation": route["equation"]}))
         if route.get("graph_expression"):
             candidates.append(("graph_engine", {"graph_expression": route["graph_expression"]}))
