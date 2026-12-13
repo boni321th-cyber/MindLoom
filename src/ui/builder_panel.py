@@ -7,8 +7,93 @@ from src.engines.trusted_source_retriever import TrustedSourceRetriever
 from src.engines.evidence_verifier import EvidenceVerifier
 from src.engines.claim_evidence_auditor import ClaimEvidenceAuditor, extract_claims
 
+from src.engines.rag_knowledge_base import RAGKnowledgeBase
+from src.engines.rag_reasoning import SharedRAGReasoner
+
+
+def _render_knowledge_upload():
+    """Document upload and explicit review controls for the persistent shared RAG store."""
+    st.markdown("#### Knowledge ভান্ডার")
+    store = RAGKnowledgeBase()
+    stats = store.stats()
+    st.caption(
+        f"ডকুমেন্ট: {stats['documents']} · Chunks: {stats['chunks']} · "
+        f"Approved: {stats['approved_chunks']} · Pending review: {stats['pending_chunks']}"
+    )
+    uploaded = st.file_uploader(
+        "ডকুমেন্ট আপলোড",
+        type=["pdf", "docx", "txt", "md", "markdown"],
+        key="mindloom_knowledge_upload",
+        help="PDF, DOCX, TXT বা Markdown। আপলোডের পর প্রতিটি chunk review না হওয়া পর্যন্ত RAG উত্তরে ব্যবহার হবে না।",
+    )
+    subject = st.selectbox(
+        "ডকুমেন্টের বিষয় (ঐচ্ছিক)",
+        ["general", "biology", "geography", "chemistry", "physics",
+         "mathematics", "ict", "statistics", "economics"],
+        key="mindloom_upload_subject",
+        format_func=lambda value: "সাধারণ / সব বিষয়" if value == "general" else value.title(),
+    )
+    if st.button("Knowledge ভান্ডারে যোগ করো", disabled=uploaded is None,
+                 use_container_width=True, key="mindloom_ingest_document"):
+        try:
+            result = store.ingest(uploaded.name, uploaded.getvalue(), subject=subject)
+            if result.get("duplicate"):
+                st.info("এই একই ডকুমেন্ট আগে থেকেই ভান্ডারে আছে।")
+            else:
+                st.success(
+                    f"ডকুমেন্ট সংরক্ষিত: {result['chunks_added']}টি chunk তৈরি হয়েছে। "
+                    "মানব review সম্পন্ন না হওয়া পর্যন্ত এগুলো search evidence হবে না।"
+                )
+                if result.get("pages_needing_ocr"):
+                    st.warning(f"{result['pages_needing_ocr']}টি PDF page-এ selectable text নেই; OCR প্রয়োজন।")
+            st.rerun()
+        except Exception as exc:
+            st.error(f"ডকুমেন্ট process করা যায়নি: {type(exc).__name__}: {exc}")
+
+    pending = store.pending_documents()
+    if pending:
+        with st.expander(f"Review queue ({len(pending)})", expanded=False):
+            reviewer = st.text_input("Reviewer পরিচয়", key="mindloom_rag_reviewer")
+            rationale = st.text_area(
+                "Review rationale",
+                key="mindloom_rag_review_rationale",
+                placeholder="মূল ডকুমেন্টের সঙ্গে মিলিয়ে কী যাচাই করেছেন লিখুন।",
+                height=70,
+            )
+            for document in pending:
+                st.write(
+                    f"**{document['title']}** · {document['subject']} · "
+                    f"{document['chunk_count']} chunks"
+                )
+                st.caption(f"{document['filename']} · SHA-256: {document['sha256'][:16]}…")
+                left, right = st.columns(2)
+                with left:
+                    if st.button("Approve", key=f"rag_approve_{document['document_id']}",
+                                 disabled=not reviewer.strip() or not rationale.strip(),
+                                 use_container_width=True):
+                        try:
+                            store.review_document(document["document_id"], True, reviewer, rationale)
+                            st.success("Review সম্পন্ন; approved chunks এখন retrieval-এ আসবে।")
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"Review ব্যর্থ: {type(exc).__name__}")
+                with right:
+                    if st.button("Reject", key=f"rag_reject_{document['document_id']}",
+                                 disabled=not reviewer.strip() or not rationale.strip(),
+                                 use_container_width=True):
+                        try:
+                            store.review_document(document["document_id"], False, reviewer, rationale)
+                            st.warning("ডকুমেন্টের chunks reject করা হয়েছে।")
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"Review ব্যর্থ: {type(exc).__name__}")
+
+
+
 
 def render_builder_panel(managers):
+    _render_knowledge_upload()
+    st.divider()
     st.subheader("MindLoom-কে যেকোনো প্রশ্ন করো")
     st.caption(
         "কোনো আগে থেকে বাছাই করা subject বা topic নেই। তোমার প্রশ্ন বুঝে MindLoom নিজেই বিষয়, "
@@ -93,6 +178,8 @@ def render_builder_panel(managers):
             route["subject"], route.get("original_question") or route["topic"]
         )
         evidence = evidence_result.get("evidence")
+        rag_result = SharedRAGReasoner().retrieve(original_question, route["subject"])
+        rag_matches = rag_result.get("matches", [])
 
         with st.spinner("বিশ্বস্ত প্রকাশ্য উৎস খুঁজছি..."):
             trusted_result = TrustedSourceRetriever().retrieve(original_question)
@@ -112,6 +199,7 @@ def render_builder_panel(managers):
         st.session_state.question_route = route
         st.session_state.task_plan = plan
         st.session_state.knowledge_evidence = evidence_result
+        st.session_state.rag_evidence = rag_result
         st.session_state.trusted_sources = trusted_sources
         st.session_state.evidence_verification = evidence_verification
         st.session_state.math_result = math_result
@@ -127,6 +215,17 @@ def render_builder_panel(managers):
                     st.caption(validation.get("warning", ""))
 
 
+        if rag_matches:
+            st.success(f"RAG থেকে {len(rag_matches)}টি approved evidence chunk পাওয়া গেছে।")
+            for citation in rag_result.get("citations", []):
+                st.caption(
+                    f"Citation: {citation['title']} · {citation['filename']} · {citation['locator']} "
+                    f"· Reviewer: {citation['reviewer']}"
+                )
+            if rag_result.get("comparison", {}).get("has_potential_conflicts"):
+                st.warning("একাধিক উৎসে সম্ভাব্য সংখ্যাগত বিরোধ আছে; উত্তর তৈরির সময় তা আলাদা করে উল্লেখ করতে হবে।")
+        else:
+            st.info("আপলোড করা Knowledge ভান্ডারে এই প্রশ্নের জন্য approved evidence নেই।")
         if evidence:
             st.success(f"স্থানীয় নোট পাওয়া গেছে: {evidence['source_path']}")
             st.caption(f"SHA-256: {evidence['sha256']}")
