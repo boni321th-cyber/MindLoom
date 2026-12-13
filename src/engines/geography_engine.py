@@ -13,6 +13,8 @@ _EARTH_RADIUS_M = 6_371_008.8
 
 
 def _coordinate(lat: object, lon: object) -> tuple[float, float]:
+    if isinstance(lat, bool) or isinstance(lon, bool):
+        raise ValueError("boolean_coordinate")
     latitude, longitude = float(lat), float(lon)
     if not math.isfinite(latitude) or not math.isfinite(longitude):
         raise ValueError("coordinates_must_be_finite")
@@ -47,11 +49,16 @@ def _distance(payload: dict) -> dict:
 def _polygon_area(payload: dict) -> dict:
     try:
         points = payload["coordinates"]
-        if not isinstance(points, (list, tuple)) or len(points) < 3 or len(points) > 100000:
+        if not isinstance(points, (list, tuple)) or len(points) < 3 or len(points) > 10000:
             raise ValueError
+        if any(not isinstance(point, (list, tuple)) or len(point) != 2 for point in points):
+            raise ValueError("each_vertex_must_be_lat_lon_pair")
         coords = [_coordinate(point[0], point[1]) for point in points]
         if coords[0] != coords[-1]:
             coords.append(coords[0])
+        vertices = coords[:-1]
+        if len(set(vertices)) < 3 or any(a == b for a, b in zip(coords, coords[1:])):
+            raise ValueError("polygon_requires_three_distinct_adjacent_vertices")
         total = 0.0
         for (lat1, lon1), (lat2, lon2) in zip(coords, coords[1:]):
             delta_lon = (lon2 - lon1 + math.pi) % (2 * math.pi) - math.pi
@@ -59,6 +66,8 @@ def _polygon_area(payload: dict) -> dict:
         area = abs(total) * (_EARTH_RADIUS_M ** 2) / 2
         sphere_area = 4 * math.pi * (_EARTH_RADIUS_M ** 2)
         area = min(area, sphere_area - area)
+        if not math.isfinite(area) or area <= 1e-6:
+            raise ValueError("degenerate_polygon")
         return {"ok": True, "area_m2": area, "area_km2": area / 1_000_000,
                 "model": "spherical polygon area; coordinates are [latitude, longitude]"}
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
