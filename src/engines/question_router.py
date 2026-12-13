@@ -3,33 +3,41 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "biology": {"dna_sequence_analysis": ({"sequence"}, set())},
+    "biology": {
+        "domain_query": ({"query"}, set()),"dna_sequence_analysis": ({"sequence"}, set())},
     "geography": {
+        "domain_query": ({"query"}, set()),
         "great_circle_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
         "spherical_polygon_area": ({"coordinates"}, set()),
     },
     "chemistry": {
+        "domain_query": ({"query"}, set()),
         "molecule_analysis": ({"smiles"}, set()),
         "reaction_balance": ({"reactants", "products"}, set()),
         "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
     },
     "physics": {
+        "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
         "linear_kinematics": ({"initial_velocity_m_s", "acceleration_m_s2", "time_s"}, set()),
         "work_and_energy": ({"force_n", "displacement_m", "mass_kg", "speed_m_s"}, {"angle_deg"}),
     },
-    "mathematics": {"linear_equation": ({"equation"}, set())},
+    "mathematics": {
+        "domain_query": ({"query"}, set()),"linear_equation": ({"equation"}, set())},
     "ict": {
+        "domain_query": ({"query"}, set()),
         "base_conversion": ({"value", "source_base", "target_base"}, set()),
         "truth_table": ({"operator"}, set()),
         "boolean_expression_truth_table": ({"expression"}, set()),
     },
     "statistics": {
+        "domain_query": ({"query"}, set()),
         "descriptive_statistics": ({"values"}, set()),
         "frequency_table": ({"values"}, set()),
         "pearson_correlation": ({"x", "y"}, set()),
     },
     "economics": {
+        "domain_query": ({"query"}, set()),
         "market_equilibrium": ({"demand_intercept", "demand_slope", "supply_intercept", "supply_slope"}, set()),
         "price_elasticity": ({"quantity_initial", "quantity_final", "price_initial", "price_final"}, set()),
     },
@@ -84,10 +92,11 @@ class QuestionRouter:
             "otherwise use beginner. language should identify the student's language. "
             "topic should preserve the complete task/question in concise form. "
             "Use clarification_needed=true only when essential information is missing.\n"
-            "engine_capability must be an exact ID from the contracts below only when the question requests that calculation. "
+            "For every conceptual, factual, explanatory, comparative or analytical question in a supported subject, select domain_query and set query to the complete student question copied verbatim. For a more specific supported calculation, select its calculation capability instead. "
+            "engine_capability must be an exact ID from the contracts below only. "
             "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
             "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
-            "Subject-engine contracts (do not invent missing values): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
+            "Subject-engine contracts (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
 
