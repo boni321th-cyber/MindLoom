@@ -51,9 +51,10 @@ class SharedRAGTests(unittest.TestCase):
         from src.engines import rag_knowledge_base
         from src.engines.ict_engine import ICTEngine
         rag_knowledge_base.DEFAULT_DB = Path(self.temp.name) / "shared.sqlite3"
-        result = self.store.ingest("ict-notes.txt",
+        shared_store = RAGKnowledgeBase(rag_knowledge_base.DEFAULT_DB)
+        result = shared_store.ingest("ict-notes.txt",
             b"Binary number representation uses positional place values.", subject="ict")
-        self.store.review_document(result["document_id"], True, "reviewer", "Checked source")
+        shared_store.review_document(result["document_id"], True, "reviewer", "Checked source")
         engine = ICTEngine()
         found = engine.execute("knowledge_search", {"query": "binary number representation"})
         self.assertTrue(found["ok"])
