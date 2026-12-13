@@ -1,38 +1,39 @@
-"""Shared evidence store for unified subject engines.
+"""Evidence-gated knowledge lifecycle shared by all unified subject engines.
 
-This module contains no curriculum, chapter, topic, lesson, or sample facts.
-Subject engines accept only explicitly supplied, traceable source passages.
+No curriculum or sample facts are bundled. A passage is only retrievable after
+an explicit, attributable review decision. Source integrity is not proof of truth.
 """
 from __future__ import annotations
 
 import hashlib
+import re
+from datetime import datetime, timezone
 from threading import RLock
 from typing import Any
 
-from src.engines.demand_driven_subject_engine import (
-    CapabilitySpec,
-    DemandDrivenSubjectEngine,
-)
+from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+
+_TOKEN = re.compile(r"[\\w\\u0980-\\u09ff]+", re.UNICODE)
 
 
 class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
-    """One subject engine with auditable, approval-gated source knowledge."""
+    """One subject-facing engine with traceable, review-gated source knowledge."""
 
     def __init__(self, subject_id: str, display_name: str, version: str = "1.0") -> None:
         super().__init__(subject_id, display_name, version)
         self._knowledge: dict[str, dict[str, Any]] = {}
         self._knowledge_lock = RLock()
-        self.declare_capability(
-            CapabilitySpec(
-                "knowledge_search",
-                f"Search approved, traceable {display_name} source passages",
-                loader=lambda: self._search_knowledge,
-                required_fields=("query",),
-                version="1.0",
-            )
-        )
+        self.declare_capability(CapabilitySpec(
+            "knowledge_search",
+            f"Retrieve approved, traceable {display_name} source passages",
+            loader=lambda: self._search_knowledge,
+            required_fields=("query",),
+            version="1.0",
+        ))
 
     def ingest_source_passages(self, passages: list[dict[str, Any]]) -> dict[str, Any]:
+        if not isinstance(passages, list):
+            return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": len(self._knowledge)}
         accepted = rejected = duplicates = 0
         with self._knowledge_lock:
             for item in passages:
@@ -42,19 +43,24 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 passage_id = str(item.get("id", "")).strip()
                 passage_text = str(item.get("text", "")).strip()
                 source = item.get("source")
-                if (
-                    not passage_id
-                    or not passage_text
-                    or not isinstance(source, dict)
+                if (not passage_id or not passage_text or not isinstance(source, dict)
                     or not str(source.get("title", "")).strip()
-                    or not str(source.get("locator", "")).strip()
-                ):
+                    or not str(source.get("locator", "")).strip()):
                     rejected += 1
                     continue
+                # Never accept an imported approval flag or caller-supplied digest.
                 digest = hashlib.sha256(passage_text.encode("utf-8")).hexdigest()
+                source_record = {
+                    "title": str(source["title"]).strip()[:240],
+                    "locator": str(source["locator"]).strip()[:240],
+                }
+                for optional in ("url", "edition", "publisher", "published_at", "document_sha256"):
+                    value = source.get(optional)
+                    if value is not None and str(value).strip():
+                        source_record[optional] = str(value).strip()[:1000]
                 existing = self._knowledge.get(passage_id)
                 if existing:
-                    if existing["content_sha256"] == digest and existing["source"] == source:
+                    if existing["content_sha256"] == digest and existing["source"] == source_record:
                         duplicates += 1
                     else:
                         rejected += 1
@@ -62,70 +68,75 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 self._knowledge[passage_id] = {
                     "id": passage_id,
                     "text": passage_text,
-                    "source": dict(source),
+                    "source": source_record,
                     "content_sha256": digest,
-                    "review_status": "pending",
+                    "review": None,
                 }
                 accepted += 1
-        return {
-            "accepted": accepted,
-            "rejected": rejected,
-            "duplicates": duplicates,
-            "stored": len(self._knowledge),
-        }
+        return {"accepted": accepted, "rejected": rejected, "duplicates": duplicates,
+                "stored": len(self._knowledge)}
 
-    def review_passage(self, passage_id: str, approved: bool) -> bool:
+    def review_passage(self, passage_id: str, approved: bool, *, reviewer: str = "",
+                       rationale: str = "") -> bool:
+        reviewer = str(reviewer).strip()
+        rationale = str(rationale).strip()
+        if not reviewer or not rationale:
+            return False
         with self._knowledge_lock:
             passage = self._knowledge.get(str(passage_id))
             if passage is None:
                 return False
-            passage["review_status"] = "approved" if approved else "rejected"
+            passage["review"] = {
+                "status": "approved" if approved else "rejected",
+                "reviewer": reviewer[:160],
+                "rationale": rationale[:1000],
+                "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            }
             return True
 
     def _search_knowledge(self, payload: dict[str, Any]) -> dict[str, Any]:
-        query = str(payload.get("query", "")).strip().casefold()
+        query = str(payload.get("query", "")).strip()
         if not query:
             return {"ok": False, "error": "query_required"}
+        terms = {t.casefold() for t in _TOKEN.findall(query) if len(t) > 1}
+        if not terms:
+            return {"ok": False, "error": "query_has_no_searchable_terms"}
         with self._knowledge_lock:
-            matches = [
-                {
-                    "id": item["id"],
-                    "text": item["text"],
-                    "source": dict(item["source"]),
-                    "content_sha256": item["content_sha256"],
-                }
-                for item in self._knowledge.values()
-                if item["review_status"] == "approved"
-                and query in item["text"].casefold()
-            ]
-            approved_count = sum(
-                item["review_status"] == "approved"
-                for item in self._knowledge.values()
-            )
+            candidates = []
+            approved_count = 0
+            for item in self._knowledge.values():
+                review = item["review"]
+                if not review or review["status"] != "approved":
+                    continue
+                approved_count += 1
+                passage_terms = {t.casefold() for t in _TOKEN.findall(item["text"]) if len(t) > 1}
+                overlap = len(terms & passage_terms)
+                if overlap:
+                    candidates.append({
+                        "id": item["id"], "text": item["text"],
+                        "source": dict(item["source"]),
+                        "content_sha256": item["content_sha256"],
+                        "review": dict(review),
+                        "retrieval": {"matched_terms": overlap, "query_terms": len(terms),
+                                      "coverage": round(overlap / len(terms), 3)},
+                    })
+        candidates.sort(key=lambda row: (row["retrieval"]["coverage"], row["retrieval"]["matched_terms"]), reverse=True)
         return {
-            "ok": True,
-            "matches": matches,
+            "ok": True, "matches": candidates[:20],
             "coverage": "approved_source_passages",
             "approved_passage_count": approved_count,
-            "warning": None if matches else (
-                "No approved source passage matches. Do not invent subject facts."
+            "warning": None if candidates else (
+                "No approved source passage matched. Do not invent subject facts; request a source."
             ),
+            "verification_scope": "Attributable human review and content integrity metadata; retrieval overlap is not proof of factual truth.",
         }
 
     def coverage(self) -> dict[str, Any]:
         with self._knowledge_lock:
-            counts = {
-                state: sum(
-                    item["review_status"] == state
-                    for item in self._knowledge.values()
-                )
-                for state in ("pending", "approved", "rejected")
-            }
-        return {
-            "subject": self.subject_id,
-            "total_passages": sum(counts.values()),
-            "approved_passages": counts["approved"],
-            "pending_passages": counts["pending"],
-            "rejected_passages": counts["rejected"],
-            "status": "source_gated",
-        }
+            counts = {"pending": 0, "approved": 0, "rejected": 0}
+            for item in self._knowledge.values():
+                status = (item["review"] or {}).get("status", "pending")
+                counts[status] += 1
+        return {"subject": self.subject_id, "total_passages": sum(counts.values()),
+                "approved_passages": counts["approved"], "pending_passages": counts["pending"],
+                "rejected_passages": counts["rejected"], "status": "source_gated"}
