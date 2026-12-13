@@ -230,9 +230,14 @@ def render_builder_panel(managers):
             if item.get("capability") not in {"safe_arithmetic", "symbolic_math", "graph_engine"}
         ]
         if subject_engine_runs:
-            with st.expander("Subject Engine-এর গণনার ফলাফল", expanded=True):
+            with st.expander("Subject Engine-এর ফলাফল ও evidence", expanded=True):
                 for item in subject_engine_runs:
                     st.write(f"**{item.get('subject', route['subject'])} · {item.get('capability')}**")
+                    if item.get("capability") == "domain_query" and item.get("ok"):
+                        matches = item.get("result", {}).get("matches", [])
+                        st.caption(f"এই প্রশ্নের জন্য যাচাইকৃত source match: {len(matches)}")
+                        if not matches:
+                            st.warning("এই Subject Engine-এর অনুমোদিত উৎসে মিল পাওয়া যায়নি। AI-কে এই বিষয়ে যাচাইহীন তথ্য বানাতে দেওয়া উচিত নয়।")
                     if item.get("ok"):
                         st.caption(f"Output validation: {item.get('release_status', 'needs_review')}")
                         st.code(json.dumps(item.get("result"), ensure_ascii=False, indent=2, default=str)[:5000])
