@@ -10,6 +10,8 @@ from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngi
 def _convert(p: dict[str, Any]) -> dict[str, Any]:
     raw, source, target = str(p.get("value", "")).strip(), str(p.get("source_base", "")).strip(), str(p.get("target_base", "")).strip()
     try:
+        if not raw or len(raw) > 4096:
+            raise ValueError
         a, b = int(source), int(target)
         if a not in (2, 8, 10, 16) or b not in (2, 8, 10, 16): raise ValueError
         digit_pattern = {2: r"[01]+", 8: r"[0-7]+", 10: r"[0-9]+", 16: r"[0-9a-fA-F]+"}[a]
@@ -55,7 +57,10 @@ def _expression_truth(p: dict[str, Any]) -> dict[str, Any]:
         tree = ast.parse(translated, mode="eval")
     except SyntaxError:
         return {"ok": False, "error": "invalid_boolean_expression"}
-    variables = sorted({node.id.upper() for node in ast.walk(tree) if isinstance(node, ast.Name)})
+    nodes = list(ast.walk(tree))
+    if len(nodes) > 128:
+        return {"ok": False, "error": "boolean_expression_too_complex"}
+    variables = sorted({node.id.upper() for node in nodes if isinstance(node, ast.Name)})
     if not variables or len(variables) > 8 or any(not re.fullmatch(r"[A-Z]", name) for name in variables):
         return {"ok": False, "error": "expression_requires_one_to_eight_single_letter_variables"}
     def evaluate(node, values):
@@ -71,6 +76,10 @@ def _expression_truth(p: dict[str, Any]) -> dict[str, Any]:
             if isinstance(node.op, ast.BitOr): return left or right
             return left != right
         raise ValueError("unsupported_boolean_expression")
+    allowed_nodes = (ast.Expression, ast.Name, ast.UnaryOp, ast.Invert, ast.BinOp,
+                     ast.BitAnd, ast.BitOr, ast.BitXor, ast.Load)
+    if any(not isinstance(node, allowed_nodes) for node in nodes):
+        return {"ok": False, "error": "unsupported_boolean_expression"}
     rows = []
     for bits in itertools.product((0, 1), repeat=len(variables)):
         assignment = dict(zip(variables, bits))
