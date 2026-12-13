@@ -68,7 +68,7 @@ def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]
     if not isinstance(payload, bytes):
         raise TypeError("Document payload must be bytes.")
     if len(payload) > MAX_DOCUMENT_BYTES:
-        raise ValueError("The uploaded document exceeds the 50 MiB limit.")
+        raise ValueError(f"The uploaded document exceeds the configured {MAX_DOCUMENT_BYTES}-byte limit.")
     if not payload:
         raise ValueError("The uploaded document is empty.")
     suffix = Path(filename).suffix.lower()
