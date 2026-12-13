@@ -76,6 +76,51 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         return {"accepted": accepted, "rejected": rejected, "duplicates": duplicates,
                 "stored": len(self._knowledge)}
 
+    def ingest_document_result(self, ingestion_result: dict[str, Any]) -> dict[str, Any]:
+        """Ingest extracted PDF pages without auto-approving factual content."""
+        if not isinstance(ingestion_result, dict) or ingestion_result.get("ok") is not True:
+            return {"accepted": 0, "rejected": 1, "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "invalid_ingestion_result"}
+        source = ingestion_result.get("source")
+        pages = ingestion_result.get("pages")
+        if not isinstance(source, dict) or not isinstance(pages, list):
+            return {"accepted": 0, "rejected": 1, "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "missing_source_or_pages"}
+        source_subject = str(source.get("subject") or "").strip().lower()
+        if source_subject and source_subject != self.subject_id:
+            return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "subject_mismatch"}
+        title = str(source.get("title") or "").strip()
+        document_digest = str(source.get("sha256") or "").strip().lower()
+        if not title or not re.fullmatch(r"[a-f0-9]{64}", document_digest):
+            return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "invalid_source_provenance"}
+        passages = []
+        rejected_pages = 0
+        for page in pages:
+            if not isinstance(page, dict) or page.get("status") != "extracted":
+                rejected_pages += 1
+                continue
+            page_number = page.get("page")
+            if not isinstance(page_number, int) or page_number < 1:
+                rejected_pages += 1
+                continue
+            passages.append({
+                "id": f"{document_digest}:page:{page_number}",
+                "text": str(page.get("text") or ""),
+                "source": {
+                    "title": title,
+                    "locator": f"page {page_number}",
+                    "document_sha256": document_digest,
+                    "filename": str(source.get("filename") or "")[:240],
+                },
+            })
+        result = self.ingest_source_passages(passages)
+        result["rejected"] += rejected_pages
+        result["status"] = "ingested_pending_review"
+        result["auto_approved"] = False
+        return result
+
     def review_passage(self, passage_id: str, approved: bool, *, reviewer: str = "",
                        rationale: str = "") -> bool:
         reviewer = str(reviewer).strip()
