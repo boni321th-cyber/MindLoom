@@ -75,7 +75,7 @@ def _correlation(p:dict[str,Any])->dict[str,Any]:
 
 class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
-        super().__init__("statistics","Statistics",version="0.1.0")
+        super().__init__("statistics","Statistics",version="0.2.0")
         self.declare_capability(CapabilitySpec("descriptive_statistics","Mean, median, mode, variance and standard deviation",lambda:_describe,("values",)))
         self.declare_capability(CapabilitySpec("frequency_table","Ungrouped frequency distribution",lambda:_frequency,("values",)))
         self.declare_capability(CapabilitySpec("pearson_correlation","Pearson correlation and covariance",lambda:_correlation,("x","y")))
