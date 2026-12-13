@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 from datetime import datetime, timezone
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 from typing import Any
@@ -105,8 +106,17 @@ class RAGKnowledgeBase:
         connection.execute("PRAGMA busy_timeout=30000")
         return connection
 
+    @contextmanager
+    def _session(self):
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def _initialize(self):
-        with self._lock, self._connect() as db:
+        with self._lock, self._session() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS documents (
                     document_id TEXT PRIMARY KEY,
@@ -167,7 +177,7 @@ class RAGKnowledgeBase:
                     f"{document_id}:{page['locator']}:{ordinal}:{chunk_digest}".encode()
                 ).hexdigest()
                 rows.append((chunk_id, page["locator"], ordinal, chunk, chunk_digest))
-        with self._lock, self._connect() as db:
+        with self._lock, self._session() as db:
             existing = db.execute("SELECT document_id FROM documents WHERE document_id=?",
                                   (document_id,)).fetchone()
             if existing:
@@ -192,7 +202,7 @@ class RAGKnowledgeBase:
                 "auto_approved": False, "sha256": digest}
 
     def pending_documents(self) -> list[dict[str, Any]]:
-        with self._connect() as db:
+        with self._session() as db:
             rows = db.execute("""SELECT d.document_id,d.filename,d.title,d.subject,d.sha256,
                 d.uploaded_at,COUNT(c.chunk_id) AS chunk_count
                 FROM documents d LEFT JOIN chunks c ON c.document_id=d.document_id
@@ -205,7 +215,7 @@ class RAGKnowledgeBase:
         if not reviewer or not rationale:
             raise ValueError("Reviewer and rationale are required.")
         status = "approved" if approved else "rejected"
-        with self._lock, self._connect() as db:
+        with self._lock, self._session() as db:
             result = db.execute("""UPDATE chunks SET review_status=?,reviewer=?,rationale=?,reviewed_at=?
                 WHERE document_id=? AND review_status='pending'""",
                 (status, reviewer[:160], rationale[:1000], _now(), document_id))
@@ -223,13 +233,15 @@ class RAGKnowledgeBase:
         if not terms:
             return {"ok": True, "matches": [], "status": "empty_query"}
         subject_key = str(subject or "").strip().lower().replace(" ", "_")
+        subject_key = {"math": "mathematics", "geo": "geography",
+                       "computer_science": "ict", "computer_ict": "ict"}.get(subject_key, subject_key)
         clauses, params = ["c.review_status='approved'"], []
         if subject_key:
             clauses.append("(c.subject=? OR c.subject='general')")
             params.append(subject_key)
         where = " AND ".join(clauses)
         matches = []
-        with self._connect() as db:
+        with self._session() as db:
             if self.fts_available:
                 match_query = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
                 try:
@@ -275,7 +287,7 @@ class RAGKnowledgeBase:
                 "retrieval_method": "sqlite_fts5" if self.fts_available else "lexical_fallback"}
 
     def stats(self) -> dict[str, Any]:
-        with self._connect() as db:
+        with self._session() as db:
             docs = db.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
             chunks = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
             statuses = {row[0]: row[1] for row in db.execute(
