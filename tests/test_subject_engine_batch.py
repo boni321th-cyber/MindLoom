@@ -215,6 +215,10 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertAlmostEqual(result["result"]["pearson_r"], 1.0)
 
+    def test_global_core_process_instance_is_reused(self):
+        from src.engines.global_core import get_global_core
+        self.assertIs(get_global_core(), get_global_core())
+
     def test_global_core_lazy_subject_routing(self):
         core = GlobalCore()
         self.assertEqual(core.health()["instantiated_subjects"], [])
