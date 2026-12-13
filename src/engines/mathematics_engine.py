@@ -12,17 +12,17 @@ def _solve(p: dict[str, Any]) -> dict[str, Any]:
     result = SymbolicMathExecutor().solve(str(p.get("equation", "")))
     if not result.get("ok"):
         return result
-    if result.get("degree") != 1:
-        return {"ok": False, "status": "unsupported_degree",
-                "error": "This registered capability currently solves first-degree equations only.",
-                "solver_status": result.get("status")}
     return {
         "ok": True,
         "equation": result["equation"],
+        "degree": result["degree"],
+        "standard_form": result["standard_form"],
         "solutions": [item["exact"] for item in result["solutions"]],
         "verified_solutions": result["solutions"],
         "verification": result["verification"],
         "method": result["engine"],
+        "solver_status": result["status"],
+        "scope": "Real roots of single-variable polynomial equations up to degree four.",
     }
 
 
@@ -32,7 +32,7 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
     def __init__(self) -> None:
         super().__init__("mathematics", "Mathematics", version="1.0.0")
         self.declare_capability(CapabilitySpec(
-            "linear_equation", "Solve and substitute-check a first-degree equation",
+            "linear_equation", "Solve and substitute-check a polynomial equation up to degree four",
             lambda: _solve, ("equation",), version="1.0.0"))
 
 
