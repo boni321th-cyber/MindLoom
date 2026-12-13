@@ -34,8 +34,6 @@ from src.rate_limiter import RateLimiter
 from src.engines.handwriting_engine import HandwritingEngine
 from src.engines.voice_engine import VoiceEngine
 from src.engines.lesson_player import LessonPlayer
-from src.engines.equation_lesson import equation_lesson
-from src.engines.quadratic_lesson import quadratic_lesson
 from src.engines.graph_topic import graph_topic_lesson
 from src.engines.concepts import concept_lesson
 from src.engines.diagram_lesson import diagram_lesson
@@ -257,6 +255,27 @@ def _render_trusted_sources():
         ))
 
 
+def _render_rag_citations(result):
+    if not isinstance(result, dict):
+        return
+    citations = result.get("citations") or []
+    comparison = result.get("comparison") or {}
+    with st.expander("আপলোড করা Knowledge থেকে Citation", expanded=bool(citations)):
+        if not citations:
+            st.info("এই উত্তরের জন্য uploaded knowledge base-এ approved evidence পাওয়া যায়নি।")
+        for index, source in enumerate(citations, 1):
+            st.write(f"{index}. {source.get('title', 'Source')} — {source.get('filename', '')}")
+            st.caption(
+                f"{source.get('locator', '')} · Reviewer: {source.get('reviewer', '')} · "
+                f"Document SHA-256: {str(source.get('document_sha256', ''))[:16]}…"
+            )
+        if comparison.get("has_potential_conflicts"):
+            st.warning(
+                "একাধিক approved source-এ সম্ভাব্য সংখ্যাগত বিরোধ শনাক্ত হয়েছে। "
+                "এটি স্বয়ংক্রিয় সিদ্ধান্ত নয়; মূল প্রেক্ষাপট মিলিয়ে দেখা প্রয়োজন।"
+            )
+
+
 def _render_claim_audit(audit):
     if not isinstance(audit, dict):
         return
@@ -301,6 +320,7 @@ def render_teaching_stage():
         else:
             st.warning("এই উত্তরের সঙ্গে মিল থাকা স্থানীয় উৎস পাওয়া যায়নি; AI উত্তরটি স্বাধীনভাবে যাচাই করা হয়নি।")
         _render_trusted_sources()
+        _render_rag_citations(st.session_state.get("rag_evidence"))
         _render_claim_audit(response.get("claim_audit"))
         render_response(st, response)
         return
