@@ -37,6 +37,25 @@ class SubjectEngineBatchTests(unittest.TestCase):
                                           rationale="Isolated unit test review"))
         self.assertEqual(len(e.execute("knowledge_search", {"query": "supplied"})["result"]["matches"]), 1)
 
+    def test_pdf_pages_enter_pending_source_review_state(self):
+        e = GeographyEngine()
+        digest = "a" * 64
+        result = e.ingest_document_result({
+            "ok": True,
+            "source": {"title": "Uploaded source", "filename": "source.pdf",
+                       "subject": "geography", "sha256": digest},
+            "pages": [
+                {"page": 3, "text": "Extracted page text for source review.",
+                 "status": "extracted"},
+                {"page": 4, "text": "", "status": "ocr_required"},
+            ],
+        })
+        self.assertEqual(result["accepted"], 1)
+        self.assertEqual(result["rejected"], 1)
+        self.assertFalse(result["auto_approved"])
+        self.assertEqual(e.coverage()["approved_passages"], 0)
+        self.assertEqual(e.coverage()["pending_passages"], 1)
+
     def test_ict_base_conversion(self):
         r = ICTEngine().execute("base_conversion", {"value": "101101", "source_base": 2, "target_base": 16})
         self.assertEqual(r["result"]["result"], "2D")
