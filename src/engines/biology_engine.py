@@ -24,7 +24,9 @@ def _sequence_analysis(payload: dict) -> dict:
         sequence = _normalise_sequence(payload.get("sequence"))
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
-    counts = {base: sequence.count(base) for base in "ACGTN"}
+    from collections import Counter
+    counts = Counter(sequence)
+    counts = {base: counts.get(base, 0) for base in "ACGTN"}
     known = len(sequence) - counts["N"]
     gc = ((counts["G"] + counts["C"]) / known * 100) if known else None
     complement = str.maketrans("ACGTN", "TGCAN")
