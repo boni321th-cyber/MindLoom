@@ -71,7 +71,26 @@ class EngineOutputValidator:
                 return self._blocked("Graph lesson structure or plotted data is invalid.")
             checks.append("lesson_and_plot_structure_valid")
         else:
-            return self._blocked("No validation contract exists for this capability.")
+            def safe_structure(value, depth=0):
+                if depth > 8:
+                    return False
+                if value is None or isinstance(value, (bool, int)):
+                    return True
+                if isinstance(value, float):
+                    return math.isfinite(value)
+                if isinstance(value, str):
+                    return len(value) <= 2_000_000
+                if isinstance(value, dict):
+                    return len(value) <= 256 and all(
+                        isinstance(key, str) and len(key) <= 128 and safe_structure(item, depth + 1)
+                        for key, item in value.items()
+                    )
+                if isinstance(value, (list, tuple)):
+                    return len(value) <= 10000 and all(safe_structure(item, depth + 1) for item in value)
+                return False
+            if not safe_structure(payload):
+                return self._blocked("Subject-engine output contains an invalid or non-finite structure.")
+            checks.append("bounded_output_structure_and_finite_numeric_values")
         if domain_checked:
             return {"ok": True, "status": "ready_with_checks", "release_decision": "ready_with_checks",
                     "display_allowed": True, "checks": checks, "independent_truth_verification": False,
