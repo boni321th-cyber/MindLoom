@@ -36,7 +36,17 @@ class SubjectEngineBatchTests(unittest.TestCase):
                     "query": "an arbitrary question outside any predefined chapter list"})
                 self.assertTrue(result["ok"])
                 self.assertEqual(result["result"]["matches"], [])
+                self.assertEqual(result["result"]["status"], "no_approved_evidence")
+                self.assertEqual(result["result"]["citations"], [])
                 self.assertIsNotNone(result["result"]["warning"])
+
+
+    def test_domain_query_rejects_non_text_and_oversized_queries(self):
+        engine = BiologyEngine()
+        self.assertEqual(engine.execute("domain_query", {"query": 123})["result"]["error"],
+                         "query_must_be_text")
+        self.assertEqual(engine.execute("domain_query", {"query": "x" * 4097})["result"]["error"],
+                         "query_too_long")
 
     def test_biology_never_imports_preapproved_content(self):
         e = BiologyEngine()
@@ -50,7 +60,11 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertFalse(e.review_passage("passage-1", True))
         self.assertTrue(e.review_passage("passage-1", True, reviewer="test reviewer",
                                           rationale="Isolated unit test review"))
-        self.assertEqual(len(e.execute("knowledge_search", {"query": "supplied"})["result"]["matches"]), 1)
+        found = e.execute("knowledge_search", {"query": "supplied"})
+        self.assertEqual(len(found["result"]["matches"]), 1)
+        self.assertEqual(found["result"]["status"], "evidence_found")
+        self.assertEqual(len(found["result"]["citations"]), 1)
+        self.assertEqual(found["result"]["citations"][0]["locator"], "page 1")
 
     def test_pdf_pages_enter_pending_source_review_state(self):
         e = GeographyEngine()
