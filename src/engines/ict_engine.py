@@ -45,11 +45,11 @@ def _expression_truth(p: dict[str, Any]) -> dict[str, Any]:
     source = str(p.get("expression", "")).strip()
     if not source or len(source) > 160:
         return {"ok": False, "error": "invalid_boolean_expression"}
-    translated = re.sub(r"\\bAND\\b", "&", source, flags=re.I)
-    translated = re.sub(r"\\bOR\\b", "|", translated, flags=re.I)
-    translated = re.sub(r"\\bXOR\\b", "^", translated, flags=re.I)
-    translated = re.sub(r"\\bNOT\\b", "~", translated, flags=re.I)
-    if re.fullmatch(r"[A-Za-z_&|~^()\\s]+", translated) is None:
+    translated = re.sub(r"\bAND\b", "&", source, flags=re.I)
+    translated = re.sub(r"\bOR\b", "|", translated, flags=re.I)
+    translated = re.sub(r"\bXOR\b", "^", translated, flags=re.I)
+    translated = re.sub(r"\bNOT\b", "~", translated, flags=re.I)
+    if re.fullmatch(r"[A-Za-z_&|~^()\s]+", translated) is None:
         return {"ok": False, "error": "unsupported_boolean_expression"}
     try:
         tree = ast.parse(translated, mode="eval")
