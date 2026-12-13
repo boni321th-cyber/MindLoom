@@ -12,10 +12,14 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
         if not all(math.isfinite(x) for x in (speed,angle,g,height)) or speed<0 or g<=0 or height<0 or not 0<=angle<=90: raise ValueError
         theta=math.radians(angle); vx=speed*math.cos(theta); vy=speed*math.sin(theta)
         flight=(vy+math.sqrt(vy*vy+2*g*height))/g
+        horizontal_range = vx * flight
+        maximum_height = height + vy * vy / (2 * g)
+        if not all(math.isfinite(x) for x in (vx, vy, flight, horizontal_range, maximum_height)):
+            raise ValueError("derived_projectile_result_not_finite")
         return {"ok":True,"model":"ideal projectile; no air resistance; flat landing surface",
                 "horizontal_velocity_m_s":vx,"vertical_velocity_m_s":vy,
-                "flight_time_s":flight,"horizontal_range_m":vx*flight,
-                "maximum_height_m":height+vy*vy/(2*g),"gravity_m_s2":g}
+                "             "flight_time_s":flight,"horizontal_range_m":horizontal_range,
+                "maximum_height_m":maximum_height,"gravity_m_s2":g}
     except (KeyError,TypeError,ValueError,OverflowError):
         return {"ok":False,"error":"invalid_projectile_inputs"}
 def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
@@ -25,6 +29,8 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
             raise ValueError
         v = u + a * t
         displacement = u * t + 0.5 * a * t * t
+        if not all(math.isfinite(x) for x in (v, displacement)):
+            raise ValueError("derived_kinematics_result_not_finite")
         return {"ok": True, "initial_velocity_m_s": u, "acceleration_m_s2": a,
                 "time_s": t, "final_velocity_m_s": v,
                 "displacement_m": displacement,
@@ -48,6 +54,8 @@ def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
             raise ValueError
         work = force * displacement * math.cos(math.radians(angle))
         kinetic = 0.5 * mass * speed * speed
+        if not math.isfinite(work) or not math.isfinite(kinetic):
+            raise ValueError("derived_energy_result_not_finite")
         return {"ok": True, "work_j": work, "kinetic_energy_j": kinetic,
                 "work_angle_deg": angle,
                 "assumptions": ["Constant force over the stated displacement.",
