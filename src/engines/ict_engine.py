@@ -1,7 +1,8 @@
 """Unified ICT engine: exact number-system conversion and Boolean truth tables."""
 from __future__ import annotations
 from typing import Any
-from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+from src.engines.demand_driven_subject_engine import CapabilitySpec
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _convert(p: dict[str, Any]) -> dict[str, Any]:
     raw, source, target = str(p.get("value", "")).strip(), str(p.get("source_base", "")).strip(), str(p.get("target_base", "")).strip()
@@ -35,7 +36,7 @@ def _truth(p: dict[str, Any]) -> dict[str, Any]:
             else: out=1-(a ^ b)
             rows.append({"A":a, **({"B":b} if b is not None else {}), "Y":out})
     return {"ok":True,"operator":op,"rows":rows}
-class ICTEngine(DemandDrivenSubjectEngine):
+class ICTEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("ict","ICT",version="0.1.0")
         self.declare_capability(CapabilitySpec("base_conversion","Convert binary/octal/decimal/hex",lambda:_convert,("value","source_base","target_base")))
