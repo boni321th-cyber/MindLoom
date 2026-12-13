@@ -82,6 +82,18 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertAlmostEqual(r["result"]["equilibrium_price"], 30)
         self.assertAlmostEqual(r["result"]["equilibrium_quantity"], 40)
 
+    def test_economics_market_surplus_and_nan_rejection(self):
+        engine = EconomicsEngine()
+        result = engine.execute("market_equilibrium", {
+            "demand_intercept": 100, "demand_slope": 2,
+            "supply_intercept": 10, "supply_slope": 1})
+        self.assertAlmostEqual(result["result"]["consumer_surplus"], 900)
+        self.assertAlmostEqual(result["result"]["producer_surplus"], 600)
+        invalid = engine.execute("market_equilibrium", {
+            "demand_intercept": float("nan"), "demand_slope": 2,
+            "supply_intercept": 10, "supply_slope": 1})
+        self.assertFalse(invalid["ok"])
+
     def test_economics_arc_elasticity(self):
         r = EconomicsEngine().execute("price_elasticity", {
             "quantity_initial": 100, "quantity_final": 80,
