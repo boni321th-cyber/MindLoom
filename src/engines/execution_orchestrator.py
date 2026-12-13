@@ -42,8 +42,8 @@ class ExecutionOrchestrator:
         engine_capability = str(route.get("engine_capability") or "").strip().lower()
         engine_payload = route.get("engine_payload")
         if engine_capability and isinstance(engine_payload, dict):
-            from src.engines.global_core import GlobalCore
-            subject_result = GlobalCore().route(subject, engine_capability, engine_payload)
+            from src.engines.global_core import get_global_core
+            subject_result = get_global_core().route(subject, engine_capability, engine_payload)
             if subject_result.get("ok"):
                 validation = self.validator.validate(engine_capability, subject_result.get("result"))
                 subject_result["validation"] = validation
