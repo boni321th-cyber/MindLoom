@@ -84,6 +84,34 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["graph_expression"], "x^2 - 4")
 
+    def test_extracts_only_question_grounded_subject_engine_inputs(self):
+        ai = FakeAI(
+            '{"subject":"physics","intent":"calculate","topic":"linear motion",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"","graph_expression":"",'
+            '"engine_capability":"linear_kinematics",'
+            '"engine_payload":{"initial_velocity_m_s":4,"acceleration_m_s2":3,"time_s":5}}'
+        )
+        result = QuestionRouter(ai).understand(
+            "Calculate linear motion with initial velocity 4 m/s, acceleration 3 m/s2 and time 5 s")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["engine_capability"], "linear_kinematics")
+        self.assertEqual(result["engine_payload"]["initial_velocity_m_s"], 4)
+
+    def test_discards_subject_engine_payload_with_invented_value(self):
+        ai = FakeAI(
+            '{"subject":"physics","intent":"calculate","topic":"linear motion",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"","graph_expression":"",'
+            '"engine_capability":"linear_kinematics",'
+            '"engine_payload":{"initial_velocity_m_s":4,"acceleration_m_s2":3,"time_s":9}}'
+        )
+        result = QuestionRouter(ai).understand(
+            "Calculate linear motion with initial velocity 4 m/s and acceleration 3 m/s2")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["engine_capability"], "")
+        self.assertEqual(result["engine_payload"], {})
+
     def test_no_model_client_returns_clear_error(self):
         ai = SimpleNamespace(client=None, models=[])
         result = QuestionRouter(ai).understand("Calculate 2 + 2")
