@@ -2,7 +2,8 @@
 from __future__ import annotations
 import math
 from typing import Any
-from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+from src.engines.demand_driven_subject_engine import CapabilitySpec
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _projectile(p:dict[str,Any])->dict[str,Any]:
     try:
@@ -17,7 +18,7 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
                 "maximum_height_m":height+vy*vy/(2*g),"gravity_m_s2":g}
     except (KeyError,TypeError,ValueError,OverflowError):
         return {"ok":False,"error":"invalid_projectile_inputs"}
-class PhysicsEngine(DemandDrivenSubjectEngine):
+class PhysicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("physics","Physics",version="0.1.0")
         self.declare_capability(CapabilitySpec("projectile_motion","Ideal projectile motion with explicit assumptions",lambda:_projectile,("speed_m_s","angle_deg")))
