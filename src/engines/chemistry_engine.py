@@ -25,8 +25,10 @@ def _parse_formula(formula: str) -> dict[str, int]:
         raise ValueError("invalid_formula")
     index = 0
 
-    def group(closing=None):
+    def group(closing=None, depth=0):
         nonlocal index
+        if depth > 32:
+            raise ValueError("formula_nesting_too_deep")
         counts = {}
         while index < len(value):
             char = value[index]
@@ -38,7 +40,7 @@ def _parse_formula(formula: str) -> dict[str, int]:
             if char in "([":
                 expected = ")" if char == "(" else "]"
                 index += 1
-                nested = group(expected)
+                nested = group(expected, depth + 1)
                 multiplier = number()
                 for element, amount in nested.items():
                     counts[element] = counts.get(element, 0) + amount * multiplier
@@ -131,7 +133,7 @@ def _chempy(p:dict[str,Any])->dict[str,Any]:
             return {"ok":True,"reactants":dict(r),"products":dict(prod),"tool":"ChemPy"}
         except ImportError:
             return _balance_internal(p["reactants"], p["products"])
-    except (ImportError, KeyError, TypeError, ValueError, ArithmeticError) as exc:
+    except (ImportError, KeyError, TypeError, ValueError, ArithmeticError, RecursionError) as exc:
         return {"ok":False,"error":"reaction_balance_failed","detail":str(exc)[:160]}
 
 
