@@ -1,7 +1,8 @@
 """Unified Chemistry engine with optional, lazy scientific-library adapters."""
 from __future__ import annotations
 from typing import Any
-from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+from src.engines.demand_driven_subject_engine import CapabilitySpec
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _rdkit(p:dict[str,Any])->dict[str,Any]:
     try:
@@ -29,7 +30,7 @@ def _cantera(p:dict[str,Any])->dict[str,Any]:
         return {"ok":True,"temperature_k":gas.T,"pressure_pa":gas.P,"mole_fractions":{name:float(gas[name].X[0]) for name in gas.species_names if gas[name].X[0]>1e-10},"tool":"Cantera"}
     except ImportError as exc: return {"ok":False,"error":"cantera_unavailable","detail":type(exc).__name__}
     except Exception as exc: return {"ok":False,"error":"cantera_calculation_failed","detail":type(exc).__name__}
-class ChemistryEngine(DemandDrivenSubjectEngine):
+class ChemistryEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("chemistry","Chemistry",version="0.1.0")
         self.declare_capability(CapabilitySpec("molecule_analysis","SMILES molecule formula and descriptors",lambda:_rdkit,("smiles",)))
