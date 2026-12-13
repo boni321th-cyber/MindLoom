@@ -178,6 +178,31 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertAlmostEqual(result["result"]["work_j"], 15)
         self.assertAlmostEqual(result["result"]["kinetic_energy_j"], 16)
 
+    def test_ict_boolean_expression_truth_table(self):
+        result = ICTEngine().execute("boolean_expression_truth_table", {
+            "expression": "A AND (B OR NOT C)"})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["row_count"], 8)
+        self.assertEqual(result["result"]["variables"], ["A", "B", "C"])
+
+    def test_ict_rejects_non_digit_base_conversion_input(self):
+        result = ICTEngine().execute("base_conversion", {
+            "value": "1_0", "source_base": 2, "target_base": 10})
+        self.assertFalse(result["ok"])
+
+    def test_statistics_sample_variance_and_quartiles(self):
+        result = StatisticsEngine().execute("descriptive_statistics", {
+            "values": [1, 2, 3, 4]})
+        self.assertAlmostEqual(result["result"]["sample_variance"], 1.6666666667)
+        self.assertAlmostEqual(result["result"]["first_quartile"], 1.75)
+        self.assertAlmostEqual(result["result"]["third_quartile"], 3.25)
+
+    def test_statistics_pearson_correlation(self):
+        result = StatisticsEngine().execute("pearson_correlation", {
+            "x": [1, 2, 3], "y": [2, 4, 6]})
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["pearson_r"], 1.0)
+
     def test_global_core_lazy_subject_routing(self):
         core = GlobalCore()
         self.assertEqual(core.health()["instantiated_subjects"], [])
