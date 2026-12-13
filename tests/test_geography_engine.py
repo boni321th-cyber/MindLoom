@@ -11,7 +11,16 @@ class GeographyEngineTests(unittest.TestCase):
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
         self.assertEqual(self.engine.coverage()["pending_passages"], 0)
         self.assertEqual({item["capability_id"] for item in self.engine.capability_manifest()},
-                         {"knowledge_search"})
+                         {"knowledge_search", "great_circle_distance", "spherical_polygon_area"})
+
+    def test_coordinate_calculation_capabilities_do_not_seed_knowledge(self):
+        distance = self.engine.execute("great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1})
+        area = self.engine.execute("spherical_polygon_area", {
+            "coordinates": [[0, 0], [0, 1], [1, 1], [1, 0]]})
+        self.assertTrue(distance["ok"])
+        self.assertTrue(area["ok"])
+        self.assertEqual(self.engine.coverage()["approved_passages"], 0)
 
     def test_ingestion_requires_traceable_source_and_explicit_id(self):
         result = self.engine.ingest_source_passages([
