@@ -24,6 +24,13 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         self._knowledge: dict[str, dict[str, Any]] = {}
         self._knowledge_lock = RLock()
         self.declare_capability(CapabilitySpec(
+            "domain_query",
+            f"Answer-domain evidence retrieval for any {display_name} question, without a fixed topic catalogue",
+            loader=lambda: self._search_knowledge,
+            required_fields=("query",),
+            version="1.0",
+        ))
+        self.declare_capability(CapabilitySpec(
             "knowledge_search",
             f"Retrieve approved, traceable {display_name} source passages",
             loader=lambda: self._search_knowledge,
