@@ -166,11 +166,27 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                                       "coverage": round(overlap / len(terms), 3)},
                     })
         candidates.sort(key=lambda row: (row["retrieval"]["coverage"], row["retrieval"]["matched_terms"]), reverse=True)
+        # All eight subject engines also query the same durable shared RAG database.
+        # The in-memory passage API remains useful for isolated tests and controlled ingestion.
+        shared = {"matches": [], "status": "shared_store_unavailable"}
+        try:
+            from src.engines.rag_knowledge_base import RAGKnowledgeBase
+            shared = RAGKnowledgeBase().retrieve(query, self.subject_id, limit=20)
+        except Exception as exc:
+            shared = {"matches": [], "status": "shared_store_error",
+                      "error": type(exc).__name__}
+        shared_matches = [{
+            "id": item["chunk_id"], "text": item["content"],
+            "source": item["source"], "review": item["review"],
+            "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
+        } for item in shared.get("matches", [])]
+        combined = shared_matches + candidates[:20]
         return {
-            "ok": True, "matches": candidates[:20],
-            "coverage": "approved_source_passages",
-            "approved_passage_count": approved_count,
-            "warning": None if candidates else (
+            "ok": True, "matches": combined[:30],
+            "coverage": "shared_persistent_rag_and_reviewed_engine_passages",
+            "approved_passage_count": approved_count + len(shared_matches),
+            "shared_rag_status": shared.get("status", "unknown"),
+            "warning": None if combined else (
                 "No approved source passage matched. Do not invent subject facts; request a source."
             ),
             "verification_scope": "Attributable human review and content integrity metadata; retrieval overlap is not proof of factual truth.",
