@@ -222,6 +222,26 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(r["result"]["result"], "15")
         self.assertEqual(core.health()["instantiated_subjects"], ["ict"])
 
+    def test_orchestrator_executes_unified_subject_engine(self):
+        from src.engines.execution_orchestrator import ExecutionOrchestrator
+        route = {
+            "ok": True, "subject": "physics", "intent": "calculate",
+            "original_question": "u=4, a=3, t=5",
+            "engine_capability": "linear_kinematics",
+            "engine_payload": {
+                "initial_velocity_m_s": 4,
+                "acceleration_m_s2": 3,
+                "time_s": 5,
+            },
+        }
+        result = ExecutionOrchestrator().execute(route)
+        self.assertEqual(result["status"], "executed")
+        execution = next(item for item in result["executions"]
+                         if item.get("capability") == "linear_kinematics")
+        self.assertTrue(execution["ok"])
+        self.assertEqual(execution["release_status"], "needs_review")
+        self.assertAlmostEqual(execution["result"]["final_velocity_m_s"], 19)
+
     def test_global_core_rejects_unknown_subject(self):
         self.assertEqual(GlobalCore().route("astronomy", "x", {})["status"], "unknown_subject")
 
