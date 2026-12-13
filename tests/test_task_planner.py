@@ -61,6 +61,18 @@ class TaskPlannerTests(unittest.TestCase):
         })
         self.assertNotIn("visualization_candidate", result["capabilities"])
 
+    def test_subject_engine_capability_is_added_to_execution_plan(self):
+        result = self.planner.plan({
+            "ok": True, "subject": "biology", "intent": "calculate",
+            "original_question": "Analyze DNA sequence ACGT",
+            "engine_capability": "dna_sequence_analysis",
+            "engine_payload": {"sequence": "ACGT"},
+        })
+        action = next(a for a in result["actions"]
+                      if a["capability"] == "dna_sequence_analysis")
+        self.assertEqual(action["status"], "ready_to_execute")
+        self.assertIn("dna_sequence_analysis", result["capabilities"])
+
     def test_graph_expression_plans_real_graph_engine(self):
         result = self.planner.plan({
             "ok": True, "subject": "math", "intent": "create",
