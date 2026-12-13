@@ -83,5 +83,30 @@ class SharedRAGTests(unittest.TestCase):
         self.assertEqual(self.store.stats()["documents"], 1)
 
 
+    def test_upload_rejects_non_bytes_payload(self):
+        with self.assertRaises(TypeError):
+            self.store.ingest("notes.txt", "not bytes")
+
+    def test_upload_rejects_payload_over_configured_limit(self):
+        from unittest.mock import patch
+        from src.engines import rag_knowledge_base
+        with patch.object(rag_knowledge_base, "MAX_DOCUMENT_BYTES", 4):
+            with self.assertRaisesRegex(ValueError, "50 MiB limit"):
+                self.store.ingest("notes.txt", b"12345")
+
+    def test_upload_requires_a_filename(self):
+        with self.assertRaises(ValueError):
+            self.store.ingest("", b"Some source text.")
+
+    def test_rag_rejects_oversized_query(self):
+        result = self.store.retrieve("x" * 4097, "biology")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "query_too_long")
+
+    def test_rag_handles_empty_and_punctuation_only_queries(self):
+        self.assertEqual(self.store.retrieve("", "biology")["status"], "empty_query")
+        self.assertEqual(self.store.retrieve("!!! ???", "biology")["status"], "empty_query")
+
+
 if __name__ == "__main__":
     unittest.main()
