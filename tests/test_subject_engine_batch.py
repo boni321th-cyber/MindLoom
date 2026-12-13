@@ -14,7 +14,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(e.coverage()["approved_passages"],0)
         e.ingest_source_passages([{"id":"p1","text":"Cell structure","source":{"title":"Textbook","locator":"p. 10"}}])
         self.assertEqual(e.execute("knowledge_search",{"query":"cell"})["result"]["matches"],[])
-        e._knowledge["p1"]["review_status"]="approved"
+        e.review_passage("p1", approved=True)
         self.assertEqual(len(e.execute("knowledge_search",{"query":"cell"})["result"]["matches"]),1)
 
     def test_ict_base_conversion(self):
@@ -48,7 +48,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
     def test_chemistry_declares_three_lazy_adapters(self):
         e=ChemistryEngine()
         self.assertEqual({x["capability_id"] for x in e.capability_manifest()},
-                         {"molecule_analysis","reaction_balance","chemical_equilibrium"})
+                         {"knowledge_search","molecule_analysis","reaction_balance","chemical_equilibrium"})
         self.assertTrue(all(x["state"]=="available" for x in e.capability_manifest()))
 
     def test_physics_projectile(self):
