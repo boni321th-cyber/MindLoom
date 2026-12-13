@@ -47,6 +47,48 @@ class EngineOutputValidatorTests(unittest.TestCase):
         self.assertEqual(self.validator.validate("unknown", {"ok": True})["status"], "blocked_invalid_output")
 
 
+    def test_kinematics_is_independently_recomputed(self):
+        result = self.validator.validate("linear_kinematics", {
+            "ok": True, "final_velocity_m_s": 19.0, "displacement_m": 57.5},
+            {"initial_velocity_m_s": 4, "acceleration_m_s2": 3, "time_s": 5})
+        self.assertEqual(result["release_decision"], "ready_with_checks")
+        self.assertIn("kinematics_recomputed", result["checks"])
+
+    def test_wrong_kinematics_output_is_blocked(self):
+        result = self.validator.validate("linear_kinematics", {
+            "ok": True, "final_velocity_m_s": 20.0, "displacement_m": 57.5},
+            {"initial_velocity_m_s": 4, "acceleration_m_s2": 3, "time_s": 5})
+        self.assertEqual(result["release_decision"], "blocked_invalid_output")
+
+    def test_projectile_motion_is_independently_recomputed(self):
+        from src.engines.physics_engine import PhysicsEngine
+        output = PhysicsEngine().execute("projectile_motion", {
+            "speed_m_s": 20, "angle_deg": 45})["result"]
+        result = self.validator.validate("projectile_motion", output, {
+            "speed_m_s": 20, "angle_deg": 45})
+        self.assertEqual(result["release_decision"], "ready_with_checks")
+
+    def test_market_equilibrium_is_independently_recomputed(self):
+        result = self.validator.validate("market_equilibrium", {
+            "ok": True, "equilibrium_price": 30.0, "equilibrium_quantity": 40.0},
+            {"demand_intercept": 100, "demand_slope": 2,
+             "supply_intercept": 10, "supply_slope": 1})
+        self.assertEqual(result["release_decision"], "ready_with_checks")
+
+    def test_geographic_distance_is_independently_recomputed(self):
+        from src.engines.geography_engine import GeographyEngine
+        inputs = {"lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1}
+        output = GeographyEngine().execute("great_circle_distance", inputs)["result"]
+        result = self.validator.validate("great_circle_distance", output, inputs)
+        self.assertEqual(result["release_decision"], "ready_with_checks")
+
+    def test_base_conversion_is_independently_recomputed(self):
+        result = self.validator.validate("base_conversion", {
+            "ok": True, "decimal": 45, "result": "2D"},
+            {"value": "101101", "source_base": 2, "target_base": 16})
+        self.assertEqual(result["release_decision"], "ready_with_checks")
+
+
 class OrchestratorValidationIntegrationTests(unittest.TestCase):
     def test_successful_execution_has_validation(self):
         result = ExecutionOrchestrator().execute({"ok": True, "subject": "math",
