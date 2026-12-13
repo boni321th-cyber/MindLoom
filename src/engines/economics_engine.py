@@ -27,7 +27,7 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
         return {"ok":True,"equilibrium_price":price,"equilibrium_quantity":quantity,
                 "demand_at_equilibrium":quantity,"supply_at_equilibrium":quantity,
                 "consumer_surplus":consumer_surplus,"producer_surplus":producer_surplus,
-                "             "supply_intercept_price":supply_intercept_price,
+                "supply_intercept_price":supply_intercept_price,
                 "demand_choke_price":choke_price,
                 "model":"linear; Qd=a-bP; Qs=c+dP"}
     except (KeyError,TypeError,ValueError,ZeroDivisionError):
