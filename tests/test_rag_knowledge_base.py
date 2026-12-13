@@ -62,6 +62,16 @@ class SharedRAGTests(unittest.TestCase):
         self.assertTrue(any(item["source"]["filename"] == "ict-notes.txt"
                             for item in found["result"]["matches"]))
 
+    def test_reasoner_flags_potential_negation_conflict(self):
+        from src.engines.rag_reasoning import compare_evidence
+        result = compare_evidence([
+            {"chunk_id": "a", "content": "A cell has a nucleus in this biological description."},
+            {"chunk_id": "b", "content": "A cell does not have a nucleus in this biological description."},
+        ])
+        self.assertTrue(result["has_potential_conflicts"])
+        self.assertIn("different_negation_polarity",
+                      result["conflicts"][0]["conflict_signals"])
+
     def test_duplicate_upload_is_idempotent(self):
         payload = b"An uploaded document with a traceable source passage."
         first = self.store.ingest("same.txt", payload)
