@@ -66,6 +66,12 @@ def _render_knowledge_upload():
                     f"{document['chunk_count']} chunks"
                 )
                 st.caption(f"{document['filename']} · SHA-256: {document['sha256'][:16]}…")
+                previews = store.pending_chunks(document["document_id"], limit=3)
+                for preview in previews:
+                    st.caption(f"{preview['locator']} · chunk {preview['ordinal']} · SHA-256: {preview['content_sha256'][:12]}…")
+                    st.write(preview["content"][:500] + ("…" if len(preview["content"]) > 500 else ""))
+                if document["chunk_count"] > len(previews):
+                    st.caption(f"আরও {document['chunk_count'] - len(previews)}টি chunk আছে; review-এর আগে মূল ডকুমেন্ট মিলিয়ে দেখো।")
                 left, right = st.columns(2)
                 with left:
                     if st.button("Approve", key=f"rag_approve_{document['document_id']}",
