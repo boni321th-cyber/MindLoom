@@ -48,19 +48,21 @@ class SharedRAGTests(unittest.TestCase):
         self.assertIn("SOURCE 1", answer["context"])
 
     def test_subject_engine_reads_the_same_persistent_rag_store(self):
+        from unittest.mock import patch
         from src.engines import rag_knowledge_base
         from src.engines.ict_engine import ICTEngine
-        rag_knowledge_base.DEFAULT_DB = Path(self.temp.name) / "shared.sqlite3"
-        shared_store = RAGKnowledgeBase(rag_knowledge_base.DEFAULT_DB)
-        result = shared_store.ingest("ict-notes.txt",
-            b"Binary number representation uses positional place values.", subject="ict")
-        shared_store.review_document(result["document_id"], True, "reviewer", "Checked source")
-        engine = ICTEngine()
-        found = engine.execute("knowledge_search", {"query": "binary number representation"})
-        self.assertTrue(found["ok"])
-        self.assertEqual(found["result"]["shared_rag_status"], "evidence_found")
-        self.assertTrue(any(item["source"]["filename"] == "ict-notes.txt"
-                            for item in found["result"]["matches"]))
+        database = Path(self.temp.name) / "shared.sqlite3"
+        with patch.object(rag_knowledge_base, "DEFAULT_DB", database):
+            shared_store = RAGKnowledgeBase(database)
+            result = shared_store.ingest("ict-notes.txt",
+                b"Binary number representation uses positional place values.", subject="ict")
+            shared_store.review_document(result["document_id"], True, "reviewer", "Checked source")
+            engine = ICTEngine()
+            found = engine.execute("knowledge_search", {"query": "binary number representation"})
+            self.assertTrue(found["ok"])
+            self.assertEqual(found["result"]["shared_rag_status"], "evidence_found")
+            self.assertTrue(any(item["source"]["filename"] == "ict-notes.txt"
+                                for item in found["result"]["matches"]))
 
     def test_reasoner_flags_potential_negation_conflict(self):
         from src.engines.rag_reasoning import compare_evidence
