@@ -13,7 +13,7 @@ from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
 
-_TOKEN = re.compile(r"[\\w\\u0980-\\u09ff]+", re.UNICODE)
+_TOKEN = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 
 
 class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
