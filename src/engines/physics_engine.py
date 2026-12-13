@@ -7,8 +7,10 @@ from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngi
 
 def _projectile(p:dict[str,Any])->dict[str,Any]:
     try:
-        speed=float(p["speed_m_s"]); angle=float(p["angle_deg"]); g=float(p.get("gravity_m_s2",9.80665))
-        height=float(p.get("initial_height_m",0.0))
+        raw_values = [p["speed_m_s"], p["angle_deg"], p.get("gravity_m_s2", 9.80665), p.get("initial_height_m", 0.0)]
+        if any(isinstance(value, bool) for value in raw_values):
+            raise ValueError("boolean_is_not_a_physical_measurement")
+        speed, angle, g, height = (float(value) for value in raw_values)
         if not all(math.isfinite(x) for x in (speed,angle,g,height)) or speed<0 or g<=0 or height<0 or not 0<=angle<=90: raise ValueError
         theta=math.radians(angle); vx=speed*math.cos(theta); vy=speed*math.sin(theta)
         flight=(vy+math.sqrt(vy*vy+2*g*height))/g
@@ -31,10 +33,13 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
         displacement = u * t + 0.5 * a * t * t
         if not all(math.isfinite(x) for x in (v, displacement)):
             raise ValueError("derived_kinematics_result_not_finite")
+        average_velocity = displacement / t if t else None
+        if average_velocity is not None and not math.isfinite(average_velocity):
+            raise ValueError("derived_average_velocity_not_finite")
         return {"ok": True, "initial_velocity_m_s": u, "acceleration_m_s2": a,
                 "time_s": t, "final_velocity_m_s": v,
                 "displacement_m": displacement,
-                "average_velocity_m_s": displacement / t if t else None,
+                "average_velocity_m_s": average_velocity,
                 "equations": ["v = u + at", "s = ut + 1/2 at^2"],
                 "assumption": "Constant acceleration in one dimension."}
     except (KeyError, TypeError, ValueError, OverflowError):
@@ -43,11 +48,10 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
 
 def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
     try:
-        force = float(p["force_n"])
-        displacement = float(p["displacement_m"])
-        angle = float(p.get("angle_deg", 0.0))
-        mass = float(p["mass_kg"])
-        speed = float(p["speed_m_s"])
+        raw_values = [p["force_n"], p["displacement_m"], p.get("angle_deg", 0.0), p["mass_kg"], p["speed_m_s"]]
+        if any(isinstance(value, bool) for value in raw_values):
+            raise ValueError("boolean_is_not_a_physical_measurement")
+        force, displacement, angle, mass, speed = (float(value) for value in raw_values)
         if not all(math.isfinite(x) for x in (force, displacement, angle, mass, speed)):
             raise ValueError
         if displacement < 0 or mass <= 0 or speed < 0:
