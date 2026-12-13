@@ -22,11 +22,21 @@ class BiologyEngine(DemandDrivenSubjectEngine):
             source = item.get("source")
             if not text or not isinstance(source, dict) or not source.get("title") or not source.get("locator"):
                 rejected += 1; continue
-            key = str(item.get("id") or f"passage-{len(self._knowledge)+1}")
+            key = str(item.get("id", "")).strip()
+            if not key:
+                rejected += 1
+                continue
             self._knowledge[key] = {"id": key, "text": text, "source": dict(source),
                                     "review_status": item.get("review_status", "pending")}
             accepted += 1
         return {"accepted": accepted, "rejected": rejected, "stored": len(self._knowledge)}
+
+    def review_passage(self, passage_id: str, approved: bool) -> bool:
+        passage = self._knowledge.get(str(passage_id))
+        if passage is None:
+            return False
+        passage["review_status"] = "approved" if approved else "rejected"
+        return True
 
     def _search(self, payload: dict[str, Any]) -> dict[str, Any]:
         query = str(payload.get("query", "")).strip().casefold()
