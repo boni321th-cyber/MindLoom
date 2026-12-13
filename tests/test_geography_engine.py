@@ -1,42 +1,51 @@
 import unittest
 
-from src.engines.geography_engine import GeographyEngine, CHAPTERS, TEXTBOOK_SOURCE
+from src.engines.geography_engine import GeographyEngine
 
 
 class GeographyEngineTests(unittest.TestCase):
     def setUp(self):
         self.engine = GeographyEngine()
 
-    def test_one_engine_owns_full_chapter_index(self):
-        manifest = self.engine.curriculum_manifest()
-        self.assertEqual(manifest["chapter_count"], 15)
-        self.assertEqual(manifest["content_status"], "chapter_index_only")
-        self.assertEqual(manifest["chapters"], list(CHAPTERS))
+    def test_no_chapter_or_topic_seed_data_exists(self):
+        self.assertEqual(self.engine.coverage()["approved_passages"], 0)
+        self.assertEqual(self.engine.coverage()["pending_passages"], 0)
+        self.assertEqual(
+            {item["capability_id"] for item in self.engine.capability_manifest()},
+            {"knowledge_search"},
+        )
 
-    def test_curriculum_source_is_traceable(self):
-        self.assertEqual(TEXTBOOK_SOURCE["toc_pdf_page"], 6)
-        self.assertIn("NCTB", TEXTBOOK_SOURCE["publisher"])
+    def test_passage_requires_traceable_source_and_explicit_id(self):
+        result = self.engine.ingest_source_passages([
+            {"text": "A passage without source"},
+            {"id": "p1", "text": "A source-grounded passage",
+             "source": {"title": "User-provided textbook", "locator": "page 10"}},
+            {"text": "Missing id", "source": {"title": "Book", "locator": "p. 1"}},
+        ])
+        self.assertEqual(result, {"accepted": 1, "rejected": 2, "stored": 1})
+        self.assertEqual(self.engine.coverage()["pending_passages"], 1)
 
-    def test_chapter_lookup_is_loaded_on_demand(self):
-        self.assertEqual(self.engine.capability_manifest()[0]["state"], "available")
-        result = self.engine.execute("chapter_lookup", {"query": "মানচিত্র"})
-        self.assertTrue(result["ok"])
-        self.assertEqual(result["result"]["matches"][0]["number"], 3)
-        self.assertEqual(self.engine.capability_manifest()[0]["state"], "loaded")
-
-    def test_number_lookup_is_exact(self):
-        result = self.engine.execute("chapter_lookup", {"query": "1"})
-        self.assertEqual([c["number"] for c in result["result"]["matches"]], [1])
-
-    def test_unknown_topic_does_not_invent_content(self):
-        result = self.engine.execute("chapter_lookup", {"query": "tectonic"})
-        self.assertTrue(result["ok"])
+    def test_pending_passage_is_not_used_for_answers(self):
+        self.engine.ingest_source_passages([
+            {"id": "p1", "text": "River erosion changes landscapes",
+             "source": {"title": "Geography textbook", "locator": "page 10"}}
+        ])
+        result = self.engine.execute("knowledge_search", {"query": "erosion"})
         self.assertEqual(result["result"]["matches"], [])
-        self.assertEqual(result["result"]["coverage"], "chapter_index_only")
+        self.assertEqual(result["result"]["coverage"], "approved_source_passages")
 
-    def test_missing_query_is_rejected_before_loading(self):
-        result = self.engine.execute("chapter_lookup", {})
-        self.assertEqual(result["status"], "invalid_input")
+    def test_only_approved_source_passages_are_retrieved(self):
+        self.engine.ingest_source_passages([
+            {"id": "p1", "text": "River erosion changes landscapes",
+             "source": {"title": "Geography textbook", "locator": "page 10"}}
+        ])
+        self.assertTrue(self.engine.review_passage("p1", approved=True))
+        result = self.engine.execute("knowledge_search", {"query": "erosion"})
+        self.assertEqual(len(result["result"]["matches"]), 1)
+        self.assertEqual(result["result"]["matches"][0]["source"]["locator"], "page 10")
+
+    def test_unknown_passage_cannot_be_approved(self):
+        self.assertFalse(self.engine.review_passage("missing", approved=True))
 
 
 if __name__ == "__main__":
