@@ -30,7 +30,7 @@ class ExecutionOrchestrator:
         for name, payload in candidates:
             result = self.registry.execute(name, payload, subject=subject)
             if result.get("ok"):
-                validation = self.validator.validate(name, result.get("result"))
+                validation = self.validator.validate(name, result.get("result"), payload)
                 result["validation"] = validation
                 result["release_status"] = validation["release_decision"]
                 if not validation.get("display_allowed"):
@@ -45,7 +45,7 @@ class ExecutionOrchestrator:
             from src.engines.global_core import get_global_core
             subject_result = get_global_core().route(subject, engine_capability, engine_payload)
             if subject_result.get("ok"):
-                validation = self.validator.validate(engine_capability, subject_result.get("result"))
+                validation = self.validator.validate(engine_capability, subject_result.get("result"), engine_payload)
                 subject_result["validation"] = validation
                 subject_result["release_status"] = validation["release_decision"]
                 if not validation.get("display_allowed"):
