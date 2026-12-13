@@ -2,6 +2,40 @@ import json
 import re
 
 
+_ENGINE_CONTRACTS = {
+    "biology": {"dna_sequence_analysis": ({"sequence"}, set())},
+    "geography": {
+        "great_circle_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
+        "spherical_polygon_area": ({"coordinates"}, set()),
+    },
+    "chemistry": {
+        "molecule_analysis": ({"smiles"}, set()),
+        "reaction_balance": ({"reactants", "products"}, set()),
+        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
+    },
+    "physics": {
+        "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
+        "linear_kinematics": ({"initial_velocity_m_s", "acceleration_m_s2", "time_s"}, set()),
+        "work_and_energy": ({"force_n", "displacement_m", "mass_kg", "speed_m_s"}, {"angle_deg"}),
+    },
+    "mathematics": {"linear_equation": ({"equation"}, set())},
+    "ict": {
+        "base_conversion": ({"value", "source_base", "target_base"}, set()),
+        "truth_table": ({"operator"}, set()),
+        "boolean_expression_truth_table": ({"expression"}, set()),
+    },
+    "statistics": {
+        "descriptive_statistics": ({"values"}, set()),
+        "frequency_table": ({"values"}, set()),
+        "pearson_correlation": ({"x", "y"}, set()),
+    },
+    "economics": {
+        "market_equilibrium": ({"demand_intercept", "demand_slope", "supply_intercept", "supply_slope"}, set()),
+        "price_elasticity": ({"quantity_initial", "quantity_final", "price_initial", "price_final"}, set()),
+    },
+}
+
+
 _ALLOWED_SUBJECTS = {
     "math", "physics", "chemistry", "biology", "geography",
     "ict", "economics", "statistics", "history", "bangla",
@@ -49,7 +83,8 @@ class QuestionRouter:
             "level must be beginner, intermediate, or advanced; infer only when evidence exists, "
             "otherwise use beginner. language should identify the student's language. "
             "topic should preserve the complete task/question in concise form. "
-            "Use clarification_needed=true only when essential information is missing.\n\n"
+            "Use clarification_needed=true only when essential information is missing.\n"
+            "Subject-engine contracts (do not invent missing values): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
 
@@ -75,6 +110,8 @@ class QuestionRouter:
                 expression = str(data.get("expression") or "").strip()
                 equation = str(data.get("equation") or "").strip()
                 graph_expression = str(data.get("graph_expression") or "").strip()
+                engine_capability = str(data.get("engine_capability") or "").strip().lower()
+                engine_payload = data.get("engine_payload")
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
@@ -123,6 +160,39 @@ class QuestionRouter:
                         or re.fullmatch(r"[0-9xX.+*/^()²³\-\s]+", graph_expression) is None
                     ):
                         graph_expression = ""
+                # Execute a subject capability only when the model selects a registered
+                # contract and every required value is grounded in the student's own question.
+                if subject == "math":
+                    subject = "mathematics"
+                elif subject == "geo":
+                    subject = "geography"
+                contracts = _ENGINE_CONTRACTS.get(subject, {})
+                contract = contracts.get(engine_capability)
+                if contract and isinstance(engine_payload, dict):
+                    required, optional = contract
+                    keys = set(engine_payload)
+                    valid_payload = required.issubset(keys) and keys.issubset(required | optional)
+                    normalized_question = re.sub(r"\s+", "", question).casefold()
+                    numeric_values = re.findall(r"(?<![\w.])[+-]?\d+(?:\.\d+)?", question.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")))
+                    def grounded(value):
+                        if isinstance(value, bool) or value is None:
+                            return False
+                        if isinstance(value, (int, float)):
+                            return str(value) in numeric_values
+                        if isinstance(value, str):
+                            candidate = re.sub(r"\s+", "", value).casefold()
+                            return bool(candidate) and candidate in normalized_question
+                        if isinstance(value, (list, tuple)):
+                            return bool(value) and all(grounded(item) for item in value)
+                        if isinstance(value, dict):
+                            return all(grounded(item) for item in value.values())
+                        return False
+                    valid_payload = valid_payload and all(grounded(value) for value in engine_payload.values())
+                    if not valid_payload:
+                        engine_capability, engine_payload = "", {}
+                else:
+                    engine_capability, engine_payload = "", {}
+
                 return {
                     "ok": True,
                     "subject": subject,
@@ -134,6 +204,8 @@ class QuestionRouter:
                     "expression": expression,
                     "equation": equation,
                     "graph_expression": graph_expression,
+                    "engine_capability": engine_capability,
+                    "engine_payload": engine_payload if engine_capability else {},
                     "router_model": model,
                 }
             except Exception as exc:
