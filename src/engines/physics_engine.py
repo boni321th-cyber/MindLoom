@@ -18,7 +18,7 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
             raise ValueError("derived_projectile_result_not_finite")
         return {"ok":True,"model":"ideal projectile; no air resistance; flat landing surface",
                 "horizontal_velocity_m_s":vx,"vertical_velocity_m_s":vy,
-                "             "flight_time_s":flight,"horizontal_range_m":horizontal_range,
+                "flight_time_s":flight,"horizontal_range_m":horizontal_range,
                 "maximum_height_m":maximum_height,"gravity_m_s2":g}
     except (KeyError,TypeError,ValueError,OverflowError):
         return {"ok":False,"error":"invalid_projectile_inputs"}
