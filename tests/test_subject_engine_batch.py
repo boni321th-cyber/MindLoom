@@ -23,6 +23,21 @@ class SubjectEngineBatchTests(unittest.TestCase):
                 self.assertIn("knowledge_search",
                               {item["capability_id"] for item in engine.capability_manifest()})
 
+    def test_all_subjects_expose_open_domain_query_without_topic_catalogues(self):
+        engines = [BiologyEngine(), ChemistryEngine(), GeographyEngine(),
+                   ICTEngine(), MathematicsEngine(), PhysicsEngine(),
+                   StatisticsEngine(), EconomicsEngine()]
+        for engine in engines:
+            with self.subTest(subject=engine.subject_id):
+                manifest = {item["capability_id"] for item in engine.capability_manifest()}
+                self.assertIn("domain_query", manifest)
+                self.assertIn("knowledge_search", manifest)
+                result = engine.execute("domain_query", {
+                    "query": "an arbitrary question outside any predefined chapter list"})
+                self.assertTrue(result["ok"])
+                self.assertEqual(result["result"]["matches"], [])
+                self.assertIsNotNone(result["result"]["warning"])
+
     def test_biology_never_imports_preapproved_content(self):
         e = BiologyEngine()
         result = e.ingest_source_passages([{
