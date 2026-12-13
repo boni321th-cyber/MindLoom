@@ -1,7 +1,8 @@
 """Unified Economics engine: linear demand/supply equilibrium and elasticity."""
 from __future__ import annotations
 from typing import Any
-from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
+from src.engines.demand_driven_subject_engine import CapabilitySpec
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _equilibrium(p:dict[str,Any])->dict[str,Any]:
     try:
@@ -26,7 +27,7 @@ def _elasticity(p:dict[str,Any])->dict[str,Any]:
         return {"ok":True,"arc_price_elasticity":e,"classification":label,"method":"midpoint"}
     except (KeyError,TypeError,ValueError,ZeroDivisionError):
         return {"ok":False,"error":"invalid_positive_price_quantity_inputs"}
-class EconomicsEngine(DemandDrivenSubjectEngine):
+class EconomicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("economics","Economics",version="0.1.0")
         self.declare_capability(CapabilitySpec("market_equilibrium","Solve linear demand-supply equilibrium",lambda:_equilibrium,("demand_intercept","demand_slope","supply_intercept","supply_slope")))
