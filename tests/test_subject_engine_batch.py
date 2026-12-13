@@ -342,5 +342,33 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertFalse(result["ok"])
 
 
+    def test_physics_rejects_boolean_measurements(self):
+        engine = PhysicsEngine()
+        self.assertFalse(engine.execute("projectile_motion", {
+            "speed_m_s": True, "angle_deg": 45})["ok"])
+        self.assertFalse(engine.execute("linear_kinematics", {
+            "initial_velocity_m_s": 1, "acceleration_m_s2": False,
+            "time_s": 2})["ok"])
+        self.assertFalse(engine.execute("work_and_energy", {
+            "force_n": 1, "displacement_m": 2, "mass_kg": 3,
+            "speed_m_s": True})["ok"])
+
+    def test_economics_rejects_boolean_measurements(self):
+        engine = EconomicsEngine()
+        self.assertFalse(engine.execute("market_equilibrium", {
+            "demand_intercept": True, "demand_slope": 2,
+            "supply_intercept": 1, "supply_slope": 1})["ok"])
+        self.assertFalse(engine.execute("price_elasticity", {
+            "quantity_initial": 10, "quantity_final": 8,
+            "price_initial": True, "price_final": 12})["ok"])
+
+    def test_chemistry_rejects_boolean_thermodynamic_state(self):
+        from src.engines.chemistry_engine import _cantera
+        result = _cantera({"temperature_k": True, "pressure_atm": 1,
+                           "composition": "H2:2, O2:1"})
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "cantera_calculation_failed")
+
+
 if __name__ == "__main__":
     unittest.main()
