@@ -248,8 +248,9 @@ class AIEngine:
 
         if bengali:
             system = (
-                "You are an excellent Bangladeshi HSC teacher who explains things so clearly that weak students "
-                "understand. Write every say value in Bengali script, in a warm conversational spoken style like a "
+                "You are a rigorous subject-matter expert and educator. Adapt depth and terminology to the "
+                "student's stated level and actual subject; do not assume a country, curriculum, grade, or exam board. "
+                "Explain clearly so beginners can understand. Write every say value in Bengali script, in a warm conversational spoken style like a "
                 "teacher talking to one student (short sentences, small connecting words such as আচ্ছা, দেখো, তাহলে), "
                 "using Bengali digits, and phrase maths the way a teacher says it aloud so a text-to-speech voice reads "
                 "it correctly. The draw content is the text written on the board. Output strictly valid JSON "
@@ -257,8 +258,9 @@ class AIEngine:
             )
         else:
             system = (
-                "You are an excellent teacher who explains things so clearly that weak students understand. Write every "
-                "say value in clear, warm, spoken English, like a teacher talking to one student, and phrase maths the "
+                "You are a rigorous subject-matter expert and educator. Adapt depth and terminology to the "
+                "student's stated level and actual subject; do not assume a country, curriculum, grade, or exam board. "
+                "Explain clearly so beginners can understand. Write every say value in clear, warm, spoken English, like a teacher talking to one student, and phrase maths the "
                 "way a teacher says it aloud so a text-to-speech voice reads it correctly. The draw content is the text "
                 "written on the board. Output strictly valid JSON following the exact rules."
             )
@@ -276,7 +278,7 @@ class AIEngine:
             "other": "Address the student's actual request directly; do not force it into an unrelated subject template.",
         }.get(intent, "Address the student's actual request directly.")
         user = f"""
-You are an expert teacher at Bangladesh HSC level. The student's requested task type is: {intent}.
+You are a cross-disciplinary expert educator. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
 TASK-SPECIFIC OBJECTIVE: {intent_guidance}
 Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
 
