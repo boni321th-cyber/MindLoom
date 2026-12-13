@@ -18,8 +18,52 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
                 "maximum_height_m":height+vy*vy/(2*g),"gravity_m_s2":g}
     except (KeyError,TypeError,ValueError,OverflowError):
         return {"ok":False,"error":"invalid_projectile_inputs"}
+def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        u, a, t = (float(p[k]) for k in ("initial_velocity_m_s", "acceleration_m_s2", "time_s"))
+        if not all(math.isfinite(x) for x in (u, a, t)) or t < 0:
+            raise ValueError
+        v = u + a * t
+        displacement = u * t + 0.5 * a * t * t
+        return {"ok": True, "initial_velocity_m_s": u, "acceleration_m_s2": a,
+                "time_s": t, "final_velocity_m_s": v,
+                "displacement_m": displacement,
+                "average_velocity_m_s": displacement / t if t else None,
+                "equations": ["v = u + at", "s = ut + 1/2 at^2"],
+                "assumption": "Constant acceleration in one dimension."}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_kinematics_inputs"}
+
+
+def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        force = float(p["force_n"])
+        displacement = float(p["displacement_m"])
+        angle = float(p.get("angle_deg", 0.0))
+        mass = float(p["mass_kg"])
+        speed = float(p["speed_m_s"])
+        if not all(math.isfinite(x) for x in (force, displacement, angle, mass, speed)):
+            raise ValueError
+        if displacement < 0 or mass <= 0 or speed < 0:
+            raise ValueError
+        work = force * displacement * math.cos(math.radians(angle))
+        kinetic = 0.5 * mass * speed * speed
+        return {"ok": True, "work_j": work, "kinetic_energy_j": kinetic,
+                "work_angle_deg": angle,
+                "assumptions": ["Constant force over the stated displacement.",
+                                "Kinetic energy is translational and non-relativistic."]}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_work_energy_inputs"}
+
+
 class PhysicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("physics","Physics",version="0.1.0")
         self.declare_capability(CapabilitySpec("projectile_motion","Ideal projectile motion with explicit assumptions",lambda:_projectile,("speed_m_s","angle_deg")))
+        self.declare_capability(CapabilitySpec(
+            "linear_kinematics", "One-dimensional constant-acceleration motion",
+            lambda: _kinematics, ("initial_velocity_m_s", "acceleration_m_s2", "time_s")))
+        self.declare_capability(CapabilitySpec(
+            "work_and_energy", "Work by a constant force and translational kinetic energy",
+            lambda: _work_energy, ("force_n", "displacement_m", "mass_kg", "speed_m_s")))
 def create_engine()->PhysicsEngine: return PhysicsEngine()
