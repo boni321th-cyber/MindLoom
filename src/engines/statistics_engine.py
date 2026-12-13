@@ -104,6 +104,37 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
 
 
+
+def _grouped_statistics(payload: dict[str, Any]) -> dict[str, Any]:
+    """Estimate descriptive statistics from explicit, non-overlapping classes."""
+    try:
+        intervals, frequencies = payload["intervals"], payload["frequencies"]
+        if (not isinstance(intervals, (list, tuple)) or not isinstance(frequencies, (list, tuple)) or not intervals or len(intervals) != len(frequencies) or len(intervals) > 10000): raise ValueError
+        classes, total, previous_upper = [], 0, None
+        for interval, raw_frequency in zip(intervals, frequencies):
+            if not isinstance(interval, (list, tuple)) or len(interval) != 2: raise ValueError
+            lo_raw, hi_raw = interval
+            if any(isinstance(v, bool) for v in (lo_raw, hi_raw, raw_frequency)): raise ValueError
+            lo, hi, freq = float(lo_raw), float(hi_raw), float(raw_frequency)
+            if not all(isfinite(v) for v in (lo, hi, freq)) or lo >= hi or freq < 0 or not freq.is_integer(): raise ValueError
+            if previous_upper is not None and lo < previous_upper: raise ValueError
+            previous_upper = hi
+            mid = lo + (hi - lo) / 2
+            classes.append((lo, hi, mid, int(freq)))
+            total += int(freq)
+        if total <= 0: raise ValueError
+        average = sum(mid * freq for _, _, mid, freq in classes) / total
+        variance = sum(freq * (mid - average) ** 2 for _, _, mid, freq in classes) / total
+        if not isfinite(average) or not isfinite(variance): raise ValueError
+        cumulative, table = 0, []
+        for lo, hi, mid, freq in classes:
+            cumulative += freq
+            table.append({"lower": lo, "upper": hi, "midpoint": mid, "frequency": freq, "cumulative_frequency": cumulative, "relative_frequency": freq / total})
+        return {"ok": True, "n": total, "grouped_mean": average, "grouped_population_variance": variance, "grouped_population_stddev": sqrt(variance), "table": table, "method": "class-midpoint approximation; grouped results are estimates"}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_grouped_intervals_or_frequencies"}
+
+
 class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("statistics", "Statistics", version="0.3.0")
@@ -116,6 +147,9 @@ class StatisticsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "pearson_correlation", "Pearson correlation and covariance",
             lambda: _correlation, ("x", "y"), version="1.1.0"))
+        self.declare_capability(CapabilitySpec(
+            "grouped_data_statistics", "Grouped frequency table and estimated descriptive statistics",
+            lambda: _grouped_statistics, ("intervals", "frequencies"), version="1.0.0"))
 
 
 def create_engine() -> StatisticsEngine:
