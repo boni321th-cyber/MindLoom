@@ -43,6 +43,16 @@ class TaskPlanner:
                 })
                 capabilities.add("safe_arithmetic")
 
+        engine_capability = str(route.get("engine_capability") or "").strip()
+        engine_payload = route.get("engine_payload")
+        if engine_capability and isinstance(engine_payload, dict) and engine_payload:
+            actions.append({
+                "capability": engine_capability,
+                "purpose": f"Execute the {subject} subject engine using explicit inputs extracted from the question.",
+                "status": "ready_to_execute",
+            })
+            capabilities.add(engine_capability)
+
         if route.get("graph_expression"):
             actions.append({
                 "capability": "graph_engine",
