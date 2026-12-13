@@ -1,6 +1,7 @@
 name: MindLoom core tests
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
@@ -18,3 +19,25 @@ jobs:
         run: python -m pip install sympy numpy Pint pymunk pypdf
       - name: Run standard-library unit tests
         run: python -m unittest discover -s tests -v
+
+  topic-benchmark:
+    if: github.event_name == 'workflow_dispatch' && secrets.GROQ_API_KEY != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install runtime dependencies
+        run: python -m pip install groq python-dotenv sympy numpy Pint pymunk pypdf python-docx
+      - name: Run 10 sequential topic tests per subject (80 total)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json
+      - name: Upload topic benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindloom-subject-topic-benchmark
+          path: subject-topic-benchmark.json
+          if-no-files-found: warn
