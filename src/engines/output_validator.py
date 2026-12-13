@@ -9,7 +9,7 @@ import math
 from typing import Any
 
 _SUBJECT_ENGINE_CAPABILITIES = {
-    "dna_sequence_analysis", "great_circle_distance", "spherical_polygon_area",
+    "domain_query", "dna_sequence_analysis", "great_circle_distance", "spherical_polygon_area",
     "molecule_analysis", "reaction_balance", "chemical_equilibrium",
     "projectile_motion", "linear_kinematics", "work_and_energy",
     "linear_equation", "base_conversion", "truth_table",
