@@ -285,5 +285,62 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(GlobalCore().route("astronomy", "x", {})["status"], "unknown_subject")
 
 
+    def test_biology_sequence_analysis_handles_large_input_efficiently(self):
+        result = BiologyEngine().execute("dna_sequence_analysis", {
+            "sequence": "ACGT" * 10000})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["length_bases"], 40000)
+        self.assertEqual(result["result"]["base_counts"]["A"], 10000)
+
+    def test_geography_rejects_degenerate_and_boolean_polygons(self):
+        engine = GeographyEngine()
+        repeated = engine.execute("spherical_polygon_area", {
+            "coordinates": [[0, 0], [0, 0], [0, 0]]})
+        boolean_coordinate = engine.execute("great_circle_distance", {
+            "lat1": True, "lon1": 0, "lat2": 1, "lon2": 1})
+        self.assertFalse(repeated["ok"])
+        self.assertFalse(boolean_coordinate["ok"])
+
+    def test_chemistry_rejects_excessively_nested_formula(self):
+        from src.engines.chemistry_engine import _parse_formula
+        formula = "(" * 40 + "H" + ")" * 40
+        with self.assertRaises(ValueError):
+            _parse_formula(formula)
+
+    def test_physics_rejects_overflowed_derived_results(self):
+        engine = PhysicsEngine()
+        projectile = engine.execute("projectile_motion", {
+            "speed_m_s": 1e308, "angle_deg": 45})
+        kinematics = engine.execute("linear_kinematics", {
+            "initial_velocity_m_s": 1e308, "acceleration_m_s2": 1e308,
+            "time_s": 1e308})
+        energy = engine.execute("work_and_energy", {
+            "force_n": 1e308, "displacement_m": 1e308,
+            "mass_kg": 1e308, "speed_m_s": 1e308})
+        self.assertFalse(projectile["ok"])
+        self.assertFalse(kinematics["ok"])
+        self.assertFalse(energy["ok"])
+
+    def test_economics_rejects_overflowed_surplus(self):
+        result = EconomicsEngine().execute("market_equilibrium", {
+            "demand_intercept": 1e308, "demand_slope": 1e-308,
+            "supply_intercept": 0, "supply_slope": 1e-308})
+        self.assertFalse(result["ok"])
+
+    def test_ict_rejects_oversized_base_input_and_expression(self):
+        engine = ICTEngine()
+        number = engine.execute("base_conversion", {
+            "value": "1" * 5000, "source_base": 2, "target_base": 10})
+        expression = engine.execute("boolean_expression_truth_table", {
+            "expression": " AND ".join(["A"] * 90)})
+        self.assertFalse(number["ok"])
+        self.assertFalse(expression["ok"])
+
+    def test_mathematics_rejects_excessively_complex_expression(self):
+        equation = "+".join(["x"] * 80) + "=0"
+        result = MathematicsEngine().execute("linear_equation", {"equation": equation})
+        self.assertFalse(result["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()
