@@ -91,7 +91,7 @@ class SharedRAGTests(unittest.TestCase):
         from unittest.mock import patch
         from src.engines import rag_knowledge_base
         with patch.object(rag_knowledge_base, "MAX_DOCUMENT_BYTES", 4):
-            with self.assertRaisesRegex(ValueError, "50 MiB limit"):
+            with self.assertRaisesRegex(ValueError, "configured 4-byte limit"):
                 self.store.ingest("notes.txt", b"12345")
 
     def test_upload_requires_a_filename(self):
