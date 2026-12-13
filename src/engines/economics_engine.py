@@ -1,6 +1,7 @@
 """Unified Economics engine: linear demand/supply equilibrium and elasticity."""
 from __future__ import annotations
 from typing import Any
+import math
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
@@ -8,19 +9,27 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
     try:
         # Qd = a - bP; Qs = c + dP
         a,b,c,d=(float(p[k]) for k in ("demand_intercept","demand_slope","supply_intercept","supply_slope"))
-        if b<=0 or d<0: raise ValueError
+        if not all(math.isfinite(x) for x in (a,b,c,d)) or b<=0 or d<0: raise ValueError
         price=(a-c)/(b+d)
         quantity=a-b*price
+        if not math.isfinite(price) or not math.isfinite(quantity):
+            raise ValueError
         if price<0 or quantity<0: return {"ok":False,"error":"no_nonnegative_market_equilibrium"}
+        choke_price=a/b
+        consumer_surplus=0.5*(choke_price-price)*quantity
+        producer_surplus=(0.5*(price-(-c/d))*quantity) if d>0 else None
         return {"ok":True,"equilibrium_price":price,"equilibrium_quantity":quantity,
                 "demand_at_equilibrium":quantity,"supply_at_equilibrium":quantity,
+                "consumer_surplus":consumer_surplus,"producer_surplus":producer_surplus,
+                "supply_intercept_price":(-c/d) if d>0 else None,
+                "demand_choke_price":choke_price,
                 "model":"linear; Qd=a-bP; Qs=c+dP"}
     except (KeyError,TypeError,ValueError,ZeroDivisionError):
         return {"ok":False,"error":"invalid_linear_demand_supply_parameters"}
 def _elasticity(p:dict[str,Any])->dict[str,Any]:
     try:
         q1,q2,p1,p2=(float(p[k]) for k in ("quantity_initial","quantity_final","price_initial","price_final"))
-        if min(q1,q2,p1,p2)<=0 or p1==p2: raise ValueError
+        if not all(math.isfinite(x) for x in (q1,q2,p1,p2)) or min(q1,q2,p1,p2)<=0 or p1==p2: raise ValueError
         # midpoint/arc elasticity
         e=((q2-q1)/((q1+q2)/2))/((p2-p1)/((p1+p2)/2))
         label="elastic" if abs(e)>1 else "inelastic" if abs(e)<1 else "unit_elastic"
