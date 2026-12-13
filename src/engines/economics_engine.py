@@ -8,7 +8,10 @@ from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngi
 def _equilibrium(p:dict[str,Any])->dict[str,Any]:
     try:
         # Qd = a - bP; Qs = c + dP
-        a,b,c,d=(float(p[k]) for k in ("demand_intercept","demand_slope","supply_intercept","supply_slope"))
+        raw = [p[k] for k in ("demand_intercept","demand_slope","supply_intercept","supply_slope")]
+        if any(isinstance(value, bool) for value in raw):
+            raise ValueError("boolean_is_not_an_economic_measurement")
+        a,b,c,d=(float(value) for value in raw)
         if not all(math.isfinite(x) for x in (a,b,c,d)) or b<=0 or d<0: raise ValueError
         price=(a-c)/(b+d)
         quantity=a-b*price
@@ -34,7 +37,10 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
         return {"ok":False,"error":"invalid_linear_demand_supply_parameters"}
 def _elasticity(p:dict[str,Any])->dict[str,Any]:
     try:
-        q1,q2,p1,p2=(float(p[k]) for k in ("quantity_initial","quantity_final","price_initial","price_final"))
+        raw = [p[k] for k in ("quantity_initial","quantity_final","price_initial","price_final")]
+        if any(isinstance(value, bool) for value in raw):
+            raise ValueError("boolean_is_not_an_economic_measurement")
+        q1,q2,p1,p2=(float(value) for value in raw)
         if not all(math.isfinite(x) for x in (q1,q2,p1,p2)) or min(q1,q2,p1,p2)<=0 or p1==p2: raise ValueError
         # midpoint/arc elasticity
         e=((q2-q1)/((q1+q2)/2))/((p2-p1)/((p1+p2)/2))
