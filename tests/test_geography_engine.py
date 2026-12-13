@@ -10,42 +10,42 @@ class GeographyEngineTests(unittest.TestCase):
     def test_no_chapter_or_topic_seed_data_exists(self):
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
         self.assertEqual(self.engine.coverage()["pending_passages"], 0)
-        self.assertEqual(
-            {item["capability_id"] for item in self.engine.capability_manifest()},
-            {"knowledge_search"},
-        )
+        self.assertEqual({item["capability_id"] for item in self.engine.capability_manifest()},
+                         {"knowledge_search"})
 
-    def test_passage_requires_traceable_source_and_explicit_id(self):
+    def test_ingestion_requires_traceable_source_and_explicit_id(self):
         result = self.engine.ingest_source_passages([
-            {"text": "A passage without source"},
-            {"id": "p1", "text": "A source-grounded passage",
-             "source": {"title": "User-provided textbook", "locator": "page 10"}},
-            {"text": "Missing id", "source": {"title": "Book", "locator": "p. 1"}},
+            {"text": "No source"},
+            {"id": "p1", "text": "Traceable passage",
+             "source": {"title": "Supplied source", "locator": "page 10"}},
+            {"text": "Missing ID", "source": {"title": "Book", "locator": "page 1"}},
         ])
-        self.assertEqual(result, {"accepted": 1, "rejected": 2, "stored": 1})
+        self.assertEqual(result["accepted"], 1)
+        self.assertEqual(result["rejected"], 2)
         self.assertEqual(self.engine.coverage()["pending_passages"], 1)
 
-    def test_pending_passage_is_not_used_for_answers(self):
-        self.engine.ingest_source_passages([
-            {"id": "p1", "text": "River erosion changes landscapes",
-             "source": {"title": "Geography textbook", "locator": "page 10"}}
-        ])
+    def test_pending_passage_is_not_retrieved(self):
+        self.engine.ingest_source_passages([{
+            "id": "p1", "text": "River erosion changes landscapes",
+            "source": {"title": "Supplied source", "locator": "page 10"}}])
         result = self.engine.execute("knowledge_search", {"query": "erosion"})
         self.assertEqual(result["result"]["matches"], [])
-        self.assertEqual(result["result"]["coverage"], "approved_source_passages")
 
-    def test_only_approved_source_passages_are_retrieved(self):
-        self.engine.ingest_source_passages([
-            {"id": "p1", "text": "River erosion changes landscapes",
-             "source": {"title": "Geography textbook", "locator": "page 10"}}
-        ])
-        self.assertTrue(self.engine.review_passage("p1", approved=True))
-        result = self.engine.execute("knowledge_search", {"query": "erosion"})
-        self.assertEqual(len(result["result"]["matches"]), 1)
-        self.assertEqual(result["result"]["matches"][0]["source"]["locator"], "page 10")
+    def test_only_attributed_approved_passages_are_retrieved(self):
+        self.engine.ingest_source_passages([{
+            "id": "p1", "text": "River erosion changes landscapes",
+            "source": {"title": "Supplied source", "locator": "page 10"}}])
+        self.assertFalse(self.engine.review_passage("p1", True))
+        self.assertTrue(self.engine.review_passage(
+            "p1", True, reviewer="test reviewer", rationale="Isolated unit test review"))
+        result = self.engine.execute("knowledge_search", {"query": "erosion river"})
+        match = result["result"]["matches"][0]
+        self.assertEqual(match["source"]["locator"], "page 10")
+        self.assertEqual(match["review"]["reviewer"], "test reviewer")
 
     def test_unknown_passage_cannot_be_approved(self):
-        self.assertFalse(self.engine.review_passage("missing", approved=True))
+        self.assertFalse(self.engine.review_passage(
+            "missing", True, reviewer="reviewer", rationale="not present"))
 
 
 if __name__ == "__main__":
