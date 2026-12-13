@@ -31,6 +31,18 @@ class EngineOutputValidatorTests(unittest.TestCase):
         result = self.validator.validate("graph_engine", {"ok": True,
             "steps": [{"say": "graph", "graph": {"xs": [0, 1], "ys": [0]}}]})
         self.assertFalse(result["display_allowed"])
+    def test_subject_engine_output_is_bounded_and_marked_for_review(self):
+        result = self.validator.validate("linear_kinematics", {
+            "ok": True, "final_velocity_m_s": 12.0, "displacement_m": 30.0})
+        self.assertEqual(result["status"], "needs_review")
+        self.assertTrue(result["display_allowed"])
+        self.assertFalse(result["independent_truth_verification"])
+
+    def test_nonfinite_subject_engine_output_blocked(self):
+        result = self.validator.validate("linear_kinematics", {
+            "ok": True, "final_velocity_m_s": float("nan")})
+        self.assertEqual(result["status"], "blocked_invalid_output")
+
     def test_unknown_capability_blocked(self):
         self.assertEqual(self.validator.validate("unknown", {"ok": True})["status"], "blocked_invalid_output")
 
