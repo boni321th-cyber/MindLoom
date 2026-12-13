@@ -215,6 +215,19 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertAlmostEqual(result["result"]["pearson_r"], 1.0)
 
+    def test_math_subject_engine_avoids_duplicate_symbolic_execution(self):
+        from src.engines.execution_orchestrator import ExecutionOrchestrator
+        result = ExecutionOrchestrator().execute({
+            "ok": True, "subject": "mathematics", "intent": "solve",
+            "original_question": "Solve 2x+3=11",
+            "equation": "2x+3=11",
+            "engine_capability": "linear_equation",
+            "engine_payload": {"equation": "2x+3=11"},
+        })
+        self.assertEqual(len(result["executions"]), 1)
+        self.assertEqual(result["executions"][0]["capability"], "linear_equation")
+        self.assertTrue(result["executions"][0]["ok"])
+
     def test_global_core_process_instance_is_reused(self):
         from src.engines.global_core import get_global_core
         self.assertIs(get_global_core(), get_global_core())
