@@ -115,7 +115,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
             "intervals": [[0, 10], [10, 20], [20, 30]],
             "frequencies": [2, 3, 1]})
         self.assertTrue(result["ok"])
-        self.assertAlmostEqual(result["result"]["grouped_mean"], 14.0)
+        self.assertAlmostEqual(result["result"]["grouped_mean"], 80 / 6)
         self.assertEqual(result["result"]["n"], 6)
         self.assertEqual(result["result"]["table"][-1]["cumulative_frequency"], 6)
         self.assertIn("estimates", result["result"]["method"])
