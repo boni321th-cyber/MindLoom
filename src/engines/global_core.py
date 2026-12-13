@@ -1,6 +1,7 @@
 """Global Core router: one unified engine per subject, lazy engine construction."""
 from __future__ import annotations
 from threading import RLock
+from functools import lru_cache
 from typing import Any, Callable
 
 _ENGINE_FACTORIES: dict[str, Callable[[], Any]] = {
@@ -40,3 +41,9 @@ class GlobalCore:
             return {"status":"ready","registered_subjects":list(self.subjects),
                     "instantiated_subjects":sorted(self._instances)}
 def create_global_core()->GlobalCore:return GlobalCore()
+
+
+@lru_cache(maxsize=1)
+def get_global_core() -> GlobalCore:
+    """Return the process-wide lazy router so unified engine instances persist between requests."""
+    return create_global_core()
