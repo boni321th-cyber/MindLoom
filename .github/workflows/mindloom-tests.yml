@@ -21,7 +21,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   topic-benchmark:
-    if: github.event_name == 'workflow_dispatch' && secrets.GROQ_API_KEY != ''
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,9 @@ jobs:
       - name: Run 10 sequential topic tests per subject (80 total)
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then echo "GROQ_API_KEY secret is required for live benchmark."; exit 1; fi
+          python tests/subject_topic_benchmark.py --output subject-topic-benchmark.json
       - name: Upload topic benchmark report
         if: always()
         uses: actions/upload-artifact@v4
