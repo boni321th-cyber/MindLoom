@@ -20,6 +20,7 @@ _TOKEN = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 DEFAULT_DB = Path(os.getenv("MINDLOOM_RAG_DB", "data/knowledge/mindloom_rag.sqlite3"))
 CHUNK_CHARS = 1200
 CHUNK_OVERLAP = 160
+MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 
 
 def _now() -> str:
@@ -207,6 +208,15 @@ class RAGKnowledgeBase:
                 d.uploaded_at,COUNT(c.chunk_id) AS chunk_count
                 FROM documents d LEFT JOIN chunks c ON c.document_id=d.document_id
                 WHERE d.status='pending_review' GROUP BY d.document_id ORDER BY d.uploaded_at DESC""").fetchall()
+        return [dict(row) for row in rows]
+
+    def pending_chunks(self, document_id: str, limit: int = 10) -> list[dict[str, Any]]:
+        """Return a bounded preview so a reviewer can inspect content before approval."""
+        with self._session() as db:
+            rows = db.execute("""SELECT chunk_id,locator,ordinal,content,content_sha256
+                FROM chunks WHERE document_id=? AND review_status='pending'
+                ORDER BY locator,ordinal LIMIT ?""",
+                (document_id, max(1, min(limit, 25)))).fetchall()
         return [dict(row) for row in rows]
 
     def review_document(self, document_id: str, approved: bool, reviewer: str,
