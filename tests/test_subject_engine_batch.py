@@ -104,6 +104,64 @@ class SubjectEngineBatchTests(unittest.TestCase):
         r = MathematicsEngine().execute("linear_equation", {"equation": "2x+3=11"})
         self.assertEqual(r["result"]["solutions"], ["4"])
 
+    def test_biology_dna_sequence_analysis(self):
+        result = BiologyEngine().execute(
+            "dna_sequence_analysis", {"sequence": "acgtn"}
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["length_bases"], 5)
+        self.assertEqual(result["result"]["reverse_complement"], "NACGT")
+        self.assertEqual(result["result"]["rna_transcript"], "ACGUN")
+        self.assertAlmostEqual(result["result"]["gc_percent_of_known_bases"], 50.0)
+
+    def test_biology_rejects_invalid_sequence(self):
+        result = BiologyEngine().execute(
+            "dna_sequence_analysis", {"sequence": "ACGTXYZ"}
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["result"]["error"], "sequence_contains_invalid_bases")
+
+    def test_geography_great_circle_distance(self):
+        result = GeographyEngine().execute("great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1
+        })
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["great_circle_distance_km"], 111.195, delta=0.1)
+        self.assertAlmostEqual(result["result"]["initial_bearing_deg"], 90.0)
+
+    def test_geography_polygon_area(self):
+        result = GeographyEngine().execute("spherical_polygon_area", {
+            "coordinates": [[0, 0], [0, 1], [1, 1], [1, 0]]
+        })
+        self.assertTrue(result["ok"])
+        self.assertGreater(result["result"]["area_km2"], 12000)
+        self.assertLess(result["result"]["area_km2"], 13000)
+
+    def test_math_quadratic_equation(self):
+        result = MathematicsEngine().execute(
+            "linear_equation", {"equation": "x^2-5x+6=0"}
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(set(result["result"]["solutions"]), {"2", "3"})
+        self.assertEqual(result["result"]["degree"], 2)
+
+    def test_physics_linear_kinematics(self):
+        result = PhysicsEngine().execute("linear_kinematics", {
+            "initial_velocity_m_s": 4, "acceleration_m_s2": 3, "time_s": 5
+        })
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["final_velocity_m_s"], 19)
+        self.assertAlmostEqual(result["result"]["displacement_m"], 57.5)
+
+    def test_physics_work_and_energy(self):
+        result = PhysicsEngine().execute("work_and_energy", {
+            "force_n": 10, "displacement_m": 3, "angle_deg": 60,
+            "mass_kg": 2, "speed_m_s": 4
+        })
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["work_j"], 15)
+        self.assertAlmostEqual(result["result"]["kinetic_energy_j"], 16)
+
     def test_global_core_lazy_subject_routing(self):
         core = GlobalCore()
         self.assertEqual(core.health()["instantiated_subjects"], [])
