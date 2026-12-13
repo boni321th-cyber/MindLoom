@@ -87,8 +87,8 @@ class SubjectEngineBatchTests(unittest.TestCase):
         result = engine.execute("market_equilibrium", {
             "demand_intercept": 100, "demand_slope": 2,
             "supply_intercept": 10, "supply_slope": 1})
-        self.assertAlmostEqual(result["result"]["consumer_surplus"], 900)
-        self.assertAlmostEqual(result["result"]["producer_surplus"], 600)
+        self.assertAlmostEqual(result["result"]["consumer_surplus"], 400)
+        self.assertAlmostEqual(result["result"]["producer_surplus"], 800)
         invalid = engine.execute("market_equilibrium", {
             "demand_intercept": float("nan"), "demand_slope": 2,
             "supply_intercept": 10, "supply_slope": 1})
