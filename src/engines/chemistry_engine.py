@@ -10,7 +10,10 @@ def _rdkit(p:dict[str,Any])->dict[str,Any]:
     try:
         from rdkit import Chem
         from rdkit.Chem import Descriptors, rdMolDescriptors
-        mol=Chem.MolFromSmiles(str(p["smiles"]))
+        smiles = str(p["smiles"]).strip()
+        if not smiles or len(smiles) > 10000:
+            return {"ok": False, "error": "invalid_smiles_length"}
+        mol=Chem.MolFromSmiles(smiles)
         if mol is None: return {"ok":False,"error":"invalid_smiles"}
         return {"ok":True,"canonical_smiles":Chem.MolToSmiles(mol),"formula":rdMolDescriptors.CalcMolFormula(mol),"molar_mass_g_mol":Descriptors.MolWt(mol),"atom_count":mol.GetNumAtoms(),"bond_count":mol.GetNumBonds(),"tool":"RDKit"}
     except ImportError as exc: return {"ok":False,"error":"rdkit_unavailable","detail":type(exc).__name__}
@@ -116,7 +119,14 @@ def _chempy(p:dict[str,Any])->dict[str,Any]:
     try:
         try:
             from chempy import balance_stoichiometry
-            left=set(p["reactants"]); right=set(p["products"])
+            left_values, right_values = p["reactants"], p["products"]
+            if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
+                or not left_values or not right_values or len(left_values) + len(right_values) > 24):
+                raise ValueError("invalid_reaction_size")
+            left=set(str(item).strip() for item in left_values)
+            right=set(str(item).strip() for item in right_values)
+            if "" in left or "" in right or len(left) != len(left_values) or len(right) != len(right_values):
+                raise ValueError("invalid_reaction_formula_list")
             r,prod=balance_stoichiometry(left,right)
             return {"ok":True,"reactants":dict(r),"products":dict(prod),"tool":"ChemPy"}
         except ImportError:
@@ -128,8 +138,16 @@ def _chempy(p:dict[str,Any])->dict[str,Any]:
 def _cantera(p:dict[str,Any])->dict[str,Any]:
     try:
         import cantera as ct
-        gas=ct.Solution(str(p.get("mechanism","gri30.yaml")))
-        gas.TPX=float(p["temperature_k"]),float(p["pressure_atm"])*ct.one_atm,str(p["composition"])
+        mechanism = str(p.get("mechanism", "gri30.yaml")).strip()
+        if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
+            return {"ok": False, "error": "unsupported_builtin_mechanism"}
+        temperature = float(p["temperature_k"])
+        pressure = float(p["pressure_atm"])
+        composition = str(p["composition"]).strip()
+        if not math.isfinite(temperature) or not math.isfinite(pressure) or temperature <= 0 or pressure <= 0 or not composition:
+            raise ValueError("invalid_thermodynamic_state")
+        gas=ct.Solution(mechanism)
+        gas.TPX=temperature,pressure*ct.one_atm,composition
         gas.equilibrate("TP")
         return {"ok":True,"temperature_k":gas.T,"pressure_pa":gas.P,"mole_fractions":{name:float(gas[name].X[0]) for name in gas.species_names if gas[name].X[0]>1e-10},"tool":"Cantera"}
     except ImportError as exc: return {"ok":False,"error":"cantera_unavailable","detail":type(exc).__name__}
