@@ -26,7 +26,10 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
         return {"ok":False,"error":"invalid_projectile_inputs"}
 def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
     try:
-        u, a, t = (float(p[k]) for k in ("initial_velocity_m_s", "acceleration_m_s2", "time_s"))
+        raw_values = [p[k] for k in ("initial_velocity_m_s", "acceleration_m_s2", "time_s")]
+        if any(isinstance(value, bool) for value in raw_values):
+            raise ValueError("boolean_is_not_a_physical_measurement")
+        u, a, t = (float(value) for value in raw_values)
         if not all(math.isfinite(x) for x in (u, a, t)) or t < 0:
             raise ValueError
         v = u + a * t
