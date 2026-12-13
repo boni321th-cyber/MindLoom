@@ -8,6 +8,16 @@ from __future__ import annotations
 import math
 from typing import Any
 
+_SUBJECT_ENGINE_CAPABILITIES = {
+    "dna_sequence_analysis", "great_circle_distance", "spherical_polygon_area",
+    "molecule_analysis", "reaction_balance", "chemical_equilibrium",
+    "projectile_motion", "linear_kinematics", "work_and_energy",
+    "linear_equation", "base_conversion", "truth_table",
+    "boolean_expression_truth_table", "descriptive_statistics",
+    "frequency_table", "pearson_correlation", "market_equilibrium",
+    "price_elasticity",
+}
+
 
 def _valid_step(step: Any) -> bool:
     if not isinstance(step, dict) or not isinstance(step.get("say"), str) or not step["say"].strip():
@@ -71,6 +81,8 @@ class EngineOutputValidator:
                 return self._blocked("Graph lesson structure or plotted data is invalid.")
             checks.append("lesson_and_plot_structure_valid")
         else:
+            if capability not in _SUBJECT_ENGINE_CAPABILITIES:
+                return self._blocked("No validation contract exists for this capability.")
             def safe_structure(value, depth=0):
                 if depth > 8:
                     return False
