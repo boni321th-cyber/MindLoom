@@ -37,7 +37,7 @@ _ENGINE_CONTRACTS = {
 
 
 _ALLOWED_SUBJECTS = {
-    "math", "physics", "chemistry", "biology", "geography",
+    "math", "mathematics", "physics", "chemistry", "biology", "geography",
     "ict", "economics", "statistics", "history", "bangla",
     "english", "science", "general",
 }
@@ -178,7 +178,12 @@ class QuestionRouter:
                         if isinstance(value, bool) or value is None:
                             return False
                         if isinstance(value, (int, float)):
-                            return str(value) in numeric_values
+                            try:
+                                from decimal import Decimal
+                                normalized_number = format(Decimal(str(value)).normalize(), "f")
+                                return normalized_number in numeric_values
+                            except Exception:
+                                return False
                         if isinstance(value, str):
                             candidate = re.sub(r"\s+", "", value).casefold()
                             return bool(candidate) and candidate in normalized_question
