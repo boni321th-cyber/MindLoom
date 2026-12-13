@@ -10,6 +10,8 @@ from src.engines.rag_knowledge_base import RAGKnowledgeBase, _tokens
 def compare_evidence(matches: list[dict[str, Any]]) -> dict[str, Any]:
     """Flag potentially conflicting numeric statements; never silently pick a winner."""
     conflicts = []
+    negations = {"not", "no", "never", "without", "cannot", "isn't", "doesn't",
+                 "না", "নয়", "নয়", "নেই", "নাই"}
     for index, left in enumerate(matches):
         left_terms = set(_tokens(left.get("content", "")))
         left_numbers = set(re.findall(r"(?<!\w)[+-]?\d+(?:[.,]\d+)?%?", left.get("content", "")))
@@ -17,14 +19,22 @@ def compare_evidence(matches: list[dict[str, Any]]) -> dict[str, Any]:
             right_terms = set(_tokens(right.get("content", "")))
             right_numbers = set(re.findall(r"(?<!\w)[+-]?\d+(?:[.,]\d+)?%?", right.get("content", "")))
             shared = left_terms & right_terms
-            if len(shared) >= 3 and left_numbers and right_numbers and left_numbers != right_numbers:
+            numeric_conflict = bool(left_numbers and right_numbers and left_numbers != right_numbers)
+            polarity_conflict = bool((set(_tokens(left.get("content", ""))) & negations)
+                                     != (set(_tokens(right.get("content", ""))) & negations))
+            if len(shared) >= 3 and (numeric_conflict or polarity_conflict):
                 conflicts.append({
                     "left_chunk_id": left.get("chunk_id"),
                     "right_chunk_id": right.get("chunk_id"),
                     "shared_terms": sorted(shared)[:12],
                     "left_numbers": sorted(left_numbers),
                     "right_numbers": sorted(right_numbers),
-                    "status": "potential_numeric_conflict_requires_contextual_review",
+                    "conflict_signals": [
+                        signal for signal, detected in
+                        (("different_numeric_values", numeric_conflict),
+                         ("different_negation_polarity", polarity_conflict)) if detected
+                    ],
+                    "status": "potential_conflict_requires_contextual_review",
                 })
     return {"has_potential_conflicts": bool(conflicts), "conflicts": conflicts}
 
