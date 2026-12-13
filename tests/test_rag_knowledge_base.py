@@ -1,0 +1,60 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.engines.rag_knowledge_base import RAGKnowledgeBase
+from src.engines.rag_reasoning import SharedRAGReasoner
+
+
+class SharedRAGTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = RAGKnowledgeBase(Path(self.temp.name) / "rag.sqlite3")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_empty_store_is_valid_and_has_no_seed_content(self):
+        self.assertEqual(self.store.stats()["documents"], 0)
+        self.assertEqual(self.store.stats()["chunks"], 0)
+        self.assertEqual(self.store.retrieve("যেকোনো প্রশ্ন", "biology")["matches"], [])
+
+    def test_ingestion_is_pending_until_explicit_review(self):
+        result = self.store.ingest("notes.txt",
+            "The uploaded source describes cellular respiration and energy transfer.".encode(),
+            subject="biology")
+        self.assertEqual(result["status"], "pending_review")
+        self.assertFalse(result["auto_approved"])
+        self.assertEqual(self.store.retrieve("cellular respiration energy", "biology")["matches"], [])
+        reviewed = self.store.review_document(result["document_id"], True,
+            "reviewer", "Checked against the original document")
+        self.assertTrue(reviewed["ok"])
+        matches = self.store.retrieve("cellular respiration energy", "biology")["matches"]
+        self.assertTrue(matches)
+        self.assertEqual(matches[0]["review"]["status"], "approved")
+
+    def test_general_documents_are_shared_across_subjects(self):
+        result = self.store.ingest("general.txt",
+            b"General source describes scientific measurement and observation.")
+        self.store.review_document(result["document_id"], True, "reviewer", "Reviewed")
+        self.assertTrue(self.store.retrieve("scientific measurement", "physics")["matches"])
+
+    def test_reasoner_returns_provenance_and_citations(self):
+        result = self.store.ingest("source.txt",
+            b"Source passage explains a verified scientific measurement method.")
+        self.store.review_document(result["document_id"], True, "reviewer", "Checked")
+        answer = SharedRAGReasoner(self.store).retrieve("scientific measurement method", "physics")
+        self.assertTrue(answer["citations"])
+        self.assertIn("SOURCE 1", answer["context"])
+
+    def test_duplicate_upload_is_idempotent(self):
+        payload = b"An uploaded document with a traceable source passage."
+        first = self.store.ingest("same.txt", payload)
+        second = self.store.ingest("renamed.txt", payload)
+        self.assertFalse(first["duplicate"])
+        self.assertTrue(second["duplicate"])
+        self.assertEqual(self.store.stats()["documents"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
