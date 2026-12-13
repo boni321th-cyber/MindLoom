@@ -285,6 +285,15 @@ def render_builder_panel(managers):
                         "executed" if execution and execution.get("ok")
                         else "execution_failed"
                     )
+        for action in plan["actions"]:
+            capability = action.get("capability")
+            if capability in execution_by_name and capability not in {
+                "safe_arithmetic", "symbolic_math", "graph_engine"
+            }:
+                action["status"] = (
+                    "executed_needs_review" if execution_by_name[capability].get("ok")
+                    else "execution_failed"
+                )
         if any(action.get("status", "").startswith("executed") for action in plan["actions"]):
             plan["execution_status"] = "partially_executed"
 
