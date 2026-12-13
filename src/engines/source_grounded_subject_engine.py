@@ -147,9 +147,14 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
             return True
 
     def _search_knowledge(self, payload: dict[str, Any]) -> dict[str, Any]:
-        query = str(payload.get("query", "")).strip()
+        raw_query = payload.get("query")
+        if not isinstance(raw_query, str):
+            return {"ok": False, "error": "query_must_be_text"}
+        query = raw_query.strip()
         if not query:
             return {"ok": False, "error": "query_required"}
+        if len(query) > 4096:
+            return {"ok": False, "error": "query_too_long", "max_chars": 4096}
         terms = {t.casefold() for t in _TOKEN.findall(query) if len(t) > 1}
         if not terms:
             return {"ok": False, "error": "query_has_no_searchable_terms"}
@@ -188,12 +193,34 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
             "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
         } for item in shared.get("matches", [])]
         combined = shared_matches + candidates[:20]
+        # Citation records are derived only from retrieved, reviewed passages. Keep
+        # document/page provenance visible to downstream answer generation and UI.
+        citations = []
+        seen_sources = set()
+        for match in combined:
+            source = match.get("source") or {}
+            citation = {
+                "passage_id": match.get("id"),
+                "title": source.get("title"),
+                "filename": source.get("filename"),
+                "locator": source.get("locator"),
+                "document_sha256": source.get("document_sha256"),
+                "reviewer": (match.get("review") or {}).get("reviewer"),
+                "reviewed_at": (match.get("review") or {}).get("reviewed_at"),
+            }
+            key = (citation["passage_id"], citation["document_sha256"])
+            if key not in seen_sources:
+                seen_sources.add(key)
+                citations.append(citation)
+        has_evidence = bool(combined)
         return {
-            "ok": True, "matches": combined[:30],
+            "ok": True, "status": "evidence_found" if has_evidence else "no_approved_evidence",
+            "matches": combined[:30], "citations": citations[:30],
             "coverage": "shared_persistent_rag_and_reviewed_engine_passages",
-            "approved_passage_count": approved_count + len(shared_matches),
+            "approved_passage_count": approved_count,
+            "matched_passage_count": len(combined),
             "shared_rag_status": shared.get("status", "unknown"),
-            "warning": None if combined else (
+            "warning": None if has_evidence else (
                 "No approved source passage matched. Do not invent subject facts; request a source."
             ),
             "verification_scope": "Attributable human review and content integrity metadata; retrieval overlap is not proof of factual truth.",
