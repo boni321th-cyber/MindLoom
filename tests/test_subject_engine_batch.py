@@ -278,8 +278,9 @@ class SubjectEngineBatchTests(unittest.TestCase):
         execution = next(item for item in result["executions"]
                          if item.get("capability") == "linear_kinematics")
         self.assertTrue(execution["ok"])
-        self.assertEqual(execution["release_status"], "needs_review")
+        self.assertEqual(execution["release_status"], "ready_with_checks")
         self.assertAlmostEqual(execution["result"]["final_velocity_m_s"], 19)
+        self.assertIn("kinematics_recomputed", execution["validation"]["checks"])
 
     def test_global_core_rejects_unknown_subject(self):
         self.assertEqual(GlobalCore().route("astronomy", "x", {})["status"], "unknown_subject")
