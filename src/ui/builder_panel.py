@@ -194,7 +194,14 @@ def render_builder_panel(managers):
             )
         if evidence:
             reference_parts.append("LOCAL COURSE NOTE (repository placement is not proof of teacher review):\n" + evidence["content"][:1000])
-        reference_material = "\n\n".join(reference_parts)[:4000] or None
+        if rag_result.get("context"):
+            reference_parts.append("APPROVED UPLOADED DOCUMENT EVIDENCE:\n" + rag_result["context"])
+        if rag_result.get("comparison", {}).get("has_potential_conflicts"):
+            reference_parts.append(
+                "EVIDENCE CONFLICT WARNING: approved passages contain potentially inconsistent numeric claims. "
+                "Do not silently choose one; explain the conflict and cite both sources."
+            )
+        reference_material = "\n\n".join(reference_parts)[:12000] or None
 
         st.session_state.question_route = route
         st.session_state.task_plan = plan
