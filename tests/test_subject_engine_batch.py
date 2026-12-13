@@ -95,6 +95,22 @@ class SubjectEngineBatchTests(unittest.TestCase):
                          "chemical_equilibrium"}.issubset(ids))
         self.assertTrue(all(x["state"] == "available" for x in e.capability_manifest()))
 
+    def test_chemistry_reaction_balancing(self):
+        from unittest.mock import patch
+        import src.engines.chemistry_engine as chemistry
+        with patch.object(chemistry, "_chempy", wraps=chemistry._chempy):
+            result = ChemistryEngine().execute("reaction_balance", {
+                "reactants": ["H2", "O2"], "products": ["H2O"]})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["reactants"], {"H2": 2, "O2": 1})
+        self.assertEqual(result["result"]["products"], {"H2O": 2})
+
+    def test_chemistry_nested_formula_balancing(self):
+        from src.engines.chemistry_engine import _balance_internal
+        result = _balance_internal(
+            ["Ca(OH)2", "H3PO4"], ["Ca3(PO4)2", "H2O"])
+        self.assertEqual(result["coefficients"], [3, 2, 1, 6])
+
     def test_physics_projectile(self):
         r = PhysicsEngine().execute("projectile_motion", {"speed_m_s": 20, "angle_deg": 45})
         self.assertAlmostEqual(r["result"]["maximum_height_m"], 10.1971621, places=5)
