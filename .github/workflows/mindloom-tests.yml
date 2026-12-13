@@ -15,6 +15,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install symbolic math test dependency
-        run: python -m pip install sympy numpy Pint pymunk
+        run: python -m pip install sympy numpy Pint pymunk pypdf
       - name: Run standard-library unit tests
         run: python -m unittest discover -s tests -v
