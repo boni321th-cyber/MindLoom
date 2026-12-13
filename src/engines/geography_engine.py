@@ -1,14 +1,81 @@
-"""Unified Geography subject engine; all factual knowledge is source-ingested."""
+"""Unified Geography engine with coordinate and geospatial calculations.
+
+No hardcoded place database, chapter list or sample geographic facts are bundled.
+"""
 from __future__ import annotations
 
+import math
+
+from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+
+_EARTH_RADIUS_M = 6_371_008.8
+
+
+def _coordinate(lat: object, lon: object) -> tuple[float, float]:
+    latitude, longitude = float(lat), float(lon)
+    if not math.isfinite(latitude) or not math.isfinite(longitude):
+        raise ValueError("coordinates_must_be_finite")
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise ValueError("coordinates_out_of_range")
+    return math.radians(latitude), math.radians(longitude)
+
+
+def _distance(payload: dict) -> dict:
+    try:
+        lat1, lon1 = _coordinate(payload["lat1"], payload["lon1"])
+        lat2, lon2 = _coordinate(payload["lat2"], payload["lon2"])
+        dlat, dlon = lat2 - lat1, lon2 - lon1
+        a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+        a = min(1.0, max(0.0, a))
+        central = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        bearing = (math.degrees(math.atan2(
+            math.sin(dlon) * math.cos(lat2),
+            math.cos(lat1) * math.sin(lat2) -
+            math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
+        )) + 360) % 360
+        return {
+            "ok": True, "great_circle_distance_m": _EARTH_RADIUS_M * central,
+            "great_circle_distance_km": _EARTH_RADIUS_M * central / 1000,
+            "initial_bearing_deg": bearing if central > 1e-12 else None,
+            "model": "spherical Earth haversine; mean Earth radius 6,371,008.8 m",
+        }
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_geographic_coordinates"}
+
+
+def _polygon_area(payload: dict) -> dict:
+    try:
+        points = payload["coordinates"]
+        if not isinstance(points, (list, tuple)) or len(points) < 3 or len(points) > 100000:
+            raise ValueError
+        coords = [_coordinate(point[0], point[1]) for point in points]
+        if coords[0] != coords[-1]:
+            coords.append(coords[0])
+        total = 0.0
+        for (lat1, lon1), (lat2, lon2) in zip(coords, coords[1:]):
+            delta_lon = (lon2 - lon1 + math.pi) % (2 * math.pi) - math.pi
+            total += delta_lon * (2 + math.sin(lat1) + math.sin(lat2))
+        area = abs(total) * (_EARTH_RADIUS_M ** 2) / 2
+        sphere_area = 4 * math.pi * (_EARTH_RADIUS_M ** 2)
+        area = min(area, sphere_area - area)
+        return {"ok": True, "area_m2": area, "area_km2": area / 1_000_000,
+                "model": "spherical polygon area; coordinates are [latitude, longitude]"}
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        return {"ok": False, "error": "invalid_polygon_coordinates"}
 
 
 class GeographyEngine(SourceGroundedSubjectEngine):
-    """One Geography expert engine; no bundled chapters, topics, or sample facts."""
+    """One Geography engine; source knowledge and general geospatial calculations."""
 
     def __init__(self) -> None:
-        super().__init__("geography", "Geography", version="1.0.0")
+        super().__init__("geography", "Geography", version="1.1.0")
+        self.declare_capability(CapabilitySpec(
+            "great_circle_distance", "Calculate spherical great-circle distance and initial bearing",
+            lambda: _distance, ("lat1", "lon1", "lat2", "lon2"), version="1.0.0"))
+        self.declare_capability(CapabilitySpec(
+            "spherical_polygon_area", "Calculate the area of a geographic polygon",
+            lambda: _polygon_area, ("coordinates",), version="1.0.0"))
 
 
 def create_engine() -> GeographyEngine:
