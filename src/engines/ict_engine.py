@@ -85,7 +85,7 @@ def _expression_truth(p: dict[str, Any]) -> dict[str, Any]:
 
 class ICTEngine(SourceGroundedSubjectEngine):
     def __init__(self):
-        super().__init__("ict","ICT",version="0.1.0")
+        super().__init__("ict","ICT",version="0.2.0")
         self.declare_capability(CapabilitySpec("base_conversion","Convert binary/octal/decimal/hex",lambda:_convert,("value","source_base","target_base")))
         self.declare_capability(CapabilitySpec("truth_table","Generate Boolean logic truth table",lambda:_truth,("operator",)))
         self.declare_capability(CapabilitySpec("boolean_expression_truth_table","Evaluate a Boolean expression for all variable combinations",lambda:_expression_truth,("expression",)))
