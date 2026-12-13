@@ -21,6 +21,10 @@ DEFAULT_DB = Path(os.getenv("MINDLOOM_RAG_DB", "data/knowledge/mindloom_rag.sqli
 CHUNK_CHARS = 1200
 CHUNK_OVERLAP = 160
 MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
+MAX_DOCUMENT_PAGES = 1000
+MAX_EXTRACTED_TEXT_CHARS = 25000000
+MAX_QUERY_CHARS = 4096
+MAX_QUERY_TERMS = 64
 
 
 def _now() -> str:
@@ -59,6 +63,12 @@ def split_into_chunks(text: str, size: int = CHUNK_CHARS,
 
 def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]], str]:
     """Extract text from PDF, DOCX, TXT or Markdown, preserving page/section locators."""
+    if not isinstance(filename, str) or not filename.strip():
+        raise ValueError("A document filename is required.")
+    if not isinstance(payload, bytes):
+        raise TypeError("Document payload must be bytes.")
+    if len(payload) > MAX_DOCUMENT_BYTES:
+        raise ValueError("The uploaded document exceeds the 50 MiB limit.")
     if not payload:
         raise ValueError("The uploaded document is empty.")
     suffix = Path(filename).suffix.lower()
@@ -67,6 +77,8 @@ def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]
         from pypdf import PdfReader
         import io
         reader = PdfReader(io.BytesIO(payload), strict=False)
+        if len(reader.pages) > MAX_DOCUMENT_PAGES:
+            raise ValueError("The PDF exceeds the 1,000-page limit.")
         for number, page in enumerate(reader.pages, 1):
             text = (page.extract_text() or "").strip()
             if text:
@@ -80,12 +92,22 @@ def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]
     elif suffix == ".docx":
         import io
         from docx import Document
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            expanded_size = sum(info.file_size for info in archive.infolist())
+            if expanded_size > MAX_EXTRACTED_TEXT_CHARS * 4:
+                raise ValueError("The DOCX expanded archive exceeds the safety limit.")
         document = Document(io.BytesIO(payload))
         paragraphs = [p.text for p in document.paragraphs if p.text.strip()]
         for index, paragraph in enumerate(paragraphs, 1):
             pages.append({"locator": f"paragraph {index}", "text": paragraph})
     else:
         raise ValueError("Supported formats: PDF, DOCX, TXT and Markdown.")
+    if len(pages) > MAX_DOCUMENT_PAGES:
+        raise ValueError("The document exceeds the 1,000-section limit.")
+    extracted_size = sum(len(str(page.get("text", ""))) for page in pages)
+    if extracted_size > MAX_EXTRACTED_TEXT_CHARS:
+        raise ValueError("The extracted document exceeds the text-size limit.")
     digest = hashlib.sha256(payload).hexdigest()
     return pages, digest
 
@@ -239,9 +261,12 @@ class RAGKnowledgeBase:
         return {"ok": True, "status": status, "reviewed_chunks": result.rowcount}
 
     def retrieve(self, query: str, subject: str | None = None, limit: int = 8) -> dict[str, Any]:
+        if not isinstance(query, str) or len(query) > MAX_QUERY_CHARS:
+            return {"ok": False, "matches": [], "status": "query_too_long", "error": "Query exceeds 4,096 characters."}
         terms = _tokens(query)
         if not terms:
             return {"ok": True, "matches": [], "status": "empty_query"}
+        terms = terms[:MAX_QUERY_TERMS]
         subject_key = str(subject or "").strip().lower().replace(" ", "_")
         subject_key = {"math": "mathematics", "geo": "geography",
                        "computer_science": "ict", "computer_ict": "ict"}.get(subject_key, subject_key)
