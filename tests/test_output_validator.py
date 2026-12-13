@@ -96,6 +96,16 @@ class OrchestratorValidationIntegrationTests(unittest.TestCase):
         execution = result["executions"][0]
         self.assertIn("validation", execution)
         self.assertEqual(execution["release_status"], "ready_with_checks")
+    def test_subject_engine_receives_independent_input_verification(self):
+        result = ExecutionOrchestrator().execute({
+            "ok": True, "subject": "physics", "original_question": "u=4, a=3, t=5",
+            "engine_capability": "linear_kinematics",
+            "engine_payload": {"initial_velocity_m_s": 4,
+                               "acceleration_m_s2": 3, "time_s": 5}})
+        execution = result["executions"][0]
+        self.assertEqual(execution["release_status"], "ready_with_checks")
+        self.assertIn("kinematics_recomputed", execution["validation"]["checks"])
+
     def test_invalid_engine_output_is_not_released(self):
         registry = EngineRegistry()
         registry.register(EngineCapability("safe_arithmetic", "test", "bad result", ("math",),
