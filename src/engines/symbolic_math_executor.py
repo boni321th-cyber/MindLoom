@@ -65,8 +65,12 @@ class SymbolicMathExecutor:
             return {"ok": False, "status": "unsupported_characters", "error": "এই সমীকরণে অসমর্থিত চিহ্ন বা চলক আছে।"}
         left_text, right_text = (part.strip() for part in normalized.split("=", 1))
         try:
-            left = _node(ast.parse(left_text, mode="eval").body)
-            right = _node(ast.parse(right_text, mode="eval").body)
+            left_tree = ast.parse(left_text, mode="eval")
+            right_tree = ast.parse(right_text, mode="eval")
+            if len(list(ast.walk(left_tree))) + len(list(ast.walk(right_tree))) > 128:
+                raise ValueError("সমীকরণটি অতিরিক্ত জটিল।")
+            left = _node(left_tree.body)
+            right = _node(right_tree.body)
             polynomial = sp.Poly(sp.expand(left - right), _X)
             if polynomial.is_zero:
                 return {"ok": False, "status": "identity", "error": "সমীকরণটি সব x-এর জন্য সত্য; নির্দিষ্ট root নেই।"}
