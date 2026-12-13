@@ -17,11 +17,17 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
         if price<0 or quantity<0: return {"ok":False,"error":"no_nonnegative_market_equilibrium"}
         choke_price=a/b
         consumer_surplus=0.5*(choke_price-price)*quantity
-        producer_surplus=(0.5*(price-(-c/d))*quantity) if d>0 else None
+        supply_intercept_price=(-c/d) if d>0 else None
+        producer_surplus=(0.5*(price-supply_intercept_price)*quantity) if d>0 else None
+        derived = [choke_price, consumer_surplus]
+        if producer_surplus is not None:
+            derived.extend([supply_intercept_price, producer_surplus])
+        if any(not math.isfinite(value) for value in derived) or consumer_surplus < -1e-9 or (producer_surplus is not None and producer_surplus < -1e-9):
+            raise ValueError("invalid_derived_market_result")
         return {"ok":True,"equilibrium_price":price,"equilibrium_quantity":quantity,
                 "demand_at_equilibrium":quantity,"supply_at_equilibrium":quantity,
                 "consumer_surplus":consumer_surplus,"producer_surplus":producer_surplus,
-                "supply_intercept_price":(-c/d) if d>0 else None,
+                "             "supply_intercept_price":supply_intercept_price,
                 "demand_choke_price":choke_price,
                 "model":"linear; Qd=a-bP; Qs=c+dP"}
     except (KeyError,TypeError,ValueError,ZeroDivisionError):
@@ -32,6 +38,8 @@ def _elasticity(p:dict[str,Any])->dict[str,Any]:
         if not all(math.isfinite(x) for x in (q1,q2,p1,p2)) or min(q1,q2,p1,p2)<=0 or p1==p2: raise ValueError
         # midpoint/arc elasticity
         e=((q2-q1)/((q1+q2)/2))/((p2-p1)/((p1+p2)/2))
+        if not math.isfinite(e):
+            raise ValueError("elasticity_result_not_finite")
         label="elastic" if abs(e)>1 else "inelastic" if abs(e)<1 else "unit_elastic"
         return {"ok":True,"arc_price_elasticity":e,"classification":label,"method":"midpoint"}
     except (KeyError,TypeError,ValueError,ZeroDivisionError):
