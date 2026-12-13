@@ -87,7 +87,7 @@ class QuestionRouter:
             "engine_capability must be an exact ID from the contracts below only when the question requests that calculation. "
             "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
             "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
-            "Subject-engine contracts (do not invent missing values): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False) + "\n\n"
+            "Subject-engine contracts (do not invent missing values): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
 
