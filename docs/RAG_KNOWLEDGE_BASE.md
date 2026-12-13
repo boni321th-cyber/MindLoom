@@ -12,7 +12,7 @@ MindLoom has one persistent RAG store shared by all unified subject engines. It 
 - Review: every new chunk starts as `pending`; only an explicit reviewer decision makes it searchable.
 - Retrieval: subject-specific chunks plus `general` chunks are eligible for a subject query.
 - Citations: retrieved chunks retain title, filename, locator, document digest and reviewer.
-- Conflict detection: potentially inconsistent numeric claims are flagged for contextual review; this is a warning, not an automated truth verdict.
+- Conflict detection: potentially inconsistent numeric values or negation polarity across overlapping passages are flagged for contextual review; this is a warning, not an automated truth verdict.
 
 ## Runtime configuration
 
