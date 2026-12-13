@@ -367,7 +367,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
         result = _cantera({"temperature_k": True, "pressure_atm": 1,
                            "composition": "H2:2, O2:1"})
         self.assertFalse(result["ok"])
-        self.assertEqual(result["error"], "cantera_calculation_failed")
+        self.assertEqual(result["error"], "invalid_thermodynamic_state")
 
 
 if __name__ == "__main__":
