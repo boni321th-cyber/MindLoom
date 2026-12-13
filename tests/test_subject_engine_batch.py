@@ -89,6 +89,42 @@ class SubjectEngineBatchTests(unittest.TestCase):
         r = ICTEngine().execute("base_conversion", {"value": "101101", "source_base": 2, "target_base": 16})
         self.assertEqual(r["result"]["result"], "2D")
 
+    def test_ict_multi_base_arithmetic(self):
+        engine = ICTEngine()
+        result = engine.execute("base_arithmetic", {
+            "left": "1011", "right": "11", "source_base": 2,
+            "target_base": 16, "operator": "MULTIPLY"})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["result_decimal"], 33)
+        self.assertEqual(result["result"]["result"], "21")
+
+    def test_ict_base_arithmetic_handles_signed_results_and_division_by_zero(self):
+        engine = ICTEngine()
+        result = engine.execute("base_arithmetic", {
+            "left": "10", "right": "11", "source_base": 10,
+            "target_base": 2, "operator": "SUBTRACT"})
+        self.assertEqual(result["result"]["result"], "-1")
+        invalid = engine.execute("base_arithmetic", {
+            "left": "10", "right": "0", "source_base": 10,
+            "operator": "DIVIDE"})
+        self.assertFalse(invalid["ok"])
+        self.assertEqual(invalid["result"]["error"], "division_by_zero")
+
+    def test_statistics_grouped_data_estimates(self):
+        result = StatisticsEngine().execute("grouped_data_statistics", {
+            "intervals": [[0, 10], [10, 20], [20, 30]],
+            "frequencies": [2, 3, 1]})
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["grouped_mean"], 14.0)
+        self.assertEqual(result["result"]["n"], 6)
+        self.assertEqual(result["result"]["table"][-1]["cumulative_frequency"], 6)
+        self.assertIn("estimates", result["result"]["method"])
+
+    def test_statistics_grouped_data_rejects_overlapping_intervals(self):
+        result = StatisticsEngine().execute("grouped_data_statistics", {
+            "intervals": [[0, 10], [9, 20]], "frequencies": [2, 3]})
+        self.assertFalse(result["ok"])
+
     def test_ict_truth_table(self):
         r = ICTEngine().execute("truth_table", {"operator": "XOR"})
         self.assertEqual([x["Y"] for x in r["result"]["rows"]], [0, 1, 1, 0])
