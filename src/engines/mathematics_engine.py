@@ -1,32 +1,40 @@
-"""Unified Mathematics engine for safe linear-equation solving."""
+"""Unified Mathematics subject engine with bounded, verified symbolic solving."""
 from __future__ import annotations
-import re
+
 from typing import Any
+
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.symbolic_math_executor import SymbolicMathExecutor
 
-def _linear(p:dict[str,Any])->dict[str,Any]:
-    # Deliberately narrow grammar; do not pass arbitrary user code to SymPy.
-    text=str(p.get("equation","")).replace(" ","")
-    if len(text)>120 or text.count("=")!=1 or not re.fullmatch(r"[0-9xX+*/().-]+=[0-9xX+*/().-]+",text):
-        return {"ok":False,"error":"unsupported_equation_syntax"}
-    try:
-        import sympy as sp
-        from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application
-        trans=standard_transformations+(implicit_multiplication_application,)
-        x=sp.Symbol("x")
-        left,right=text.replace("X","x").split("=")
-        L=parse_expr(left,local_dict={"x":x},transformations=trans)
-        R=parse_expr(right,local_dict={"x":x},transformations=trans)
-        expr=sp.expand(L-R)
-        if sp.Poly(expr,x).degree()>1: return {"ok":False,"error":"only_linear_equations_supported"}
-        solutions=sp.solve(sp.Eq(L,R),x)
-        return {"ok":True,"equation":text,"solutions":[str(v) for v in solutions],
-                "classification":"unique" if len(solutions)==1 else "none_or_identity"}
-    except Exception as exc:
-        return {"ok":False,"error":"equation_parse_or_solve_failed","detail":type(exc).__name__}
+
+def _solve(p: dict[str, Any]) -> dict[str, Any]:
+    result = SymbolicMathExecutor().solve(str(p.get("equation", "")))
+    if not result.get("ok"):
+        return result
+    if result.get("degree") != 1:
+        return {"ok": False, "status": "unsupported_degree",
+                "error": "This registered capability currently solves first-degree equations only.",
+                "solver_status": result.get("status")}
+    return {
+        "ok": True,
+        "equation": result["equation"],
+        "solutions": [item["exact"] for item in result["solutions"]],
+        "verified_solutions": result["solutions"],
+        "verification": result["verification"],
+        "method": result["engine"],
+    }
+
+
 class MathematicsEngine(SourceGroundedSubjectEngine):
-    def __init__(self):
-        super().__init__("mathematics","Mathematics",version="0.1.0")
-        self.declare_capability(CapabilitySpec("linear_equation","Solve a first-degree equation",lambda:_linear,("equation",)))
-def create_engine()->MathematicsEngine: return MathematicsEngine()
+    """One Mathematics engine; no fixed curriculum or topic-specific engines."""
+
+    def __init__(self) -> None:
+        super().__init__("mathematics", "Mathematics", version="1.0.0")
+        self.declare_capability(CapabilitySpec(
+            "linear_equation", "Solve and substitute-check a first-degree equation",
+            lambda: _solve, ("equation",), version="1.0.0"))
+
+
+def create_engine() -> MathematicsEngine:
+    return MathematicsEngine()
