@@ -1,4 +1,5 @@
 import unittest
+import json
 from types import SimpleNamespace
 
 from src.engines.question_router import QuestionRouter
@@ -97,6 +98,20 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["engine_capability"], "linear_kinematics")
         self.assertEqual(result["engine_payload"]["initial_velocity_m_s"], 4)
+
+    def test_open_domain_subject_question_routes_complete_question_verbatim(self):
+        question = "Explain how cells regulate energy under changing environmental conditions."
+        ai = FakeAI(
+            '{"subject":"biology","intent":"explain","topic":"cell energy regulation",'
+            '"language":"English","level":"advanced","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"","graph_expression":"",'
+            '"engine_capability":"domain_query","engine_payload":{"query":'
+            + json.dumps(question) + '}}'
+        )
+        result = QuestionRouter(ai).understand(question)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["engine_capability"], "domain_query")
+        self.assertEqual(result["engine_payload"], {"query": question})
 
     def test_discards_subject_engine_payload_with_invented_value(self):
         ai = FakeAI(
