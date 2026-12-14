@@ -67,6 +67,30 @@ Scoring includes lesson structure, required-concept coverage, spoken explanation
 - `POST /api/lesson` accepts only Mathematics, Physics, or Chemistry as an explicit subject selection.
 - `POST /api/voice` generates narration through the Edge-TTS `VoiceEngine`; quality and availability depend on the upstream service and network.
 
+
+## Student data, progress roadmap, and deployment foundation
+
+The student-data foundation uses Supabase PostgreSQL in project `qegzcuofhstbywalmvxw`. The additive schema is versioned in `supabase/migrations/` and contains:
+
+- `student_profiles`: minimal profile preferences and grade band.
+- `learning_sessions`: subject/topic/level and lesson completion.
+- `assessment_attempts`: per-skill correctness, difficulty, response time, and a constrained error category. Raw free-text answers are not stored by this schema.
+- `skill_mastery`: rolling attempts/correct counts and mastery score.
+- `error_patterns`: recurring categories of errors by skill.
+- `learning_recommendations`: review, practice, retest, or next-topic suggestions.
+
+All six tables have Row Level Security enabled. Student-facing policies only permit a signed-in student to read their own rows; profile updates are also ownership-scoped. Learning records are intentionally not writable directly by browser clients. A trusted, authenticated backend must verify the student's Supabase access token and write using a server-side credential kept only in Render secret configuration. Never expose a Supabase service-role/secret key in browser code or any `NEXT_PUBLIC_*` variable. The profile trigger function's direct RPC execution is revoked from public client roles.
+
+**Important implementation status:** this is the database foundation, not a completed student-account feature. Frontend sign-in, backend JWT verification, authenticated write APIs, assessment event capture, mastery calculation, and the visual roadmap still need implementation and end-to-end tests before student progress is considered active.
+
+### Hosting layout
+
+- Vercel: Next.js frontend.
+- Render: FastAPI service; `uvicorn[standard]` is included for the ASGI runtime.
+- Supabase: Auth and PostgreSQL with RLS.
+
+Render service provisioning and deployment are not claimed complete. Configure server-only values in Render (at minimum `GROQ_API_KEY`, `SUPABASE_URL`, and a server-side Supabase secret key after JWT verification is implemented). Configure `MINDLOOM_ALLOWED_ORIGINS` to the exact deployed Vercel origin. Do not put secrets in GitHub, client bundles, screenshots, or chat messages.
+
 ## Frontend and teaching board
 
 - `app/page.tsx` contains the chat and lesson-board experience.
