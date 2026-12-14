@@ -1,9 +1,17 @@
 import unittest
 
-from src.engines.global_capabilities import execute_global_capability
+from src.engines.global_capabilities import execute_global_capability, _HANDLERS\nfrom src.engines.question_router import _ENGINE_CONTRACTS
 
 
 class GlobalCapabilityExecutorTests(unittest.TestCase):
+
+    def test_every_routed_calculation_has_an_allowlisted_executor(self):
+        for subject, contracts in _ENGINE_CONTRACTS.items():
+            for capability in contracts:
+                if capability != "domain_query":
+                    with self.subTest(subject=subject, capability=capability):
+                        self.assertIn(capability, _HANDLERS)
+
     def test_linear_equation_uses_restricted_symbolic_solver(self):
         result = execute_global_capability("linear_equation", {"equation": "x + 2 = 5"})
         self.assertTrue(result["ok"])
