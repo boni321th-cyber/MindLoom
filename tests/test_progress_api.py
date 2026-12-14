@@ -55,6 +55,17 @@ class ProgressApiTests(unittest.TestCase):
         self.assertEqual(response.json()["progress"]["mastery_score"], 50.0)
         self.assertEqual(record.call_args.args[1], "student-a")
 
+
+    @patch("api.index._db_request", return_value=[{"id": "session-1", "status": "completed"}])
+    @patch("api.index._verified_student", return_value={"id": "student-a", "token": "verified"})
+    def test_session_completion_is_scoped_to_verified_student(self, verified, db_request):
+        response = self.client.post(
+            "/api/progress/sessions/session-1/complete",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(db_request.call_args.kwargs["params"]["student_id"], "eq.student-a")
+
     def test_unavailable_subject_is_rejected(self):
         response = self.client.post(
             "/api/progress/sessions",
