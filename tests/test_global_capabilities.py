@@ -1,6 +1,7 @@
 import unittest
 
-from src.engines.global_capabilities import execute_global_capability, _HANDLERS\nfrom src.engines.question_router import _ENGINE_CONTRACTS
+from src.engines.global_capabilities import execute_global_capability, _HANDLERS
+from src.engines.question_router import _ENGINE_CONTRACTS
 
 
 class GlobalCapabilityExecutorTests(unittest.TestCase):
