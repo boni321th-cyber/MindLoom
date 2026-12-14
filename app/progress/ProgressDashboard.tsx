@@ -94,7 +94,7 @@ export default function ProgressDashboard() {
               <div className="position-number">#{p.rank}<small> / {p.cohort_size}</small></div>
               <p className="position-caption">একই শ্রেণির তুলনাযোগ্য শিক্ষার্থীদের মধ্যে তোমার অবস্থান</p>
               <div className="position-track"><span style={{width:`${Math.max(2,Math.min(100,p.percentile || 0))}%`}} /></div>
-              <div className="position-foot"><strong>শীর্ষ {Math.ceil((p.rank / p.cohort_size) * 100)}%</strong><span>{p.percentile}% পারসেন্টাইল</span></div>
+              <div className="position-foot"><strong>শীর্ষ {Math.ceil(((p.rank ?? 1) / (p.cohort_size ?? 1)) * 100)}%</strong><span>{p.percentile}% পারসেন্টাইল</span></div>
               <p className="position-note">তুলনা করা হয়েছে {p.cohort_size} জন একই শ্রেণির শিক্ষার্থীর সঙ্গে; প্রত্যেকের অন্তত ১০টি উত্তর ও ৩টি দক্ষতার রেকর্ড আছে।</p>
             </>
           ) : (
