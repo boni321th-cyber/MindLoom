@@ -42,6 +42,18 @@ def _subject_engine(subject: str):
         raise ValueError("Only Mathematics, Physics, and Chemistry engines are supported.")
     return engine_class()
 
+@lru_cache(maxsize=3)
+def _subject_engine(subject: str):
+    engines = {
+        "mathematics": MathematicsEngine,
+        "physics": PhysicsEngine,
+        "chemistry": ChemistryEngine,
+    }
+    engine_class = engines.get(subject)
+    if engine_class is None:
+        raise ValueError("Only Mathematics, Physics, and Chemistry engines are supported.")
+    return engine_class()
+
 @lru_cache(maxsize=1)
 def _voice() -> VoiceEngine:
     cache = os.getenv("MINDLOOM_AUDIO_CACHE_DIR") or os.path.join(tempfile.gettempdir(), "mindloom-audio")
@@ -79,14 +91,22 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     level = payload.level or route.get("level") or "beginner"
     route["level"] = level
 
-    # Exactly three subject engines are permitted. They share one reasoning implementation.
+    # Exactly three subject engines are permitted; each shares the AI reasoning core.
     subject = payload.subject or route.get("subject") or "mathematics"
     if subject == "math":
         subject = "mathematics"
+    if subject not in {"mathematics", "physics", "chemistry"}:
+        return {
+            "ok": False,
+            "stage": "subject_engine_selection",
+            "error": "বর্তমানে Mathematics, Physics ও Chemistry-এর জন্য নির্দিষ্ট Engine উপলভ্য।",
+            "route": route,
+        }
     route["subject"] = subject
     language = route.get("language") or "Bengali"
     intent = route.get("intent") or "explain"
-    lesson = ai.generate_lesson(
+    selected_engine = _subject_engine(subject)
+    lesson = selected_engine.generate_lesson(
         subject,
         payload.question,
         language,
@@ -96,7 +116,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     if not isinstance(lesson, dict) or len(lesson.get("steps", [])) < 3:
         return {
             "ok": False,
-            "stage": "global_engine_generation",
+            "stage": "subject_engine_generation",
             "error": "এই মুহূর্তে নির্ভরযোগ্য পাঠ তৈরি করা যায়নি।",
             "route": route,
         }
@@ -106,9 +126,9 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         "route": route,
         "engine_execution": {
             "ok": True,
-            "status": "global_engine_completed",
-            "engine": "AIEngine",
-            "architecture": "single_global_engine",
+            "status": "subject_engine_completed",
+            "engine": {"mathematics": "Mathematics Engine", "physics": "Physics Engine", "chemistry": "Chemistry Engine"}[subject],
+            "architecture": "exactly_three_subject_engines_shared_reasoning_core",
             "executions": 1,
         },
         "lesson": lesson,
