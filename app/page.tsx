@@ -150,7 +150,7 @@ export default function Home() {
       setMessages((items) => [...items, {
         id: Date.now() + 1,
         role: "assistant",
-        text: `${data.lesson?.title || "পাঠ তৈরি হয়েছে"} — ${data.lesson?.steps?.length || 0}টি ধাপে বোর্ডে ব্যাখ্যা প্রস্তুত। ডান পাশের “লেখা ও শোনা শুরু” চাপো।`,
+        text: `${data.lesson?.title || "পাঠ তৈরি হয়েছে"} — ${data.lesson?.steps?.length || 0}টি ধাপে বোর্ডে লেখা ও ব্যাখ্যা স্বয়ংক্রিয়ভাবে শুরু হচ্ছে।`,
       }]);
     } catch (err) {
       const message = err instanceof Error ? err.message : "সংযোগ করা যায়নি।";
