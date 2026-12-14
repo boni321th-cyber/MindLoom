@@ -558,5 +558,22 @@ class GlobalToolkitBenchmark(unittest.TestCase):
         self.assertFalse(hasattr(tool_registry, "_SUBJECT_TOOLKITS"))
         self.assertFalse(hasattr(tool_registry, "_SUBJECT_ALIASES"))
 
+    def test_sympy_real_symbolic_execution(self):
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is not installed in this environment")
+        x = sp.symbols("x")
+        self.assertEqual(sp.solve(sp.Eq(x**2 - 5*x + 6, 0), x), [2, 3])
+        self.assertEqual(sp.diff(x**3, x), 3*x**2)
+
+    def test_numpy_real_numeric_execution(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("NumPy is not installed in this environment")
+        self.assertEqual(float(np.dot(np.array([1, 2, 3]), np.array([4, 5, 6]))), 32.0)
+        self.assertAlmostEqual(float(np.mean(np.array([1, 2, 3, 4]))), 2.5)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
