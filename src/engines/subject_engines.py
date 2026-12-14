@@ -14,8 +14,8 @@ class MathematicsEngine(AIEngine):
     ENGINE_NAME = "Mathematics Engine"
     SUBJECT = "mathematics"
 
-    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain"):
-        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent)
+    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain", execution_evidence=None):
+        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence)
 
 
 class PhysicsEngine(AIEngine):
@@ -24,8 +24,8 @@ class PhysicsEngine(AIEngine):
     ENGINE_NAME = "Physics Engine"
     SUBJECT = "physics"
 
-    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain"):
-        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent)
+    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain", execution_evidence=None):
+        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence)
 
 
 class ChemistryEngine(AIEngine):
@@ -34,5 +34,5 @@ class ChemistryEngine(AIEngine):
     ENGINE_NAME = "Chemistry Engine"
     SUBJECT = "chemistry"
 
-    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain"):
-        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent)
+    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain", execution_evidence=None):
+        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence)
