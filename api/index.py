@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from src.ai_engine import AIEngine
 from src.engines.question_router import QuestionRouter
 from src.engines.voice_engine import VoiceEngine
+from src.engines.subject_engines import MathematicsEngine, PhysicsEngine, ChemistryEngine
 
 app = FastAPI(title="MindLoom API", version="1.0.1")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -28,6 +29,18 @@ app.add_middleware(
 @lru_cache(maxsize=1)
 def _ai() -> AIEngine:
     return AIEngine()
+
+@lru_cache(maxsize=3)
+def _subject_engine(subject: str):
+    engines = {
+        "mathematics": MathematicsEngine,
+        "physics": PhysicsEngine,
+        "chemistry": ChemistryEngine,
+    }
+    engine_class = engines.get(subject)
+    if engine_class is None:
+        raise ValueError("Only Mathematics, Physics, and Chemistry engines are supported.")
+    return engine_class()
 
 @lru_cache(maxsize=1)
 def _voice() -> VoiceEngine:
@@ -48,7 +61,8 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
-        "engine_architecture": "single_global_engine",
+        "engine_architecture": "exactly_three_subject_engines_shared_reasoning_core",
+        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -65,9 +79,8 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     level = payload.level or route.get("level") or "beginner"
     route["level"] = level
 
-    # One shared AIEngine handles every subject. Subject is contextual guidance,
-    # never a separate engine/service.
-    subject = payload.subject or route.get("subject") or "general"
+    # Exactly three subject engines are permitted. They share one reasoning implementation.
+    subject = payload.subject or route.get("subject") or "mathematics"
     if subject == "math":
         subject = "mathematics"
     route["subject"] = subject
