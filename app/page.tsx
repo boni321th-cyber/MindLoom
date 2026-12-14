@@ -30,6 +30,7 @@ export default function Home() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const writeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playbackTokenRef = useRef(0);
   const audioUrlRef = useRef<string | null>(null);
   const writingDoneRef = useRef(false);
   const speechDoneRef = useRef(false);
@@ -54,6 +55,7 @@ export default function Home() {
   }, [messages, busy]);
 
   function stopLesson() {
+    playbackTokenRef.current += 1;
     if (writeTimerRef.current) clearInterval(writeTimerRef.current);
     writeTimerRef.current = null;
     audioRef.current?.pause();
@@ -69,6 +71,7 @@ export default function Home() {
     const item = lessonSteps[index];
     if (!item) return;
     stopLesson();
+    const playbackToken = playbackTokenRef.current;
     autoAdvanceRef.current = continueAutomatically;
     writingDoneRef.current = false;
     speechDoneRef.current = false;
@@ -89,6 +92,7 @@ export default function Home() {
         throw new Error(detail || "ভয়েস তৈরি করা যায়নি।");
       }
       const blob = await response.blob();
+      if (playbackToken !== playbackTokenRef.current) return;
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
       const audio = new Audio(url);
@@ -101,9 +105,11 @@ export default function Home() {
       }
       await new Promise<void>((resolve, reject) => {
         audio.onended = () => resolve();
+        audio.onpause = () => resolve();
         audio.onerror = () => reject(new Error("অডিও চালানো যায়নি।"));
         audio.play().catch(reject);
       });
+      if (playbackToken !== playbackTokenRef.current) return;
       if (revealBoard) setWritten(textToWrite.length);
       audioRef.current = null;
       URL.revokeObjectURL(url);
@@ -115,7 +121,9 @@ export default function Home() {
       // First the teacher speaks the exact board content while the reveal is driven
       // by the MP3 playback clock; then the teacher explains that completed writing.
       await playNarration(textToWrite, language, true);
+      if (playbackToken !== playbackTokenRef.current) return;
       await playNarration(item.say, language, false);
+      if (playbackToken !== playbackTokenRef.current) return;
       setBoardHistory((history) => [...history, item]);
       writingDoneRef.current = true;
       speechDoneRef.current = true;
