@@ -30,6 +30,20 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertGreaterEqual(result["result"]["p_value"], 0)
         self.assertLessEqual(result["result"]["p_value"], 1)
 
+    def test_biology_engine_uses_biopython_for_translation(self):
+        result = self.core.route("biology", "dna_translation", {"sequence": "ATGGCTTAA"})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["tool"], "Biopython Bio.Seq")
+        self.assertEqual(result["result"]["amino_acid_sequence"], "MA*")
+
+    def test_statistics_engine_uses_statsmodels_ols(self):
+        result = self.core.route("statistics", "linear_regression", {
+            "x": [1, 2, 3, 4, 5], "y": [3, 5, 7, 9, 11]})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["tool"], "statsmodels OLS")
+        self.assertAlmostEqual(result["result"]["slope"], 2.0, places=8)
+        self.assertAlmostEqual(result["result"]["r_squared"], 1.0, places=8)
+
     def test_physics_engine_uses_pint_for_unit_conversion(self):
         result = self.core.route("physics", "unit_conversion", {
             "value": 1, "from_unit": "km", "to_unit": "m"})
