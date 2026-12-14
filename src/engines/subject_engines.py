@@ -1,38 +1,33 @@
-"""The only three permitted MindLoom subject engines.
-
-All three classes share the same rigorously validated AIEngine implementation.
-No fourth subject engine is defined here.
-"""
+"""Three explicit subject adapters over one injected shared AI reasoning core."""
 from __future__ import annotations
 
-from src.ai_engine import AIEngine
+
+class _SubjectEngineAdapter:
+    ENGINE_NAME = "Global Learning Engine"
+    SUBJECT = ""
+
+    def __init__(self, shared_engine):
+        if shared_engine is None or not callable(getattr(shared_engine, "generate_lesson", None)):
+            raise TypeError("A shared AIEngine-compatible instance is required")
+        self.shared_engine = shared_engine
+
+    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner",
+                        reference=None, intent="explain", execution_evidence=None):
+        return self.shared_engine.generate_lesson(
+            self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence
+        )
 
 
-class MathematicsEngine(AIEngine):
-    """Mathematics domain adapter over the shared reasoning core."""
-
+class MathematicsEngine(_SubjectEngineAdapter):
     ENGINE_NAME = "Mathematics Engine"
     SUBJECT = "mathematics"
 
-    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain", execution_evidence=None):
-        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence)
 
-
-class PhysicsEngine(AIEngine):
-    """Physics domain adapter over the shared reasoning core."""
-
+class PhysicsEngine(_SubjectEngineAdapter):
     ENGINE_NAME = "Physics Engine"
     SUBJECT = "physics"
 
-    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain", execution_evidence=None):
-        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence)
 
-
-class ChemistryEngine(AIEngine):
-    """Chemistry domain adapter over the shared reasoning core."""
-
+class ChemistryEngine(_SubjectEngineAdapter):
     ENGINE_NAME = "Chemistry Engine"
     SUBJECT = "chemistry"
-
-    def generate_lesson(self, subject, topic, voice_lang="Bengali", level="beginner", reference=None, intent="explain", execution_evidence=None):
-        return super().generate_lesson(self.SUBJECT, topic, voice_lang, level, reference, intent, execution_evidence)
