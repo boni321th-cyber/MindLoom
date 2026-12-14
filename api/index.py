@@ -96,6 +96,21 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
             "route": route,
         }
     route["subject"] = subject
+    capability_execution = None
+    capability_id = str(route.get("engine_capability") or "").strip()
+    if capability_id:
+        from src.engines.global_capabilities import execute_global_capability
+        capability_execution = execute_global_capability(
+            capability_id, route.get("engine_payload") or {}
+        )
+        if capability_execution.get("status") != "executed" or not capability_execution.get("ok"):
+            return {
+                "ok": False,
+                "stage": "global_capability_execution",
+                "error": "এই নির্দিষ্ট হিসাবটি এখনো নির্ভরযোগ্যভাবে সম্পন্ন করা যাচ্ছে না।",
+                "capability_execution": capability_execution,
+                "route": route,
+            }
     language = route.get("language") or "Bengali"
     intent = route.get("intent") or "explain"
     # Every subject uses the same Global Learning Engine; domain-specific rubrics
@@ -106,6 +121,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         language,
         level,
         intent=intent,
+        execution_evidence=capability_execution,
     )
     if (
         not isinstance(lesson, dict)
@@ -130,6 +146,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
             "architecture": "one_global_reasoning_engine_with_domain_quality_rubrics",
             "executions": 1,
         },
+        "capability_execution": capability_execution,
         "lesson": lesson,
     }
 
