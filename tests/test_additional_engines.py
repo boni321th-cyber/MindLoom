@@ -21,6 +21,13 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["result"]["language"], "en")
 
+    def test_physics_engine_uses_pint_for_unit_conversion(self):
+        result = self.core.route("physics", "unit_conversion", {
+            "value": 1, "from_unit": "km", "to_unit": "m"})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["tool"], "Pint")
+        self.assertAlmostEqual(result["result"]["converted_value"], 1000)
+
     def test_electronics_series_circuit(self):
         result = self.core.route("electronics", "series_resistance", {
             "resistances_ohm": [100, 200], "voltage_v": 6})
