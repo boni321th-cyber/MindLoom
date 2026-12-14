@@ -177,6 +177,7 @@ export default function Home() {
   function changeStep(next: number) {
     stopLesson();
     setStepIndex(next);
+    setBoardHistory(steps.slice(0, next));
     const text = steps[next]?.draw?.content || steps[next]?.draw?.expression || "";
     setWritten(text.length);
   }
