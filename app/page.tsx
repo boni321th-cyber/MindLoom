@@ -17,6 +17,7 @@ const STARTER = "আমি MindLoom। বাম পাশে প্রশ্ন
 
 export default function Home() {
   const [question, setQuestion] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("auto");
   const [result, setResult] = useState<LessonResult | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([{ id: 0, role: "assistant", text: STARTER }]);
   const [stepIndex, setStepIndex] = useState(0);
@@ -81,7 +82,7 @@ export default function Home() {
     }
     const utterance = new SpeechSynthesisUtterance(item.say);
     utterance.lang = /[\u0980-\u09FF]/.test(item.say) ? "bn-BD" : "en-US";
-    utterance.rate = 0.88;
+    utterance.rate = 0.78;
     utterance.onend = () => {
       setPlaying(false);
       if (writeTimerRef.current) clearInterval(writeTimerRef.current);
@@ -109,7 +110,7 @@ export default function Home() {
       const response = await fetch("/api/lesson", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: clean }),
+        body: JSON.stringify({ question: clean, subject: selectedSubject === "auto" ? null : selectedSubject }),
       });
       const data = (await response.json()) as LessonResult;
       if (!response.ok || !data.ok || !data.lesson?.steps?.length) {
@@ -161,6 +162,15 @@ export default function Home() {
           <div ref={chatEndRef} />
         </div>
         <form className="chat-composer" onSubmit={submit}>
+          <label className="subject-picker-label" htmlFor="subject">বিষয় নির্বাচন</label>
+          <select id="subject" className="subject-picker" value={selectedSubject} onChange={(event) => setSelectedSubject(event.target.value)}>
+            <option value="auto">স্বয়ংক্রিয়ভাবে বুঝে নাও</option>
+            <option value="mathematics">গণিত</option><option value="physics">পদার্থবিজ্ঞান</option>
+            <option value="chemistry">রসায়ন</option><option value="biology">জীববিজ্ঞান</option>
+            <option value="ict">তথ্য ও যোগাযোগ প্রযুক্তি</option><option value="geography">ভূগোল</option>
+            <option value="economics">অর্থনীতি</option><option value="statistics">পরিসংখ্যান</option>
+            <option value="history">ইতিহাস</option><option value="bangla">বাংলা</option><option value="english">ইংরেজি</option>
+          </select>
           <label className="sr-only" htmlFor="question">তোমার প্রশ্ন</label>
           <textarea id="question" rows={3} maxLength={6000} value={question}
             onChange={(event) => setQuestion(event.target.value)}
