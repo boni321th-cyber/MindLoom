@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
-import AccountButton from "@/app/components/AccountButton";
+import AccountButton from "./components/AccountButton";
 
 type Draw = { type?: string; content?: string; expression?: string; diagram?: { nodes: { id: string; label: string }[]; edges: { from: string; to: string; label?: string }[] } };
 type Step = { say: string; draw: Draw };
