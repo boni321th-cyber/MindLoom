@@ -19,6 +19,54 @@ class GlobalCapabilityExecutorTests(unittest.TestCase):
         self.assertAlmostEqual(result["adapter_result"]["final_velocity_m_s"], 14)
         self.assertAlmostEqual(result["adapter_result"]["displacement_m"], 32)
 
+
+    def test_statistics_descriptive_summary_is_executable(self):
+        result = execute_global_capability("descriptive_statistics", {"values": [1, 2, 2, 5]})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["adapter_result"]["mean"], 2.5)
+        self.assertEqual(result["adapter_result"]["median"], 2.0)
+
+    def test_geography_distance_is_executable(self):
+        result = execute_global_capability(
+            "great_circle_distance", {"lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1}
+        )
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["adapter_result"]["great_circle_distance_km"], 111.195, delta=0.2)
+
+    def test_ict_base_conversion_is_executable(self):
+        result = execute_global_capability(
+            "base_conversion", {"value": "1010", "source_base": 2, "target_base": 16}
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["adapter_result"]["result"], "A")
+
+    def test_biology_sequence_analysis_is_executable(self):
+        result = execute_global_capability("dna_sequence_analysis", {"sequence": "ATGC"})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["adapter_result"]["length_bases"], 4)
+        self.assertEqual(result["adapter_result"]["reverse_complement"], "GCAT")
+
+    def test_electronics_series_circuit_is_executable(self):
+        result = execute_global_capability(
+            "series_resistance", {"resistances_ohm": [10, 20], "voltage_v": 6}
+        )
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["adapter_result"]["total_resistance_ohm"], 30)
+        self.assertAlmostEqual(result["adapter_result"]["current_a"], 0.2)
+
+    def test_economics_midpoint_elasticity_is_executable(self):
+        result = execute_global_capability(
+            "price_elasticity",
+            {"quantity_initial": 10, "quantity_final": 8, "price_initial": 5, "price_final": 6},
+        )
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["adapter_result"]["arc_price_elasticity"], -1.2222222222)
+
+    def test_astronomy_distance_conversion_is_executable(self):
+        result = execute_global_capability("distance_to_meters", {"value": 1, "unit": "km"})
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["adapter_result"]["meters"], 1000)
+
     def test_unknown_capability_is_not_dynamically_loaded(self):
         result = execute_global_capability("arbitrary_python", {"code": "print(1)"})
         self.assertFalse(result["ok"])
