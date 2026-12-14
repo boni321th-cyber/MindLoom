@@ -46,61 +46,8 @@ _GENERIC_GUIDE = (
     "Go from something the student already knows to the new idea. Name each idea in plain words, give one concrete "
     "example, and say what mistake students usually make."
 )
-_SUBJECT_GUIDE = {
-    "math": (
-        "Show every calculation as its own small step and say why that move is allowed. Work a numerical example "
-        "before the general rule. Point out the usual sign or arithmetic slip and how to avoid it. Check the final "
-        "answer by putting it back into the problem."
-    ),
-    "physics": (
-        "Start from a real situation the student has seen. State the law in words before the formula, and say what "
-        "each symbol means. Write every quantity with its unit and keep the units through the calculation. Check "
-        "that the answer has a sensible size."
-    ),
-    "chemistry": (
-        "Connect the idea to something the student can observe. Use only correct formulas and balanced equations. "
-        "Explain what happens to atoms, ions or electrons, not just the result. When balancing, count atoms of each "
-        "element explicitly."
-    ),
-    "biology": (
-        "Explain structure together with function, and process in the order it really happens. Use one everyday "
-        "comparison. Separate what the textbook states as fact from simplified pictures."
-    ),
-    "science": (
-        "Move from what we observe, to why it happens, to a real example. Keep the cause and the effect clearly "
-        "separate, and name each part of a process in order."
-    ),
-    "history": (
-        "Teach it as cause, then event, then result, and state the cause of each event in words. Put the essential "
-        "dates and names the textbook uses on the board as a small timeline. Use only dates, names and numbers you "
-        "are certain of from the standard Bangladesh textbook account; if unsure, describe the event without the "
-        "number. Keep facts apart from opinions, and end with why it matters."
-    ),
-    "geography": (
-        "Link place, process and people: where it is, why it happens there, and how it affects life. Use a "
-        "familiar example from Bangladesh where one fits."
-    ),
-    "english": (
-        "Give the rule in one sentence, then three short example sentences, then one common mistake with its "
-        "correction. Keep example sentences simple and natural."
-    ),
-    "bangla": (
-        "Give the rule or idea in simple words, then examples from familiar texts or daily speech, then a common "
-        "mistake with its correction."
-    ),
-    "ict": (
-        "Explain the idea with a daily-life example, then the exact procedure step by step. For number systems and "
-        "logic, show each conversion or truth-table row."
-    ),
-    "economics": (
-        "Define the term in plain words, give a market or household example, then show the relationship using a "
-        "small table or a simple graph idea."
-    ),
-    "statistics": (
-        "Give a tiny data set, compute each quantity step by step with the formula written first, and explain "
-        "what the number means in words."
-    ),
-}
+# One universal teaching policy is shared across all disciplines; no subject-specific engine or prompt pipeline.
+
 
 
 _ODD = {"\u2010": "-", "\u2011": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ",
@@ -230,7 +177,7 @@ class AIEngine:
     def _build_prompt(self, subject: str, topic: str, voice_lang: str, level: str, reference=None, intent: str = "explain"):
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
-        guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
+        guide = _GENERIC_GUIDE
         toolkit = toolkit_context(topic)
         ref_block, extra_fields = "", ""
         if reference:
@@ -325,7 +272,7 @@ STRICT RULES:
 9. PRACTICE QUESTION: it must be answerable using only what this lesson taught, and must not use any term the
    lesson did not explain.
 {self._level_rules(level)}
-SUBJECT GUIDANCE ({subject}): {guide}
+UNIVERSAL TEACHING GUIDANCE (identical policy across all topics): {guide}
 GLOBAL CAPABILITY REGISTRY (selected by requested operation, never by subject; availability is not proof of execution): {json.dumps(toolkit, ensure_ascii=False)}
 Use only a relevant available capability when it improves correctness. Never claim a package ran unless its result is actually supplied by a tool adapter. No subject owns any tool. Diagram tools are COMMON to every topic. Prefer compact SVG-ready diagrams for processes, structures, geometry, circuits, timelines and concept maps.
 Subject: {subject}
