@@ -50,7 +50,13 @@ export default function Home() {
   }, [messages, busy]);
 
   useEffect(() => {
-    if (!teaching || !current || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (!teaching || !current || typeof window === "undefined") return;
+    if (!("speechSynthesis" in window)) {
+      setVoiceError("এই ডিভাইসের ব্রাউজারে speech synthesis নেই। বোর্ডের লেখা দেখানো হবে, তবে ভয়েস চালানো যাবে না।");
+      setRevealed(stepText(current).length);
+      setTeaching(false);
+      return;
+    }
 
     const text = current.say;
     const utterance = new SpeechSynthesisUtterance(text);
