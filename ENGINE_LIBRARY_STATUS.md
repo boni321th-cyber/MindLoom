@@ -1,12 +1,19 @@
 # MindLoom engine and library integration status
 
-## Architecture
+## Target architecture and current repository status
 
-MindLoom has exactly three explicit subject-engine modules: Mathematics, Physics, and Chemistry. They are implemented in `src/engines/mathematics_engine.py`, `physics_engine.py`, and `chemistry_engine.py`.
+The required target is exactly three explicit subject engines—Mathematics, Physics, and Chemistry—plus one shared Global Learning Engine for all other subjects and languages. Other domains must use flat, shared capabilities; they must not have their own subject-engine classes or independent subject pipelines. Diagram generation and language handling are shared capabilities.
 
-All subjects—including Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and additional languages—are served by the shared Global Learning Engine. These domains may use a flat shared capability registry when an implemented adapter is applicable; they do not get standalone subject engines. Diagram generation and language handling are shared capabilities, not engines.
+**Consolidation is not complete in the current repository.** The code still contains legacy subject-engine classes/modules for Biology, Geography, ICT, Statistics, Economics, Electronics, Astronomy, and Music. The library-status history also documents Bangla and English engines. `api/index.py` currently generates lessons through one shared `AIEngine`, but `src/engines/global_capabilities.py` still imports deterministic operation functions from several legacy subject-engine modules. Thus, one shared lesson model does not by itself prove the repository has only three explicit engines.
 
-Important implementation distinction: `api/index.py` currently generates lesson content through one shared `AIEngine`. The three explicit domain modules contain reusable deterministic capability implementations, but a module existing in the repository is not proof that every lesson invokes its class. The global capability executor dispatches allowlisted operations to adapters and reports execution only after a validated adapter result. A prompt rubric, registry entry, or installed package alone is not an executed integration.
+Required next engineering work:
+1. Move reusable deterministic operations out of legacy subject-engine modules into neutral shared capability adapter modules.
+2. Update the router and capability contracts to use a flat allowlisted operation registry rather than defining extra subject engines.
+3. Remove legacy subject-engine classes and obsolete registrations only after all callers and tests have been migrated.
+4. Add tests that fail if any explicit subject-engine class other than MathematicsEngine, PhysicsEngine, or ChemistryEngine is present or registered.
+5. Run the complete test suite and verify each migrated adapter against real input/output cases before marking consolidation complete.
+
+A package being installed, a registry entry existing, or a prompt rubric being present is not proof that a library executed. Report execution only after a real adapter returns a validated result.
 
 ## User-requested library catalogue
 
