@@ -27,7 +27,8 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 - If speech synthesis is unavailable, the lesson board remains readable and the interface reports that voice is unsupported.
 - Voice starts only after the learner presses **শুরু করুন**, respecting browser autoplay/user-gesture restrictions.
 - Speech synthesis depends on the browser, operating system, installed voices, and language support. Bengali voice availability is not guaranteed on every device.
-- Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.\n- External font downloads are not required; local system font fallbacks keep the interface readable offline.
+- Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.
+- External font downloads are not required; local system font fallbacks keep the interface readable offline.
 
 ## Device compatibility targets
 
@@ -53,7 +54,16 @@ The root Next.js app is the web frontend. The FastAPI service exposes `/api/heal
 
 - The UI and responsive styles have been updated in this branch.
 - GitHub source files were updated directly.
-- Build, automated tests, real device/browser rendering, Bengali voice availability, and end-to-end lesson playback must still be verified in the project environment before calling this production-ready.\n\nRelease checklist:\n\n- [ ] `npm run build` and TypeScript checks.\n- [ ] Desktop, tablet, Android Chrome, iOS Safari, and 320px narrow viewport.\n- [ ] Keyboard-only use, focus visibility, and reduced-motion behavior.\n- [ ] Bengali and English speech voices, cancellation, and playback on supported browsers.\n- [ ] Long lessons, long board text, slow requests, and API error states.\n- [ ] Production deployment and browser smoke test.
+- Build, automated tests, real device/browser rendering, Bengali voice availability, and end-to-end lesson playback must still be verified in the project environment before calling this production-ready.
+
+Release checklist:
+
+- [ ] `npm run build` and TypeScript checks.
+- [ ] Desktop, tablet, Android Chrome, iOS Safari, and 320px narrow viewport.
+- [ ] Keyboard-only use, focus visibility, and reduced-motion behavior.
+- [ ] Bengali and English speech voices, cancellation, and playback on supported browsers.
+- [ ] Long lessons, long board text, slow requests, and API error states.
+- [ ] Production deployment and browser smoke test.
 
 ## Change log
 
@@ -72,3 +82,10 @@ The root Next.js app is the web frontend. The FastAPI service exposes `/api/heal
 - Slowed browser speech playback and decoupled speech completion from board-text completion so a shorter voice utterance does not prematurely stop the writing animation.
 - The browser's built-in Speech Synthesis remains the voice provider; available Bengali voices vary by operating system and browser. This is synchronized playback at lesson-step level, not phoneme-perfect word alignment.
 - Device QA still required: keyboard/touch selection, narrow mobile layout, and Bengali/English speech tests.
+
+
+### Backend startup hotfix (2026-12-14)
+
+- Fixed an accidental literal `\\n` sequence in `api/index.py` that caused a Python `SyntaxError` during Uvicorn startup.
+- Added the optional validated `subject` field to `LessonRequest`, matching the frontend subject selector and the Global AI Engine contextual routing flow.
+- Local verification required after pulling: Python compile check, direct FastAPI `/api/health`, and Next.js `/api/health` proxy check.
