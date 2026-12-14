@@ -89,7 +89,11 @@ All six tables have Row Level Security enabled. Student-facing policies only per
 
 Every endpoint requires a Supabase access token in the `Authorization: Bearer` header. The API verifies it against Supabase Auth's `/auth/v1/user` endpoint and derives the student ID from that verified identity; clients cannot choose another student's ID. The API uses the server-only legacy `service_role` key for database writes, so it must only exist in Render's secret environment and must never be sent to a browser. Mastery uses a rolling window of the 50 most recent attempts for that skill; the system does not label a student weak until at least three attempts exist and the rolling score is below 60%.
 
-**Still not complete:** frontend sign-in/sign-up and secure session storage, authenticated API integration in the lesson UI, a student-facing roadmap dashboard, email-confirmation UX, and full end-to-end security testing. Do not treat progress tracking as live until these are implemented and verified.
+**Frontend progress experience:** the authenticated `/progress` page now displays lesson counts, skills and recorded answers, a same-grade comparative position when evidence thresholds are met, and per-skill diagnostic summaries. Students can save their grade through the authenticated backend. Position is not shown as a fabricated rank: a student needs at least 10 recorded attempts across at least 3 skills, and a comparison cohort needs at least 10 eligible students from the same grade. The API exposes only aggregate cohort size and the student's own rank/percentile; it does not expose classmates' names or scores.
+
+**Weakness-analysis rules:** the roadmap combines mastery, recent answer history, recent-vs-previous accuracy, median response time when available, and recurring error categories (concept, formula, calculation, unit, reasoning, careless). It includes evidence-confidence labels and does not label a skill weak before 3 attempts. This is a diagnostic layer over recorded assessment data, not proof of a student's ability.
+
+**Still not complete:** the chat lesson UI does not yet present a verified interactive quiz or automatically submit marked answers to `/api/progress/attempts`. Until that assessment flow is built and tested, the dashboard can only analyze attempts already recorded through an integrated client/API; new students may correctly see an empty-state message. Email-confirmation UX and full end-to-end security testing also remain outstanding.
 
 ### Render Blueprint and server configuration
 
@@ -159,4 +163,13 @@ Set these in the Vercel project (and in `.env.local` for local development):
 
 The Supabase Auth URL configuration must allow the app's `/auth/callback` URL for both local development and the deployed domain. Email confirmation behavior follows the Supabase project's Auth settings.
 
-The progress proxy is implemented, but lesson-to-session creation and assessment recording are not yet wired into the chat UI. Those are the next integration tasks. No live sign-up, email confirmation, Vercel environment, or Render API request has been verified yet.
+The progress proxy is implemented. The workspace creates a learning session when a supported lesson is generated and marks it complete when narration reaches the final step. The `/progress` dashboard reads the personal roadmap, grade cohort position, and weakness diagnostics. Interactive diagnostic-question delivery and automatic attempt recording are not yet wired into the chat UI. No live sign-up, email confirmation, Vercel environment, or Render API request has been verified yet.
+
+
+### Student position and diagnostic interpretation
+
+- `POST /api/progress/profile` saves the student's grade level against the verified account.
+- `GET /api/progress/position` computes an overall mastery comparison within the same grade only. It requires at least 10 attempts across 3 skills for the student and at least 10 eligible students in the cohort. Otherwise it returns a reason explaining why no rank is shown.
+- `GET /api/progress/roadmap` includes per-skill weakness diagnostics, recent accuracy movement, median response time when present, repeated error type, confidence level, and a next action.
+- The Mathematics, Physics and Chemistry adapters share one `AIEngine` but now select different domain-specific quality rubrics for proof/calculation checking, SI units/dimensional reasoning, and chemical formula/reaction conservation.
+- Automatic assessment generation, marking, and submission from the lesson UI remain unfinished. An empty diagnostic panel is not proof of strong performance.
