@@ -301,6 +301,10 @@ STRICT RULES:
 3. "draw" MUST be an object. Normally "type": "text" with "content": "text to write on blackboard".
    The board text is what the teacher writes: formulas, key words, a small table, one worked line. Use at most 4
    short lines separated by \n, and do not copy the "say" sentence onto the board.
+   For a step that benefits from a visual process, structure, circuit, timeline, concept map or geometry sketch,
+   use "type": "diagram", a short "content" caption, and "diagram": {"nodes":[{"id":"a","label":"..."},...],
+   "edges":[{"from":"a","to":"b","label":""},...]}. Use 2-8 short nodes and only valid node IDs in edges.
+   Diagram is a COMMON capability for every subject, not a Mathematics-only feature.
    ONLY for a step that shows the graph of a function of x, use "type": "graph" with "expression" (Python syntax,
    variable x, for example x**2 - 3*x + 2), numbers "xmin" and "xmax", and a short "content" caption. Use at most 2
    graph steps in a lesson, and only when the topic is about a function or its graph.
@@ -334,8 +338,9 @@ Return strictly valid JSON matching this schema:
     {{
       "say": "১-২ বাক্যে শিক্ষকের বক্তব্য।",
       "draw": {{
-        "type": "text",
-        "content": "বোর্ডে যা লেখা হবে"
+        "type": "text | graph | diagram",
+        "content": "বোর্ডে যা লেখা হবে বা ডায়াগ্রামের শিরোনাম",
+        "diagram": {{"nodes":[{{"id":"a","label":"..."}}],"edges":[{{"from":"a","to":"b","label":""}}]}}
       }}{extra_fields}
     }}
   ]
@@ -393,11 +398,38 @@ Return strictly valid JSON matching this schema:
                 else:
                     kind = "text"
                     draw["content"] = _tidy(draw.get("content") or expr)
-            if kind != "graph":
+            elif kind == "diagram":
+                spec = draw.get("diagram")
+                nodes = spec.get("nodes") if isinstance(spec, dict) else None
+                edges = spec.get("edges") if isinstance(spec, dict) else None
+                if (isinstance(nodes, list) and 2 <= len(nodes) <= 8
+                        and isinstance(edges, list) and len(edges) <= 12):
+                    clean_nodes, ids = [], set()
+                    for node in nodes:
+                        if not isinstance(node, dict):
+                            continue
+                        node_id = _tidy(node.get("id"))[:24]
+                        label = _tidy(node.get("label"))[:90]
+                        if node_id and label and node_id not in ids:
+                            ids.add(node_id)
+                            clean_nodes.append({"id": node_id, "label": label})
+                    clean_edges = []
+                    for edge in edges:
+                        if not isinstance(edge, dict):
+                            continue
+                        source, target = _tidy(edge.get("from"))[:24], _tidy(edge.get("to"))[:24]
+                        if source in ids and target in ids and source != target:
+                            clean_edges.append({"from": source, "to": target, "label": _tidy(edge.get("label"))[:50]})
+                    if len(clean_nodes) >= 2 and clean_edges:
+                        draw = {"type": "diagram", "content": _tidy(draw.get("content")), "diagram": {"nodes": clean_nodes, "edges": clean_edges}}
+                    else:
+                        kind = "text"
+                else:
+                    kind = "text"
+            if kind == "graph":
+                draw = {"type": "graph", "content": _tidy(draw.get("content")), "expression": draw["expression"], "xmin": draw["xmin"], "xmax": draw["xmax"]}
+            elif kind != "diagram":
                 draw = {"type": "text", "content": _tidy(draw.get("content"))}
-            else:
-                draw["type"] = "graph"
-                draw["content"] = _tidy(draw.get("content"))
             step_out = {"say": say, "draw": draw}
             kind, source = _tidy(s.get("kind")).lower(), _tidy(s.get("source"))
             if kind:
