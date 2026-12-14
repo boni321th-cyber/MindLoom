@@ -60,6 +60,20 @@ class GlobalCore:
             except Exception as exc:
                 return {"ok": False, "status": "knowledge_store_unavailable",
                         "error": type(exc).__name__}
+            citations = []
+            for match in evidence.get("matches", []):
+                source = match.get("source") or {}
+                review = match.get("review") or {}
+                citations.append({
+                    "passage_id": match.get("chunk_id"),
+                    "title": source.get("title"),
+                    "filename": source.get("filename"),
+                    "locator": source.get("locator"),
+                    "document_sha256": source.get("document_sha256"),
+                    "reviewer": review.get("reviewer"),
+                    "reviewed_at": review.get("reviewed_at"),
+                })
+            evidence["citations"] = citations
             return {"ok": bool(evidence.get("ok")),
                     "status": evidence.get("status", "knowledge_search_completed"),
                     "subject": key, "capability": operation, "result": evidence}
