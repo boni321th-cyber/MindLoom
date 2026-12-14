@@ -89,16 +89,26 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
             return {"ok": False, "error": "correlation_undefined_for_constant_variable"}
         cross = sum(a * b for a, b in zip(dx, dy))
         covariance = cross / len(x)
-        coefficient = cross / sqrt(sx * sy)
-        if not isfinite(covariance) or not isfinite(coefficient):
+        try:
+            from scipy.stats import pearsonr
+            scipy_result = pearsonr(x, y)
+            coefficient = float(scipy_result.statistic)
+            p_value = float(scipy_result.pvalue)
+            tool = "SciPy scipy.stats.pearsonr"
+        except ImportError:
+            coefficient = cross / sqrt(sx * sy)
+            p_value = None
+            tool = "validated_standard_library_fallback"
+        if not isfinite(covariance) or not isfinite(coefficient) or (p_value is not None and not isfinite(p_value)):
             return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
         # Floating-point rounding can put a mathematically bounded coefficient
         # a few ulps outside [-1, 1].
         coefficient = min(1.0, max(-1.0, coefficient))
         return {
             "ok": True, "n": len(x), "pearson_r": coefficient,
+            "p_value": p_value, "tool": tool,
             "population_covariance": covariance,
-            "interpretation_limit": "Correlation measures linear association; it does not establish causation.",
+            "interpretation_limit": "Correlation measures linear association; it does not establish causation. A p-value does not measure effect size.",
         }
     except (KeyError, TypeError, ValueError, OverflowError):
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
