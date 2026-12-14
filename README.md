@@ -132,7 +132,7 @@ Release checklist:
 ### 2026-12-14 — Lightweight subject toolkits and shared diagrams
 
 - Added `src/engines/tool_registry.py` as a task-aware catalogue under the existing **single Global AI Engine**. It does not create separate subject engines and does not eagerly import every listed package.
-- The registry checks optional Python package availability and selects only a small relevant subset for the detected subject/question. Package availability is not represented as proof that a calculation or external service was executed.
+- The registry checks optional Python imports and browser package declarations in package.json, then selects only a small relevant subset for the detected subject/question. Package availability is not represented as proof that a calculation or external service was executed.
 - Added shared diagram guidance: native SVG, Mermaid and Graphviz are common presentation capabilities available to every subject. Diagram support is not restricted to Mathematics or any other subject.
 - Mathematics, Physics, Chemistry, Biology, Geography, Astronomy, English, Bangla, Economics, Statistics, ICT and Music toolkits are catalogued with task tags. Large/browser-only packages remain optional until a tested adapter is implemented.
 - Wired the selected toolkit context into the Global AI Engine lesson prompt. The model is explicitly prohibited from claiming that a library executed unless a real adapter result is provided.
