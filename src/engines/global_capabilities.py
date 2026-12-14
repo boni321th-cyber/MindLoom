@@ -41,6 +41,7 @@ _HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "truth_table": _adapter("src.capabilities.ict", "_truth"),
     "boolean_expression_truth_table": _adapter("src.capabilities.ict", "_expression_truth"),
     "descriptive_statistics": _adapter("src.capabilities.statistics", "_describe"),
+    "linear_regression": _adapter("src.capabilities.statistics", "_linear_regression"),
     "frequency_table": _adapter("src.capabilities.statistics", "_frequency"),
     "pearson_correlation": _adapter("src.capabilities.statistics", "_correlation"),
     "market_equilibrium": _adapter("src.capabilities.economics", "_equilibrium"),
