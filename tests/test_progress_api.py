@@ -66,12 +66,24 @@ class ProgressApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(db_request.call_args.kwargs["params"]["student_id"], "eq.student-a")
 
+    @patch("api.index._create_learning_session", return_value={"id": "session-bio"})
+    @patch("api.index._verified_student", return_value={"id": "student-a", "token": "verified"})
+    def test_all_registered_subjects_can_create_progress_sessions(self, verified, create_session):
+        subjects = ["mathematics", "physics", "chemistry", "biology", "geography", "ict",
+                    "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"]
+        for subject in subjects:
+            with self.subTest(subject=subject):
+                response = self.client.post("/api/progress/sessions",
+                    headers={"Authorization": "Bearer valid-token"},
+                    json={"subject": subject, "topic_key": "intro", "topic_title": "Introduction"})
+                self.assertEqual(response.status_code, 200)
+
     def test_unavailable_subject_is_rejected(self):
         response = self.client.post(
             "/api/progress/sessions",
             headers={"Authorization": "Bearer valid-token"},
             json={
-                "subject": "biology", "topic_key": "cells",
+                "subject": "history", "topic_key": "ancient-history",
                 "topic_title": "Cells",
             },
         )
