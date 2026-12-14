@@ -2,27 +2,21 @@
 
 MindLoom is an adaptive learning workspace with a chat interface, a teaching board, and spoken lesson narration.
 
-## Engine architecture — thirteen subject engines
+## Engine architecture — three explicit subject engines plus one global learning engine
 
-MindLoom currently registers thirteen subject engines:
+The only explicit subject-engine modules are:
 
-1. Mathematics
-2. Physics
-3. Chemistry
-4. Biology
-5. Geography / Environment
-6. ICT / Computer
-7. Statistics
-8. Economics
-9. Bangla
-10. English
-11. Electronics
-12. Astronomy
-13. Music
+1. Mathematics Engine
+2. Physics Engine
+3. Chemistry Engine
 
-They share the GlobalCore lifecycle and a common AI lesson-reasoning core. Diagram rendering is a shared capability, not a separate academic subject engine. A multilingual language layer supports language-aware routing and narration; language coverage and speech quality must be verified per language.
+Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and other languages do **not** have standalone subject engines. They are handled by the shared Global Learning Engine, using its domain-quality guidance and flat shared-capability registry where a real, validated adapter exists.
 
-See ENGINE_LIBRARY_STATUS.md for the user-requested library catalogue, what is currently integrated, and what still requires adapters, data resources, external services, or deployment configuration.
+The lesson-generation path in `api/index.py` currently uses the shared `AIEngine` for all subjects. The Mathematics, Physics, and Chemistry modules provide domain-specific capability implementations; their presence must not be confused with proof that every lesson request invokes those classes. A deterministic capability is reported as executed only when its allowlisted adapter actually runs and returns a validated result.
+
+Diagram rendering and language handling are shared capabilities, not separate subject engines. Package presence, registry entries, and quality prompts are not evidence of a working integration.
+
+See `ENGINE_LIBRARY_STATUS.md` for the library catalogue and the distinction between implemented adapters, detected packages, and integrations still requiring work.
 
 ## Strong shared reasoning core
 
@@ -73,10 +67,10 @@ Scoring includes lesson structure, required-concept coverage, spoken explanation
 
 ## API behavior
 
-- `GET /api/health` reports all thirteen subject engines, shared multilingual/diagram capabilities, and whether the Groq provider key is configured.
-- `POST /api/lesson` accepts only Mathematics, Physics, or Chemistry as an explicit subject selection.
+- `GET /api/health` reports the shared Global Learning Engine architecture and provider configuration. It does not claim thirteen subject engines.
+- `POST /api/lesson` accepts supported subject context for lesson generation. Mathematics, Physics, and Chemistry are the only explicit subject-engine modules; all lesson narration and board-step generation currently use the shared `AIEngine`.
+- Non-conceptual deterministic operations are dispatched only through the allowlisted shared capability executor. Conceptual `domain_query` requests continue through global lesson generation and must not be sent to a calculator.
 - `POST /api/voice` generates narration through the Edge-TTS `VoiceEngine`; quality and availability depend on the upstream service and network.
-
 
 ## Student data, progress roadmap, and deployment foundation
 
