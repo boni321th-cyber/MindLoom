@@ -3,6 +3,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+_EARTH_RADIUS_M = 6_371_008.8
+
 def _coordinate(lat: object, lon: object) -> tuple[float, float]:
     if isinstance(lat, bool) or isinstance(lon, bool):
         raise ValueError("boolean_coordinate")
