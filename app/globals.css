@@ -23,3 +23,36 @@ body{min-width:320px}button,textarea{font:inherit}button{touch-action:manipulati
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .subject-picker-label{display:block;font-size:11px;font-weight:650;color:#536176;margin:0 0 6px}.subject-picker{width:100%;min-height:38px;margin:0 0 10px;padding:8px 10px;border:1px solid #dfe5ed;border-radius:9px;background:#fff;color:#263449;font-size:12px;touch-action:manipulation}.subject-picker:focus-visible{outline:3px solid #9bb8ff;outline-offset:2px}
+
+
+/* Teaching-board revision: the complete area outside chat is the writing surface. */
+.chat-header{gap:0}
+.chat-brand{display:flex;flex-direction:column;gap:3px}
+.chat-brand strong{font-size:15px;letter-spacing:-.02em}
+.chat-brand span{font-size:11px;color:var(--muted)}
+.brand-mark,.message-avatar{display:none!important}
+.board-workspace{padding:0;gap:0;background:#fff}
+.board-topbar,.paper-toolbar,.paper-footer{display:none!important}
+.board-paper-wrap{flex:1;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;background:#fff}
+.whiteboard{width:100%;height:100%;padding:clamp(24px,4vw,64px);background-color:#fff;background-image:linear-gradient(to bottom,transparent 39px,#e9eef5 40px);background-size:100% 40px;background-position:0 12px}
+.writing-area{max-width:none;width:100%;min-height:100%;margin:0;color:#17243a}
+.writing-area h2{font-size:clamp(20px,2.2vw,30px);margin:0 0 24px}
+.board-lesson-history{display:flex;flex-direction:column;gap:24px;width:100%}
+.board-written-step{display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;align-items:start;width:100%;padding:0 0 20px;border-bottom:1px solid #edf0f5}
+.board-written-step:last-child{border-bottom:0}
+.board-step-number{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#edf2ff;color:#315fc4;font-size:12px;font-weight:700}
+.board-step-body{min-width:0;width:100%}
+.board-step-body .board-content{min-height:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(18px,1.8vw,26px);line-height:1.9;font-weight:500}
+.board-step-body .teacher-caption{margin-top:12px;margin-bottom:0;max-width:1100px;font-size:clamp(13px,1.15vw,16px);line-height:2;color:#35445b;background:transparent;border-left:3px solid #7294e4;border-radius:0;padding:5px 14px}
+.active-writing .board-content{min-height:1.9em}
+.board-controls{flex:none;padding:10px 18px;border-top:1px solid #e8edf3;background:#fff}
+@media(max-width:680px){
+ .board-workspace{min-height:57dvh;padding:0}
+ .whiteboard{padding:22px 16px}
+ .board-lesson-history{gap:17px}
+ .board-written-step{grid-template-columns:26px minmax(0,1fr);gap:10px;padding-bottom:15px}
+ .board-step-number{width:24px;height:24px;font-size:10px}
+ .board-step-body .board-content{font-size:18px;line-height:1.85}
+ .board-step-body .teacher-caption{font-size:12px;line-height:1.9}
+ .board-controls{padding:9px 10px}
+}
