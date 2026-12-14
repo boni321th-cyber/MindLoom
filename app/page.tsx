@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import AccountButton from "@/app/components/AccountButton";
 
 type Draw = { type?: string; content?: string; expression?: string; diagram?: { nodes: { id: string; label: string }[]; edges: { from: string; to: string; label?: string }[] } };
 type Step = { say: string; draw: Draw };
@@ -220,7 +221,7 @@ export default function Home() {
       <aside className="chat-panel" aria-label="MindLoom chat">
         <header className="chat-header">
           <div className="chat-brand"><strong>MindLoom</strong><span>তোমার AI শিক্ষক</span></div>
-          <span className="status-dot" title="Ready" />
+          <span className="status-dot" title="Ready" /><AccountButton />
         </header>
         <div className="chat-intro">
           <p className="eyebrow">LEARNING SPACE</p>
