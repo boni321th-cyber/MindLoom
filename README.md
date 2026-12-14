@@ -114,3 +114,5 @@ Release checklist:
 - Manual step navigation now reconstructs the already completed earlier board steps instead of leaving unrelated history visible.
 - Important limitation: browser SpeechSynthesis does not provide reliable studio-quality Bengali voices or precise word/pen synchronization on every device. Voice quality, pronunciation, and available voice choices depend on the OS/browser. This implementation improves voice selection and runs speech alongside writing, but it is not phoneme-level synchronization. A consistently high-quality natural voice requires a separately configured speech/TTS provider.
 - Verification status: source updated on this branch; local build, desktop/mobile browser rendering, and real Bengali audio playback are still pending. Do not treat the changes as production-verified until those checks pass.
+
+- Corrected Bengali Unicode range detection to use the actual Bengali block escape in the source regex, ensuring Bengali speech is assigned the Bengali voice hint.
