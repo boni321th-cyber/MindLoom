@@ -2,9 +2,11 @@
 
 ## Architecture
 
-MindLoom has thirteen registered subject engines: Mathematics, Physics, Chemistry, Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, and Music. Diagram generation is a shared cross-subject capability, not a fourteenth academic subject. A shared multilingual language layer is used for language identification, translation-aware prompting, and voice selection; it is not limited to Bangla and English.
+MindLoom has exactly three explicit subject-engine modules: Mathematics, Physics, and Chemistry. They are implemented in `src/engines/mathematics_engine.py`, `physics_engine.py`, and `chemistry_engine.py`.
 
-The GlobalCore creates engines lazily. Each engine declares capabilities and may use optional libraries through a real adapter. The shared AI lesson core remains responsible for narrated lesson generation. A library listed in the catalogue or detected as installed is not proof that the engine executed it.
+All subjects—including Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and additional languages—are served by the shared Global Learning Engine. These domains may use a flat shared capability registry when an implemented adapter is applicable; they do not get standalone subject engines. Diagram generation and language handling are shared capabilities, not engines.
+
+Important implementation distinction: `api/index.py` currently generates lesson content through one shared `AIEngine`. The three explicit domain modules contain reusable deterministic capability implementations, but a module existing in the repository is not proof that every lesson invokes its class. The global capability executor dispatches allowlisted operations to adapters and reports execution only after a validated adapter result. A prompt rubric, registry entry, or installed package alone is not an executed integration.
 
 ## User-requested library catalogue
 
