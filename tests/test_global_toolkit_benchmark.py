@@ -1,4 +1,4 @@
-"""128-topic capability-routing benchmark for MindLoom multi-subject engines.
+"""128-topic capability-routing benchmark for MindLoom's single Global Learning Engine.
 
 Deterministic tests validate topic-to-operation capability selection only.
 They do not claim model factual accuracy or execution of optional third-party
@@ -530,8 +530,8 @@ class GlobalToolkitBenchmark(unittest.TestCase):
         for index, (topic, expected_tool) in enumerate(TOPIC_CASES, 1):
             with self.subTest(topic_id=index, topic=topic):
                 result = toolkit_context(topic)
-                self.assertEqual(result["architecture"], "multi_subject_engines_shared_capability_registry")
-                self.assertEqual(result["selection_basis"], "requested_operation_and_registered_engine_capability")
+                self.assertEqual(result["architecture"], "one_global_engine_shared_capability_registry")
+                self.assertEqual(result["selection_basis"], "student_request_and_validated_shared_capability")
                 selected = {item["name"] for item in result["selected_toolkits"]}
                 self.assertIn(expected_tool, selected, f"topic {index}: {topic!r} expected {expected_tool}; got {sorted(selected)}")
         self.assertEqual(len(TOPIC_CASES), 128)
@@ -545,11 +545,11 @@ class GlobalToolkitBenchmark(unittest.TestCase):
         result = toolkit_context("solve a quadratic equation")
         self.assertNotIn("subject_engines", result)
         self.assertNotIn("subject_toolkits", result)
-        self.assertEqual(result["architecture"], "multi_subject_engines_shared_capability_registry")
+        self.assertEqual(result["architecture"], "one_global_engine_shared_capability_registry")
 
     def test_unmatched_topic_still_uses_global_engine(self):
         result = toolkit_context("explain an unfamiliar interdisciplinary question")
-        self.assertEqual(result["architecture"], "multi_subject_engines_shared_capability_registry")
+        self.assertEqual(result["architecture"], "one_global_engine_shared_capability_registry")
         self.assertEqual(result["selected_toolkits"], [])
 
     def test_catalogue_contains_no_subject_keyed_toolchain(self):
