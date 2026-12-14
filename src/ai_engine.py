@@ -91,6 +91,27 @@ _SUBJECT_GUIDES = {
         "and supply from quantity supplied; show equilibrium and elasticity steps; label axes and units on graphs; "
         "separate positive analysis from value judgements and avoid unsupported real-world statistics."
     ),
+    "bangla": (
+        "BANGLA QUALITY CHECK: use natural standard Bangla appropriate to the learner; distinguish spelling, grammar, "
+        "syntax, semantics and literary interpretation; do not invent Bangla Academy rules or quotations; "
+        "identify dialect and register where relevant and flag uncertain language judgments."
+    ),
+    "english": (
+        "ENGLISH QUALITY CHECK: distinguish grammar, usage, spelling, punctuation, meaning and style; explain corrections "
+        "with examples; distinguish formal and informal register; do not invent dictionary or pronunciation evidence."
+    ),
+    "electronics": (
+        "ELECTRONICS QUALITY CHECK: state circuit topology, component assumptions, units and idealizations; "
+        "show Ohm's law and Kirchhoff reasoning; distinguish theoretical calculations from simulated or measured results."
+    ),
+    "astronomy": (
+        "ASTRONOMY QUALITY CHECK: state coordinate frames, epochs, units and time scales; distinguish observed values "
+        "from model predictions; identify ephemeris and atmospheric assumptions; do not invent live sky positions."
+    ),
+    "music": (
+        "MUSIC QUALITY CHECK: state tuning and notation assumptions; distinguish pitch, interval, rhythm, meter and harmony; "
+        "do not claim audio playback or score analysis unless an actual tool result is available."
+    ),
 }
 # One shared lesson generator uses a domain-specific quality rubric for each supported subject.
 
