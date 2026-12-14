@@ -1,4 +1,4 @@
-name: Global Engine Capability Benchmark
+name: MindLoom Engine and Capability Tests
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  benchmark:
+  python-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,7 +19,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install benchmark dependencies
-        run: python -m pip install --upgrade pip numpy sympy
-      - name: Run 128-topic global capability benchmark
-        run: python -m unittest discover -s tests -p "test_global_toolkit_benchmark.py" -v
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Compile Python sources
+        run: python -m compileall -q src api benchmarks tests
+      - name: Run all unit and architecture tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate 100-case benchmark dataset
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import Path
+          cases = json.loads(Path("benchmarks/complex_topics.json").read_text(encoding="utf-8"))
+          counts = Counter(case["subject"] for case in cases)
+          assert len(cases) == 100, len(cases)
+          assert counts == {"mathematics": 34, "physics": 33, "chemistry": 33}, counts
+          assert all(case.get("prompt") and case.get("required") for case in cases)
+          print("100 complex benchmark cases validated:", dict(counts))
+          PY
