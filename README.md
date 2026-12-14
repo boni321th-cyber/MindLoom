@@ -139,3 +139,24 @@ A successful source update is not proof of a successful local build, live benchm
 - [ ] The 100-topic live benchmark is run and its JSON/Markdown reports are reviewed.
 - [ ] Numerical answers, formulas, units, and scientific facts receive expert or deterministic expected-answer checks.
 - [ ] Frontend build, API tests, voice tests, and browser QA are run separately and reported honestly.
+
+
+## Student authentication and progress integration
+
+The Next.js 15 frontend now includes a Supabase SSR authentication foundation:
+- Email/password student sign-up and sign-in at `/login`.
+- PKCE email confirmation callback at `/auth/callback`.
+- Cookie-based server sessions refreshed by `middleware.ts`; protected app pages redirect unauthenticated visitors to sign-in.
+- A sign-out control in the learning workspace.
+- Same-origin `/api/progress/*` proxy routes forward the signed-in student's bearer token to the FastAPI progress endpoints. The service-role key is never included in frontend code.
+
+### Required frontend environment variables
+
+Set these in the Vercel project (and in `.env.local` for local development):
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `MINDLOOM_API_URL` — the base URL of the deployed FastAPI service, without a trailing slash.
+
+The Supabase Auth URL configuration must allow the app's `/auth/callback` URL for both local development and the deployed domain. Email confirmation behavior follows the Supabase project's Auth settings.
+
+The progress proxy is implemented, but lesson-to-session creation and assessment recording are not yet wired into the chat UI. Those are the next integration tasks. No live sign-up, email confirmation, Vercel environment, or Render API request has been verified yet.
