@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 # name, Python import module (or None), npm package (or None), operation keywords.
-# Shared flat capability catalogue for the three permitted engines; no subject-owned tool maps.
+# Shared capability catalogue; engine adapters own validated execution.
 TOOLS: tuple[tuple[str, str | None, str | None, tuple[str, ...]], ...] = (
     ("SymPy", "sympy", None, ("symbolic", "solve equation", "algebra", "calculus", "differentiate", "integrate", "factor", "simplify")),
     ("mathjs", None, "mathjs", ("matrix", "complex number", "unit conversion", "browser math")),
@@ -117,8 +117,8 @@ def toolkit_context(question: str = "") -> dict[str, Any]:
                 "matched_operations": [trigger for trigger in triggers if trigger in text][:3],
             })
     return {
-        "architecture": "exactly_three_permitted_subject_engines_shared_capability_registry",
-        "selection_basis": "requested_operation_and_capability_within_the_three_permitted_engines",
+        "architecture": "multi_subject_engines_shared_capability_registry",
+        "selection_basis": "requested_operation_and_registered_engine_capability",
         "selected_toolkits": matches[:6],
         "common_diagram_tools": list(COMMON_DIAGRAMS),
         "diagram_scope": "global_all_topics",
