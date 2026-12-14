@@ -42,18 +42,6 @@ def _subject_engine(subject: str):
         raise ValueError("Only Mathematics, Physics, and Chemistry engines are supported.")
     return engine_class()
 
-@lru_cache(maxsize=3)
-def _subject_engine(subject: str):
-    engines = {
-        "mathematics": MathematicsEngine,
-        "physics": PhysicsEngine,
-        "chemistry": ChemistryEngine,
-    }
-    engine_class = engines.get(subject)
-    if engine_class is None:
-        raise ValueError("Only Mathematics, Physics, and Chemistry engines are supported.")
-    return engine_class()
-
 @lru_cache(maxsize=1)
 def _voice() -> VoiceEngine:
     cache = os.getenv("MINDLOOM_AUDIO_CACHE_DIR") or os.path.join(tempfile.gettempdir(), "mindloom-audio")
