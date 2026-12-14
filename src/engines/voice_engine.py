@@ -8,6 +8,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from src.engines.lesson_pipeline import _contains_mpeg_audio_frame
 
 
 class VoiceEngine:
@@ -68,9 +69,16 @@ class VoiceEngine:
 
         with self._lock_for(key):
             try:
-                if target.is_file() and target.stat().st_size > 0:
-                    self.last_error = None
-                    return target
+                if target.is_file():
+                    try:
+                        cached_audio = target.read_bytes()
+                    except OSError:
+                        cached_audio = b""
+                    if _contains_mpeg_audio_frame(cached_audio):
+                        self.last_error = None
+                        return target
+                    # Never serve a corrupt/legacy cache entry as an MP3 response.
+                    target.unlink(missing_ok=True)
                 fd, tmp_name = tempfile.mkstemp(prefix=key + ".", suffix=".part", dir=str(self.cache_dir))
                 os.close(fd)
                 temporary = Path(tmp_name)
@@ -101,6 +109,14 @@ class VoiceEngine:
                     return None
                 if not temporary.is_file() or temporary.stat().st_size == 0:
                     self.last_error = "voice_provider_returned_empty_audio"
+                    return None
+                try:
+                    generated_audio = temporary.read_bytes()
+                except OSError:
+                    self.last_error = "voice_provider_audio_unreadable"
+                    return None
+                if not _contains_mpeg_audio_frame(generated_audio):
+                    self.last_error = "voice_provider_returned_invalid_mpeg_audio"
                     return None
                 os.replace(temporary, target)
                 self.last_error = None
