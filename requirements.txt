@@ -2,3 +2,5 @@ fastapi>=0.115.0
 pydantic>=2.9.0
 groq>=0.4.2
 python-dotenv>=1.0.1
+
+edge-tts>=7.0.0
