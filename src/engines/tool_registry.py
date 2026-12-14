@@ -6,7 +6,9 @@ the repository has a tested implementation. Diagram capability is shared by all 
 """
 from __future__ import annotations
 
+import json
 from importlib.util import find_spec
+from pathlib import Path
 from typing import Any
 
 # (display name, import module, capability tags)
@@ -94,10 +96,33 @@ _COMMON_DIAGRAMS = (
 _SUBJECT_ALIASES = {"math": "mathematics", "geo": "geography", "computer": "ict"}
 
 
+_JS_PACKAGES = {
+    "mathjs": "mathjs", "jsxgraph": "jsxgraph", "plotly": "plotly.js",
+    "matter-js": "matter-js", "3dmol": "3dmol", "molstar": "molstar",
+    "leaflet": "leaflet", "tone": "tone", "blockly": "blockly",
+    "pyodide": "pyodide",
+}
+
+
 def _available(module: str) -> bool:
+    """Check Python imports and browser packages without loading either runtime."""
     try:
-        return find_spec(module) is not None
+        if find_spec(module) is not None:
+            return True
     except (ImportError, ValueError, ModuleNotFoundError):
+        pass
+    package_name = _JS_PACKAGES.get(module)
+    if not package_name:
+        return False
+    try:
+        package_file = Path(__file__).resolve().parents[2] / "package.json"
+        package_data = json.loads(package_file.read_text(encoding="utf-8"))
+        dependencies = {
+            **package_data.get("dependencies", {}),
+            **package_data.get("devDependencies", {}),
+        }
+        return package_name in dependencies
+    except (OSError, ValueError, TypeError):
         return False
 
 
