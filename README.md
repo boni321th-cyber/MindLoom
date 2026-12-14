@@ -81,7 +81,26 @@ The student-data foundation uses Supabase PostgreSQL in project `qegzcuofhstbywa
 
 All six tables have Row Level Security enabled. Student-facing policies only permit a signed-in student to read their own rows; profile updates are also ownership-scoped. Learning records are intentionally not writable directly by browser clients. A trusted, authenticated backend must verify the student's Supabase access token and write using a server-side credential kept only in Render secret configuration. Never expose a Supabase service-role/secret key in browser code or any `NEXT_PUBLIC_*` variable. The profile trigger function's direct RPC execution is revoked from public client roles.
 
-**Important implementation status:** this is the database foundation, not a completed student-account feature. Frontend sign-in, backend JWT verification, authenticated write APIs, assessment event capture, mastery calculation, and the visual roadmap still need implementation and end-to-end tests before student progress is considered active.
+**Backend progress API implementation:** the FastAPI service now exposes:
+- `POST /api/progress/sessions` — create a learning session.
+- `POST /api/progress/attempts` — record a structured assessment result, update recent skill mastery, and count recurring error categories.
+- `GET /api/progress/roadmap` — retrieve the signed-in student's sessions, mastery, recurring errors, and pending recommendations.
+
+Every endpoint requires a Supabase access token in the `Authorization: Bearer` header. The API verifies it against Supabase Auth's `/auth/v1/user` endpoint and derives the student ID from that verified identity; clients cannot choose another student's ID. The API uses the server-only legacy `service_role` key for database writes, so it must only exist in Render's secret environment and must never be sent to a browser. Mastery uses a rolling window of the 50 most recent attempts for that skill; the system does not label a student weak until at least three attempts exist and the rolling score is below 60%.
+
+**Still not complete:** frontend sign-in/sign-up and secure session storage, authenticated API integration in the lesson UI, a student-facing roadmap dashboard, email-confirmation UX, and full end-to-end security testing. Do not treat progress tracking as live until these are implemented and verified.
+
+### Render Blueprint and server configuration
+
+`render.yaml` defines a Python web service using `uvicorn api.index:app`. To provision it, connect the repository in Render and review the Blueprint before applying it. Supply these environment values in Render's secret/configuration UI; do not commit them:
+
+- `GROQ_API_KEY`
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY` (or legacy anon key for Auth user verification)
+- `SUPABASE_SERVICE_ROLE_KEY` (legacy server-only service_role JWT for PostgREST writes)
+- `MINDLOOM_ALLOWED_ORIGINS` (comma-separated exact frontend origins)
+
+The Render service has not been provisioned or deployed by this repository change. Confirm the Blueprint's service name, plan, region, and expected cost in Render before creating it.
 
 ### Hosting layout
 
