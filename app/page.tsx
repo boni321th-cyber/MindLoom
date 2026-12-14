@@ -59,6 +59,7 @@ export default function Home() {
   const writingDoneRef = useRef(false);
   const speechDoneRef = useRef(false);
   const autoAdvanceRef = useRef(false);
+  const progressSessionIdRef = useRef<string | null>(null);
 
   const steps = result?.lesson?.steps ?? [];
   const current = steps[stepIndex];
@@ -159,6 +160,12 @@ export default function Home() {
         await playStep(index + 1, lessonSteps, true);
       } else {
         autoAdvanceRef.current = false;
+        const sessionId = progressSessionIdRef.current;
+        if (sessionId) {
+          void fetch(`/api/progress/sessions/${sessionId}/complete`, { method: "POST" })
+            .then((response) => { if (!response.ok) setError("পাঠ শেষ হয়েছে, তবে অগ্রগতি সম্পন্ন হিসেবে সংরক্ষণ করা যায়নি।"); })
+            .catch(() => setError("পাঠ শেষ হয়েছে, তবে অগ্রগতি সংরক্ষণে সংযোগ সমস্যা হয়েছে।"));
+        }
         setPlaying(false);
       }
     } catch (error) {
@@ -192,6 +199,30 @@ export default function Home() {
         throw new Error(data.detail || data.error || "পাঠ তৈরি করা যায়নি।");
       }
       setResult(data);
+      progressSessionIdRef.current = null;
+      const routedSubject = data.route?.subject;
+      if (routedSubject && ["mathematics", "physics", "chemistry"].includes(routedSubject)) {
+        try {
+          const progressResponse = await fetch("/api/progress/sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              subject: routedSubject,
+              topic_key: `lesson-${Date.now()}`,
+              topic_title: data.lesson?.title || clean.slice(0, 160),
+              level: data.route?.level || "beginner",
+            }),
+          });
+          if (progressResponse.ok) {
+            const progressData = await progressResponse.json();
+            progressSessionIdRef.current = progressData.session?.id || null;
+          } else {
+            setError("পাঠ তৈরি হয়েছে, কিন্তু শেখার অগ্রগতি সংরক্ষণ শুরু করা যায়নি।");
+          }
+        } catch {
+          setError("পাঠ তৈরি হয়েছে, কিন্তু অগ্রগতি সার্ভিসে সংযোগ করা যায়নি।");
+        }
+      }
       // Start the first board-writing + narration step automatically after the lesson is rendered.
       void playStep(0, data.lesson!.steps, true);
       setMessages((items) => [...items, {
