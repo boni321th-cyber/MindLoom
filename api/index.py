@@ -50,7 +50,7 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
-        "engine_architecture": "one_global_reasoning_engine_with_domain_quality_rubrics_and_shared_capabilities",
+        "engine_architecture": "three_subject_adapters_plus_global_learning_engine",
         "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine"],
         "global_engine_subjects": "All subjects other than Mathematics, Physics, and Chemistry",
         "shared_capabilities": ["Multilingual language detection", "Shared diagram capability"],
@@ -146,7 +146,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         "route": route,
         "engine_execution": {
             "ok": True,
-            "status": "global_engine_completed",
+            "status": "subject_adapter_completed" if getattr(lesson_engine, "ENGINE_NAME", None) else "global_engine_completed",
             "engine": getattr(lesson_engine, "ENGINE_NAME", "Global Learning Engine"),
             "architecture": "three_subject_adapters_plus_shared_global_learning_engine",
             "executions": 1,
