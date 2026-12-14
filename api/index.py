@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Any
 
@@ -236,10 +237,16 @@ def _record_assessment(payload: AttemptCreate, student_id: str):
     }, params={"on_conflict": "student_id,subject,skill_key"},
        prefer="resolution=merge-duplicates,return=minimal")
     if payload.error_code and not payload.is_correct:
+        pattern = _db_request("GET", "error_patterns", params={
+            "student_id": f"eq.{student_id}", "subject": f"eq.{payload.subject}",
+            "skill_key": f"eq.{payload.skill_key.strip()}",
+            "error_code": f"eq.{payload.error_code}", "select": "id,occurrences", "limit": "1",
+        }) or []
+        next_count = (int(pattern[0].get("occurrences", 0)) + 1) if pattern else 1
         _db_request("POST", "error_patterns", json_body={
             "student_id": student_id, "subject": payload.subject,
             "skill_key": payload.skill_key.strip(), "error_code": payload.error_code,
-            "occurrences": 1,
+            "occurrences": next_count, "last_seen_at": datetime.now(timezone.utc).isoformat(),
         }, params={"on_conflict": "student_id,subject,skill_key,error_code"},
            prefer="resolution=merge-duplicates,return=minimal")
     # Avoid labeling a learner weak from one or two mistakes.
