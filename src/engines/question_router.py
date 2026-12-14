@@ -45,6 +45,26 @@ _ENGINE_CONTRACTS = {
         "market_equilibrium": ({"demand_intercept", "demand_slope", "supply_intercept", "supply_slope"}, set()),
         "price_elasticity": ({"quantity_initial", "quantity_final", "price_initial", "price_final"}, set()),
     },
+    "bangla": {
+        "domain_query": ({"query"}, set()),
+        "text_analysis": ({"text"}, set()),
+    },
+    "english": {
+        "domain_query": ({"query"}, set()),
+        "text_analysis": ({"text"}, set()),
+    },
+    "electronics": {
+        "domain_query": ({"query"}, set()),
+        "series_resistance": ({"resistances_ohm", "voltage_v"}, set()),
+    },
+    "astronomy": {
+        "domain_query": ({"query"}, set()),
+        "distance_to_meters": ({"value"}, {"unit"}),
+    },
+    "music": {
+        "domain_query": ({"query"}, set()),
+        "chord_analysis": ({"notes"}, set()),
+    },
 }
 
 
