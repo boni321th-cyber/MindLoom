@@ -117,8 +117,8 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
             }
     language = route.get("language") or "Bengali"
     intent = route.get("intent") or "explain"
-    # Every subject uses the same Global Learning Engine; domain-specific rubrics
-    # are selected inside its shared prompt, never by switching model pipelines.
+    # The three core adapters lock the domain but delegate to this exact shared AI instance.
+    # All other subjects call the same instance directly; no adapter creates a model client.
     lesson_engine = get_lesson_engine(subject, global_engine=ai)
     lesson = lesson_engine.generate_lesson(
         subject,
