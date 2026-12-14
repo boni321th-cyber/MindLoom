@@ -52,7 +52,6 @@ _ENGINE_CONTRACTS = {
     },
     "english": {
         "domain_query": ({"query"}, set()),
-        "text_analysis": ({"text"}, set()),
     },
     "electronics": {
         "domain_query": ({"query"}, set()),
