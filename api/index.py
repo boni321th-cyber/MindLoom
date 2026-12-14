@@ -249,6 +249,19 @@ def _record_assessment(payload: AttemptCreate, student_id: str):
             "occurrences": next_count, "last_seen_at": datetime.now(timezone.utc).isoformat(),
         }, params={"on_conflict": "student_id,subject,skill_key,error_code"},
            prefer="resolution=merge-duplicates,return=minimal")
+        if next_count >= 3:
+            recurring_pending = _db_request("GET", "learning_recommendations", params={
+                "student_id": f"eq.{student_id}", "subject": f"eq.{payload.subject}",
+                "skill_key": f"eq.{payload.skill_key.strip()}",
+                "reason_code": "eq.repeated_error", "status": "eq.pending",
+                "select": "id", "limit": "1",
+            }) or []
+            if not recurring_pending:
+                _db_request("POST", "learning_recommendations", json_body={
+                    "student_id": student_id, "subject": payload.subject,
+                    "skill_key": payload.skill_key.strip(),
+                    "recommendation_type": "review", "reason_code": "repeated_error",
+                }, prefer="return=minimal")
     # Avoid labeling a learner weak from one or two mistakes.
     if total >= 3 and mastery < 60:
         pending = _db_request("GET", "learning_recommendations", params={
@@ -302,6 +315,19 @@ async def create_progress_attempt(payload: AttemptCreate, authorization: str | N
     student = await run_in_threadpool(_verified_student, authorization)
     result = await run_in_threadpool(_record_assessment, payload, student["id"])
     return {"ok": True, "progress": result}
+
+@app.post("/api/progress/sessions/{session_id}/complete")
+async def complete_progress_session(session_id: str, authorization: str | None = Header(default=None)):
+    student = await run_in_threadpool(_verified_student, authorization)
+    rows = await run_in_threadpool(
+        _db_request, "PATCH", "learning_sessions",
+        params={"id": f"eq.{session_id}", "student_id": f"eq.{student['id']}"},
+        json_body={"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()},
+        prefer="return=representation",
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Learning session was not found.")
+    return {"ok": True, "session": rows[0]}
 
 @app.get("/api/progress/roadmap")
 async def get_progress_roadmap(authorization: str | None = Header(default=None)):
