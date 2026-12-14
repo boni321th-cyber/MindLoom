@@ -13,6 +13,14 @@ class GlobalCapabilityExecutorTests(unittest.TestCase):
                     with self.subTest(subject=subject, capability=capability):
                         self.assertIn(capability, _HANDLERS)
 
+    def test_domain_calculations_route_only_to_neutral_capability_modules(self):
+        for capability, handler in _HANDLERS.items():
+            if capability == "linear_equation":
+                continue
+            with self.subTest(capability=capability):
+                self.assertTrue(handler.capability_module.startswith("src.capabilities."))
+                self.assertFalse(handler.capability_module.startswith("src.engines."))
+
     def test_linear_equation_uses_restricted_symbolic_solver(self):
         result = execute_global_capability("linear_equation", {"equation": "x + 2 = 5"})
         self.assertTrue(result["ok"])
