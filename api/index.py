@@ -52,7 +52,7 @@ class LessonRequest(BaseModel):
     level: str | None = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
     subject: str | None = Field(
         default=None,
-        pattern="^(mathematics|math|physics|chemistry|biology|geography|ict|economics|statistics|history|bangla|english|science|general)$",
+        pattern="^(mathematics|math|physics|chemistry)$",
     )
 
 @app.get("/api/health")
