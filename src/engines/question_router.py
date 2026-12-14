@@ -23,6 +23,7 @@ _ENGINE_CONTRACTS = {
     "biology": {
         "domain_query": ({"query"}, set()),
         "dna_sequence_analysis": ({"sequence"}, set()),
+        "dna_translation": ({"sequence"}, set()),
     },
     "geography": {
         "domain_query": ({"query"}, set()),
