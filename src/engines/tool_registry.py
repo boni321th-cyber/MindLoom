@@ -55,6 +55,7 @@ TOOLS: tuple[tuple[str, str | None, str | None, tuple[str, ...]], ...] = (
     ("LanguageTool", "language_tool_python", None, ("grammar correction", "proofread")),
     ("CMUdict", "cmudict", None, ("english pronunciation", "phoneme")),
     ("BNLP", "bnlp", None, ("bangla tokenize", "bangla stemming", "bangla nlp")),
+    ("Lingua", "lingua", None, ("language identification", "multilingual language detection", "detect language")),
     ("Bangla Academy", None, None, ("bangla spelling standard", "bangla dictionary")),
     ("Tesseract ben", "pytesseract", None, ("bangla ocr", "bengali ocr")),
     ("EasyOCR", "easyocr", None, ("multilingual ocr", "image text recognition")),
