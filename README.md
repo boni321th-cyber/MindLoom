@@ -4,9 +4,9 @@ MindLoom is an adaptive learning workspace with a chat interface, a teaching boa
 
 ## Target engine architecture and current consolidation status
 
-The required target is exactly three explicit subject engines—Mathematics, Physics, and Chemistry—plus one shared Global Learning Engine for every other subject and language. Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and other languages must not have standalone subject engines. Their reusable operations belong in a flat shared capability registry, not in additional subject-engine classes or pipelines.
+The required runtime routing is exactly three explicit subject adapters—Mathematics, Physics, and Chemistry—plus one shared Global Learning Engine for every other subject and language. The API now dispatches those three subjects through `src/engines/subject_engines.py`; all other supported subjects use the shared global engine. Reusable deterministic operations are selected from the flat capability registry, not by creating additional subject engines.
 
-**Current repository status: this target is not yet fully implemented.** The repository still contains legacy subject-engine classes/modules beyond Mathematics, Physics, and Chemistry (including Biology, Geography, ICT, Statistics, Economics, Electronics, Astronomy, and Music; the existing library-status document also describes Bangla and English engines). The lesson-generation API currently routes lesson narration through the shared `AIEngine`, while the global capability executor imports operation functions from several of those legacy modules. Therefore, documentation must not claim the consolidation is complete. The remaining engineering task is to migrate reusable deterministic operations into shared capability adapters, remove the extra subject-engine classes/registrations, and add architecture tests proving only the three permitted explicit subject engines remain.
+**Consolidation is still in progress at the module level.** Legacy domain modules remain as sources of deterministic capability functions, and `global_capabilities.py` still imports some of those functions. They are not registered as lesson engines or used as separate lesson-generation pipelines. The remaining cleanup is to move those operations into neutral capability-adapter modules, remove obsolete engine-shaped modules after migrating their callers, and add repository-wide checks against accidental extra engine classes.
 
 Diagram rendering and language handling are shared capabilities, not standalone subject engines. A library listed in a catalogue or detected as installed is not proof that an adapter executed.
 
@@ -62,8 +62,8 @@ Scoring includes lesson structure, required-concept coverage, spoken explanation
 
 ## API behavior
 
-- `GET /api/health` reports the shared Global Learning Engine architecture and provider configuration. It does not claim thirteen subject engines.
-- `POST /api/lesson` accepts supported subject context for lesson generation. Mathematics, Physics, and Chemistry are the only explicit subject-engine modules; all lesson narration and board-step generation currently use the shared `AIEngine`.
+- `GET /api/health` reports the three explicit subject adapters, the Global Learning Engine fallback, and provider configuration.
+- `POST /api/lesson` routes Mathematics, Physics, and Chemistry through their explicit adapters. Biology, Geography, ICT, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and other supported subjects use the Global Learning Engine. All paths share the same underlying AI reasoning implementation and validated capability executor.
 - Non-conceptual deterministic operations are dispatched only through the allowlisted shared capability executor. Conceptual `domain_query` requests continue through global lesson generation and must not be sent to a calculator.
 - `POST /api/voice` generates narration through the Edge-TTS `VoiceEngine`; quality and availability depend on the upstream service and network.
 - The `VoiceEngine` validates generated MPEG frames before caching and validates cached files before reuse. Corrupt cache entries are discarded; invalid provider output returns an explicit voice-generation failure instead of a mislabeled audio file.
