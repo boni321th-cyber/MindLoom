@@ -25,6 +25,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [playing, setPlaying] = useState(false);
   const [written, setWritten] = useState(0);
+  const [boardHistory, setBoardHistory] = useState<Step[]>([]);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const writeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -74,7 +75,10 @@ export default function Home() {
     setPlaying(true);
 
     const finishPart = (part: "writing" | "speech") => {
-      if (part === "writing") writingDoneRef.current = true;
+      if (part === "writing") {
+        writingDoneRef.current = true;
+        setBoardHistory((history) => [...history, item]);
+      }
       else speechDoneRef.current = true;
       if (!writingDoneRef.current || !speechDoneRef.current) return;
       if (writeTimerRef.current) {
@@ -96,7 +100,7 @@ export default function Home() {
     };
 
     // Reveal one character at a time, like a teacher writing slowly on a board.
-    const characterDelay = 180;
+    const characterDelay = 320;
     let cursor = 0;
     writeTimerRef.current = window.setInterval(() => {
       cursor = Math.min(textToWrite.length, cursor + 1);
@@ -114,8 +118,16 @@ export default function Home() {
     }
 
     const utterance = new SpeechSynthesisUtterance(item.say);
-    utterance.lang = /[\\u0980-\\u09FF]/.test(item.say) ? "bn-BD" : "en-US";
-    utterance.rate = 0.72;
+    const isBangla = /[\\u0980-\\u09FF]/.test(item.say);
+    utterance.lang = isBangla ? "bn-BD" : "en-US";
+    utterance.rate = isBangla ? 0.86 : 0.9;
+    utterance.pitch = 1.04;
+    utterance.volume = 1;
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = isBangla
+      ? voices.find((voice) => /bn-BD/i.test(voice.lang)) || voices.find((voice) => /bn/i.test(voice.lang))
+      : voices.find((voice) => /en-US/i.test(voice.lang)) || voices.find((voice) => /en/i.test(voice.lang));
+    if (preferredVoice) utterance.voice = preferredVoice;
     utterance.onend = () => finishPart("speech");
     utterance.onerror = () => finishPart("speech");
     utteranceRef.current = utterance;
@@ -130,6 +142,7 @@ export default function Home() {
     setBusy(true);
     setError("");
     setResult(null);
+    setBoardHistory([]);
     setStepIndex(0);
     setWritten(0);
     setMessages((items) => [...items, { id: Date.now(), role: "user", text: clean }]);
@@ -172,8 +185,7 @@ export default function Home() {
     <main className="workspace">
       <aside className="chat-panel" aria-label="MindLoom chat">
         <header className="chat-header">
-          <div className="brand-mark" aria-hidden="true">M</div>
-          <div><strong>MindLoom</strong><span>তোমার AI শিক্ষক</span></div>
+          <div className="chat-brand"><strong>MindLoom</strong><span>তোমার AI শিক্ষক</span></div>
           <span className="status-dot" title="Ready" />
         </header>
         <div className="chat-intro">
@@ -184,7 +196,6 @@ export default function Home() {
         <div className="chat-history" aria-live="polite">
           {messages.map((message) => (
             <div className={`message ${message.role}`} key={message.id}>
-              {message.role === "assistant" && <span className="message-avatar">M</span>}
               <p>{message.text}</p>
             </div>
           ))}
@@ -240,14 +251,40 @@ export default function Home() {
               </div>
             ) : (
               <div className="writing-area">
-                <div className="step-label">ধাপ {stepIndex + 1}</div>
                 <h2>{result?.lesson?.title}</h2>
-                <div className="board-content">
-                  {visibleBoardText}
-                  {playing && written < boardText.length && <span className="writing-caret" aria-label="লেখা হচ্ছে" />}
+                <div className="board-lesson-history">
+                  {boardHistory.map((entry, index) => (
+                    <section className="board-written-step" key={index}>
+                      <div className="board-step-number">{index + 1}</div>
+                      <div className="board-step-body">
+                        <div className="board-content">{entry.draw?.content || entry.draw?.expression || ""}</div>
+                        <p className="teacher-caption">{entry.say}</p>
+                      </div>
+                    </section>
+                  ))}
+                  {playing && (
+                    <section className="board-written-step active-writing">
+                      <div className="board-step-number">{boardHistory.length + 1}</div>
+                      <div className="board-step-body">
+                        <div className="board-content">
+                          {visibleBoardText}
+                          {written < boardText.length && <span className="writing-caret" aria-label="লেখা হচ্ছে" />}
+                        </div>
+                        {current.draw?.type === "graph" && <p className="board-caption">গ্রাফের রূপ: {current.draw.expression}</p>}
+                        <p className="teacher-caption">{current.say}</p>
+                      </div>
+                    </section>
+                  )}
+                  {!playing && boardHistory.length === 0 && (
+                    <section className="board-written-step">
+                      <div className="board-step-number">{stepIndex + 1}</div>
+                      <div className="board-step-body">
+                        <div className="board-content">{visibleBoardText}</div>
+                        <p className="teacher-caption">{current.say}</p>
+                      </div>
+                    </section>
+                  )}
                 </div>
-                {current.draw?.type === "graph" && <p className="board-caption">গ্রাফের রূপ: {current.draw.expression}</p>}
-                <div className="teacher-caption">{current.say}</div>
               </div>
             )}
           </article>
