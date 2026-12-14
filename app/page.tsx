@@ -276,7 +276,7 @@ export default function Home() {
                       </div>
                     </section>
                   )}
-                  {!playing && boardHistory.length === 0 && (
+                  {!playing && boardHistory.length < stepIndex + 1 && (
                     <section className="board-written-step">
                       <div className="board-step-number">{stepIndex + 1}</div>
                       <div className="board-step-body">
