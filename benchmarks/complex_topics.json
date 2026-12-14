@@ -1,0 +1,1002 @@
+[
+  {
+    "prompt": "Solve x²−5x+6=0 by factorisation, verify both roots by substitution.",
+    "required": [
+      "factor",
+      "root",
+      "substitution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve x²−7x+12=0 by factorisation, verify both roots by substitution.",
+    "required": [
+      "factor",
+      "root",
+      "substitution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve x²−9x+20=0 by factorisation, verify both roots by substitution.",
+    "required": [
+      "factor",
+      "root",
+      "substitution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve x²−11x+30=0 by factorisation, verify both roots by substitution.",
+    "required": [
+      "factor",
+      "root",
+      "substitution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve 2x+3y=13 and 3x−y=3 by elimination; verify the ordered pair.",
+    "required": [
+      "elimination",
+      "substitution",
+      "solution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve 3x+2y=13 and 2x−y=1 by elimination; verify the ordered pair.",
+    "required": [
+      "elimination",
+      "substitution",
+      "solution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve 4x+1y=9 and 3x−y=3 by elimination; verify the ordered pair.",
+    "required": [
+      "elimination",
+      "substitution",
+      "solution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve 5x+2y=19 and 2x−y=1 by elimination; verify the ordered pair.",
+    "required": [
+      "elimination",
+      "substitution",
+      "solution"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Differentiate y=x²sin(1x) using product and chain rules; evaluate at x=0.",
+    "required": [
+      "product rule",
+      "chain rule",
+      "derivative"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Differentiate y=x²sin(2x) using product and chain rules; evaluate at x=0.",
+    "required": [
+      "product rule",
+      "chain rule",
+      "derivative"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Differentiate y=x²sin(3x) using product and chain rules; evaluate at x=0.",
+    "required": [
+      "product rule",
+      "chain rule",
+      "derivative"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Differentiate y=x²sin(4x) using product and chain rules; evaluate at x=0.",
+    "required": [
+      "product rule",
+      "chain rule",
+      "derivative"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate the definite integral ∫₀^1(3x²+2x)dx and verify by differentiation.",
+    "required": [
+      "antiderivative",
+      "integral",
+      "differentiate"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate the definite integral ∫₀^2(3x²+2x)dx and verify by differentiation.",
+    "required": [
+      "antiderivative",
+      "integral",
+      "differentiate"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate the definite integral ∫₀^3(3x²+2x)dx and verify by differentiation.",
+    "required": [
+      "antiderivative",
+      "integral",
+      "differentiate"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate the definite integral ∫₀^4(3x²+2x)dx and verify by differentiation.",
+    "required": [
+      "antiderivative",
+      "integral",
+      "differentiate"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A binomial variable has n=5, p=0.4. Find P(X=2), show the formula and interpretation.",
+    "required": [
+      "binomial",
+      "probability",
+      "combination"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A binomial variable has n=6, p=0.4. Find P(X=2), show the formula and interpretation.",
+    "required": [
+      "binomial",
+      "probability",
+      "combination"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A binomial variable has n=7, p=0.4. Find P(X=2), show the formula and interpretation.",
+    "required": [
+      "binomial",
+      "probability",
+      "combination"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Find determinant and inverse of matrix [[2,1],[2,3]], then verify A·A⁻¹=I.",
+    "required": [
+      "determinant",
+      "inverse",
+      "identity"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Find determinant and inverse of matrix [[3,1],[2,3]], then verify A·A⁻¹=I.",
+    "required": [
+      "determinant",
+      "inverse",
+      "identity"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Find determinant and inverse of matrix [[4,1],[2,3]], then verify A·A⁻¹=I.",
+    "required": [
+      "determinant",
+      "inverse",
+      "identity"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A geometric sequence has first term 3 and ratio 2. Find term number 6 and sum through n.",
+    "required": [
+      "geometric",
+      "ratio",
+      "sum"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A geometric sequence has first term 3 and ratio 2. Find term number 7 and sum through n.",
+    "required": [
+      "geometric",
+      "ratio",
+      "sum"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A geometric sequence has first term 3 and ratio 2. Find term number 8 and sum through n.",
+    "required": [
+      "geometric",
+      "ratio",
+      "sum"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve dy/dx=2y with y(0)=2 by separation and verify the initial condition.",
+    "required": [
+      "separable",
+      "exponential",
+      "initial condition"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve dy/dx=3y with y(0)=2 by separation and verify the initial condition.",
+    "required": [
+      "separable",
+      "exponential",
+      "initial condition"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Solve dy/dx=4y with y(0)=2 by separation and verify the initial condition.",
+    "required": [
+      "separable",
+      "exponential",
+      "initial condition"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "For vectors (1,2,1) and (2,−1,0), find dot product and test perpendicularity.",
+    "required": [
+      "dot product",
+      "perpendicular",
+      "vector"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "For vectors (2,2,1) and (2,−1,1), find dot product and test perpendicularity.",
+    "required": [
+      "dot product",
+      "perpendicular",
+      "vector"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "For vectors (3,2,1) and (2,−1,2), find dot product and test perpendicularity.",
+    "required": [
+      "dot product",
+      "perpendicular",
+      "vector"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate lim x→0 sin(2x)/(3x) and justify the standard trigonometric limit.",
+    "required": [
+      "limit",
+      "sine",
+      "ratio"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate lim x→0 sin(3x)/(4x) and justify the standard trigonometric limit.",
+    "required": [
+      "limit",
+      "sine",
+      "ratio"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Evaluate lim x→0 sin(5x)/(2x) and justify the standard trigonometric limit.",
+    "required": [
+      "limit",
+      "sine",
+      "ratio"
+    ],
+    "subject": "mathematics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A projectile is launched at 20 m/s at 30°. Find time, range and maximum height using g=9.8.",
+    "required": [
+      "projectile",
+      "horizontal",
+      "vertical"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A projectile is launched at 24 m/s at 45°. Find time, range and maximum height using g=9.8.",
+    "required": [
+      "projectile",
+      "horizontal",
+      "vertical"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A projectile is launched at 18 m/s at 60°. Find time, range and maximum height using g=9.8.",
+    "required": [
+      "projectile",
+      "horizontal",
+      "vertical"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A projectile is launched at 25 m/s at 37°. Find time, range and maximum height using g=9.8.",
+    "required": [
+      "projectile",
+      "horizontal",
+      "vertical"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 5kg block slides down a frictionless 30° incline. Find acceleration and normal reaction.",
+    "required": [
+      "Newton",
+      "component",
+      "normal"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 4kg block slides down a frictionless 45° incline. Find acceleration and normal reaction.",
+    "required": [
+      "Newton",
+      "component",
+      "normal"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 8kg block slides down a frictionless 60° incline. Find acceleration and normal reaction.",
+    "required": [
+      "Newton",
+      "component",
+      "normal"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 3kg block slides down a frictionless 37° incline. Find acceleration and normal reaction.",
+    "required": [
+      "Newton",
+      "component",
+      "normal"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 12V source feeds 4Ω and 8Ω resistors in parallel. Find equivalent resistance and total current.",
+    "required": [
+      "parallel",
+      "equivalent resistance",
+      "current"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 24V source feeds 6Ω and 12Ω resistors in parallel. Find equivalent resistance and total current.",
+    "required": [
+      "parallel",
+      "equivalent resistance",
+      "current"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 18V source feeds 3Ω and 6Ω resistors in parallel. Find equivalent resistance and total current.",
+    "required": [
+      "parallel",
+      "equivalent resistance",
+      "current"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 10V source feeds 5Ω and 10Ω resistors in parallel. Find equivalent resistance and total current.",
+    "required": [
+      "parallel",
+      "equivalent resistance",
+      "current"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 2kg body moving at 6m/s collides elastically with a stationary 4kg body. Find both final velocities.",
+    "required": [
+      "momentum",
+      "elastic",
+      "conservation"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 3kg body moving at 5m/s collides elastically with a stationary 2kg body. Find both final velocities.",
+    "required": [
+      "momentum",
+      "elastic",
+      "conservation"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 1kg body moving at 8m/s collides elastically with a stationary 3kg body. Find both final velocities.",
+    "required": [
+      "momentum",
+      "elastic",
+      "conservation"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A spring has k=200N/m and attached mass 0.5kg. Find angular frequency and period.",
+    "required": [
+      "simple harmonic",
+      "angular frequency",
+      "period"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A spring has k=100N/m and attached mass 0.25kg. Find angular frequency and period.",
+    "required": [
+      "simple harmonic",
+      "angular frequency",
+      "period"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A spring has k=80N/m and attached mass 0.2kg. Find angular frequency and period.",
+    "required": [
+      "simple harmonic",
+      "angular frequency",
+      "period"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "An ideal gas has n=1mol,T=300K,V=0.0246m³. Find pressure using PV=nRT.",
+    "required": [
+      "ideal gas",
+      "PV=nRT",
+      "pressure"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "An ideal gas has n=1mol,T=320K,V=0.0246m³. Find pressure using PV=nRT.",
+    "required": [
+      "ideal gas",
+      "PV=nRT",
+      "pressure"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "An ideal gas has n=1mol,T=350K,V=0.0246m³. Find pressure using PV=nRT.",
+    "required": [
+      "ideal gas",
+      "PV=nRT",
+      "pressure"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 500W heater warms 2kg water for 300 seconds. Estimate temperature rise, c=4200 J/kgK.",
+    "required": [
+      "Q=mc",
+      "specific heat",
+      "temperature"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 800W heater warms 1.5kg water for 240 seconds. Estimate temperature rise, c=4200 J/kgK.",
+    "required": [
+      "Q=mc",
+      "specific heat",
+      "temperature"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 1000W heater warms 3kg water for 180 seconds. Estimate temperature rise, c=4200 J/kgK.",
+    "required": [
+      "Q=mc",
+      "specific heat",
+      "temperature"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A convex lens has focal length 10cm and object distance 15cm. Find image distance and magnification.",
+    "required": [
+      "lens formula",
+      "image distance",
+      "magnification"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A convex lens has focal length 12cm and object distance 18cm. Find image distance and magnification.",
+    "required": [
+      "lens formula",
+      "image distance",
+      "magnification"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A convex lens has focal length 8cm and object distance 12cm. Find image distance and magnification.",
+    "required": [
+      "lens formula",
+      "image distance",
+      "magnification"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 100-turn coil flux changes by 0.015Wb in 0.05s. Find induced emf magnitude using Faraday's law.",
+    "required": [
+      "Faraday",
+      "magnetic flux",
+      "induced emf"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 200-turn coil flux changes by 0.02Wb in 0.1s. Find induced emf magnitude using Faraday's law.",
+    "required": [
+      "Faraday",
+      "magnetic flux",
+      "induced emf"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 50-turn coil flux changes by 0.01Wb in 0.02s. Find induced emf magnitude using Faraday's law.",
+    "required": [
+      "Faraday",
+      "magnetic flux",
+      "induced emf"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 2kg object changes speed from 3 to 7m/s. Find impulse and change in kinetic energy.",
+    "required": [
+      "impulse",
+      "momentum",
+      "kinetic energy"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 4kg object changes speed from 2 to 6m/s. Find impulse and change in kinetic energy.",
+    "required": [
+      "impulse",
+      "momentum",
+      "kinetic energy"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "A 5kg object changes speed from 4 to 10m/s. Find impulse and change in kinetic energy.",
+    "required": [
+      "impulse",
+      "momentum",
+      "kinetic energy"
+    ],
+    "subject": "physics",
+    "intent": "solve"
+  },
+  {
+    "prompt": "Calculate pH of 0.001M strong HCl at 25°C; state complete ionisation assumption.",
+    "required": [
+      "pH",
+      "hydronium",
+      "strong acid"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Calculate pH of 0.01M strong HCl at 25°C; state complete ionisation assumption.",
+    "required": [
+      "pH",
+      "hydronium",
+      "strong acid"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Calculate pH of 0.0001M strong HCl at 25°C; state complete ionisation assumption.",
+    "required": [
+      "pH",
+      "hydronium",
+      "strong acid"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Calculate pH of 0.1M strong HCl at 25°C; state complete ionisation assumption.",
+    "required": [
+      "pH",
+      "hydronium",
+      "strong acid"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "25mL of 0.1M HCl is titrated with 0.1M NaOH. Find equivalence volume and net ionic equation.",
+    "required": [
+      "equivalence",
+      "H+",
+      "OH-"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "20mL of 0.2M HCl is titrated with 0.1M NaOH. Find equivalence volume and net ionic equation.",
+    "required": [
+      "equivalence",
+      "H+",
+      "OH-"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "30mL of 0.1M HCl is titrated with 0.15M NaOH. Find equivalence volume and net ionic equation.",
+    "required": [
+      "equivalence",
+      "H+",
+      "OH-"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "40mL of 0.05M HCl is titrated with 0.1M NaOH. Find equivalence volume and net ionic equation.",
+    "required": [
+      "equivalence",
+      "H+",
+      "OH-"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "required": [
+      "Le Chatelier",
+      "equilibrium",
+      "concentration"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "required": [
+      "Le Chatelier",
+      "equilibrium",
+      "concentration"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "required": [
+      "Le Chatelier",
+      "equilibrium",
+      "concentration"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "required": [
+      "Le Chatelier",
+      "equilibrium",
+      "concentration"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Balance MnO₄⁻ + Fe²⁺ → Mn²⁺ + Fe³⁺ in acidic solution and identify oxidant/reductant.",
+    "required": [
+      "redox",
+      "oxidation",
+      "reduction"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Balance MnO₄⁻ + Fe²⁺ → Mn²⁺ + Fe³⁺ in acidic solution and identify oxidant/reductant.",
+    "required": [
+      "redox",
+      "oxidation",
+      "reduction"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Balance MnO₄⁻ + Fe²⁺ → Mn²⁺ + Fe³⁺ in acidic solution and identify oxidant/reductant.",
+    "required": [
+      "redox",
+      "oxidation",
+      "reduction"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "18g of a compound with molar mass 18g/mol: calculate moles, molecules and explain Avogadro constant.",
+    "required": [
+      "mole",
+      "Avogadro",
+      "molar mass"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "9g of a compound with molar mass 18g/mol: calculate moles, molecules and explain Avogadro constant.",
+    "required": [
+      "mole",
+      "Avogadro",
+      "molar mass"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "44g of a compound with molar mass 44g/mol: calculate moles, molecules and explain Avogadro constant.",
+    "required": [
+      "mole",
+      "Avogadro",
+      "molar mass"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "A reaction has rate law rate=k[A]²[B]. Find overall order and rate change when [A] doubles and [B] halves.",
+    "required": [
+      "rate law",
+      "third order",
+      "rate"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "A reaction has rate law rate=k[A]²[B]. Find overall order and rate change when [A] doubles and [B] halves.",
+    "required": [
+      "rate law",
+      "third order",
+      "rate"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "A reaction has rate law rate=k[A]²[B]. Find overall order and rate change when [A] doubles and [B] halves.",
+    "required": [
+      "rate law",
+      "third order",
+      "rate"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "A buffer contains 0.2M weak acid and 0.1M conjugate base, pKa=4.76. Estimate pH with Henderson equation.",
+    "required": [
+      "buffer",
+      "Henderson",
+      "pKa"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "A buffer contains 0.1M weak acid and 0.2M conjugate base, pKa=4.76. Estimate pH with Henderson equation.",
+    "required": [
+      "buffer",
+      "Henderson",
+      "pKa"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "A buffer contains 0.3M weak acid and 0.15M conjugate base, pKa=4.76. Estimate pH with Henderson equation.",
+    "required": [
+      "buffer",
+      "Henderson",
+      "pKa"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For AgCl, Ksp=1.8×10⁻¹⁰. Estimate molar solubility in pure water and explain Ksp.",
+    "required": [
+      "Ksp",
+      "solubility",
+      "equilibrium"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For AgCl, Ksp=1.8×10⁻¹⁰. Estimate molar solubility in pure water and explain Ksp.",
+    "required": [
+      "Ksp",
+      "solubility",
+      "equilibrium"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For AgCl, Ksp=1.8×10⁻¹⁰. Estimate molar solubility in pure water and explain Ksp.",
+    "required": [
+      "Ksp",
+      "solubility",
+      "equilibrium"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For Zn|Zn²⁺||Cu²⁺|Cu, use E°Cu=+0.34V and E°Zn=−0.76V to find E°cell and electron direction.",
+    "required": [
+      "anode",
+      "cathode",
+      "1.10"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For Zn|Zn²⁺||Cu²⁺|Cu, use E°Cu=+0.34V and E°Zn=−0.76V to find E°cell and electron direction.",
+    "required": [
+      "anode",
+      "cathode",
+      "1.10"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "For Zn|Zn²⁺||Cu²⁺|Cu, use E°Cu=+0.34V and E°Zn=−0.76V to find E°cell and electron direction.",
+    "required": [
+      "anode",
+      "cathode",
+      "1.10"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Calculate ΔG at T=298K for ΔH=−40kJ/mol and ΔS=−100J/mol·K; determine spontaneity.",
+    "required": [
+      "Gibbs",
+      "ΔG",
+      "spontaneous"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Calculate ΔG at T=273K for ΔH=−40kJ/mol and ΔS=−100J/mol·K; determine spontaneity.",
+    "required": [
+      "Gibbs",
+      "ΔG",
+      "spontaneous"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  },
+  {
+    "prompt": "Calculate ΔG at T=310K for ΔH=−40kJ/mol and ΔS=−100J/mol·K; determine spontaneity.",
+    "required": [
+      "Gibbs",
+      "ΔG",
+      "spontaneous"
+    ],
+    "subject": "chemistry",
+    "intent": "explain"
+  }
+]
