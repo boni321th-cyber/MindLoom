@@ -50,8 +50,9 @@ _ENGINE_CONTRACTS = {
 
 _ALLOWED_SUBJECTS = {
     "math", "mathematics", "physics", "chemistry", "biology", "geography",
-    "ict", "economics", "statistics", "history", "bangla",
-    "english", "science", "general",
+    "ict", "economics", "statistics", "history", "bangla", "bengali",
+    "english", "electronics", "electronic", "astronomy", "music", "song",
+    "science", "general",
 }
 
 
