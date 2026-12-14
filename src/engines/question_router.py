@@ -49,7 +49,6 @@ _ENGINE_CONTRACTS = {
     },
     "bangla": {
         "domain_query": ({"query"}, set()),
-        "text_analysis": ({"text"}, set()),
     },
     "english": {
         "domain_query": ({"query"}, set()),
@@ -65,7 +64,6 @@ _ENGINE_CONTRACTS = {
     },
     "music": {
         "domain_query": ({"query"}, set()),
-        "chord_analysis": ({"notes"}, set()),
     },
 }
 
