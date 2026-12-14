@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useId, useRef, useState } from "react";
 
 type Draw = { type?: string; content?: string; expression?: string; diagram?: { nodes: { id: string; label: string }[]; edges: { from: string; to: string; label?: string }[] } };
 type Step = { say: string; draw: Draw };
@@ -16,16 +16,17 @@ type ChatMessage = { id: number; role: "user" | "assistant"; text: string };
 const STARTER = "আমি MindLoom। বাম পাশে প্রশ্ন করো—ডান পাশের বোর্ডে ধাপে ধাপে লেখা ও ব্যাখ্যা দেখাবে।";
 
 function DiagramView({ spec }: { spec: NonNullable<Draw["diagram"]> }) {
+  const markerId = useId().replace(/:/g, "");
   const nodes = spec.nodes.slice(0, 8);
   const height = Math.max(150, nodes.length * 76 + 24);
   const positions = new Map(nodes.map((node, index) => [node.id, { x: 300, y: 38 + index * 76 }] as [string, { x: number; y: number }]));
   return (
     <svg className="shared-diagram" viewBox={`0 0 600 ${height}`} role="img" aria-label="শিক্ষণ ডায়াগ্রাম">
-      <defs><marker id="mindloom-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#64748b" /></marker></defs>
+      <defs><marker id={markerId} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#64748b" /></marker></defs>
       {spec.edges.slice(0, 12).map((edge, index) => {
         const from = positions.get(edge.from), to = positions.get(edge.to);
         if (!from || !to) return null;
-        return <g key={index}><path d={`M ${from.x} ${from.y + 20} L ${to.x} ${to.y - 20}`} className="diagram-edge" markerEnd="url(#mindloom-arrow)" />
+        return <g key={index}><path d={`M ${from.x} ${from.y + 20} L ${to.x} ${to.y - 20}`} className="diagram-edge" markerEnd={"url(#" + markerId + ")"} />
           {edge.label && <text x="316" y={(from.y + to.y) / 2} className="diagram-edge-label">{edge.label}</text>}</g>;
       })}
       {nodes.map((node) => {
