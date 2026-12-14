@@ -158,8 +158,7 @@ from fastapi import Header
 import httpx
 
 class SessionCreate(BaseModel):
-    # Progress schema migration currently supports these three subjects only.
-    subject: Literal["mathematics", "physics", "chemistry"]
+    subject: Literal["mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"]
     topic_key: str = Field(min_length=1, max_length=120)
     topic_title: str = Field(min_length=1, max_length=180)
     level: Literal["beginner", "intermediate", "advanced"] = "beginner"
@@ -170,7 +169,7 @@ class StudentProfileUpdate(BaseModel):
 
 class AttemptCreate(BaseModel):
     session_id: str | None = Field(default=None, max_length=36)
-    subject: Literal["mathematics", "physics", "chemistry"]
+    subject: Literal["mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"]
     topic_key: str = Field(min_length=1, max_length=120)
     skill_key: str = Field(min_length=1, max_length=120)
     is_correct: bool
