@@ -21,7 +21,7 @@ The GlobalCore creates engines lazily. Each engine declares capabilities and may
 | Bangla | BNLP, Bangla Academy resources, Tesseract Bengali OCR, EasyOCR, MMS-TTS, Whisper | Bangla Engine added with lazy BNLP tokenization and safe fallback. Academy resources are data/licensing, not a Python package; OCR, speech and TTS adapters remain to be implemented. |
 | Multilingual | Whisper, MMS-TTS and shared language-aware AI routing | Shared language-aware routing exists; all-language speech/OCR quality is not yet verified. |
 | Economics | pandas, statsmodels, World Bank API, Plotly, Vega-Lite | Existing Economics Engine has deterministic equilibrium/elasticity; econometrics and external data adapters remain to be implemented. |
-| Statistics | scipy.stats, scikit-learn, Altair, Seaborn | Existing Statistics Engine has deterministic descriptive statistics/correlation; additional adapters remain optional. |
+| Statistics | scipy.stats, scikit-learn, Altair, Seaborn | SciPy `pearsonr` is now installed and used for Pearson correlation and p-value; standard-library fallback remains. scikit-learn and visualization adapters remain to be implemented. |
 | Computer / ICT | Pyodide, JupyterLite, sandbox, Python Tutor, Blockly | Existing ICT Engine has base conversion and Boolean logic; secure browser execution and visual tracing remain to be implemented. |
 | Music | music21, pretty-midi, Tone.js | Music Engine added with optional music21 chord analysis. MIDI and browser audio adapters remain to be implemented. |
 | Shared diagrams | Mermaid, Graphviz, SVG | Existing frontend renders validated SVG diagrams; Mermaid/Graphviz execution adapters are not yet complete. |
