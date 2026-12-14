@@ -103,3 +103,63 @@ body{min-width:320px}button,textarea{font:inherit}button{touch-action:manipulati
 .account-button{margin-left:8px;border:1px solid #dce3ed;background:#fff;color:#435168;border-radius:8px;padding:6px 9px;font-size:10px;cursor:pointer}
 .account-button:disabled{opacity:.5}
 @media(max-width:480px){.auth-card{padding:26px 20px}.auth-card h1{font-size:22px}}
+
+
+/* Student progress and diagnostic dashboard */
+.progress-shell{min-height:100vh;background:#f7f8fa;color:#17191d;padding:0 5vw 64px}
+.progress-header{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb}
+.progress-brand{font-size:20px;font-weight:750;letter-spacing:-.5px;color:#17191d;text-decoration:none}
+.progress-header nav a{color:#4b5563;text-decoration:none;font-size:14px}
+.progress-intro{max-width:780px;padding:42px 0 28px}
+.progress-eyebrow{font-size:11px;letter-spacing:1.5px;color:#687386;font-weight:750;margin:0 0 10px}
+.progress-intro h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.2px;margin:0 0 10px}
+.progress-intro>p:last-child{color:#5d6674;line-height:1.7;margin:0}
+.progress-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+.progress-card,.weakness-card,.empty-diagnostics,.progress-disclaimer{background:#fff;border:1px solid #e6e9ee;border-radius:16px;padding:22px}
+.progress-card-top{display:flex;align-items:center;justify-content:space-between;color:#586273;font-size:13px;font-weight:650}
+.progress-symbol{font-size:22px;color:#657184}
+.position-number{font-size:54px;font-weight:780;letter-spacing:-2px;margin-top:20px}
+.position-number small{font-size:20px;color:#8b93a1;font-weight:500;letter-spacing:0}
+.position-caption,.position-note{font-size:12px;color:#727b89;line-height:1.65}
+.position-track,.mastery-track{height:8px;background:#edf0f3;border-radius:20px;overflow:hidden;margin-top:16px}
+.position-track span,.mastery-track span{display:block;height:100%;background:#2f6feb;border-radius:20px}
+.position-foot{display:flex;justify-content:space-between;font-size:12px;margin-top:9px}
+.position-foot span{color:#7a8390}
+.position-empty{padding:24px 0 10px}
+.position-empty strong{font-size:20px}
+.position-empty p{font-size:13px;color:#6b7280;line-height:1.6}
+.grade-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.grade-form label{width:100%;font-size:12px;color:#626c79}
+.grade-form select{flex:1;min-width:130px;padding:10px;border:1px solid #d9dee6;border-radius:9px;background:white;color:#17191d}
+.grade-form button,.auth-form button{border:0;background:#17191d;color:#fff;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer}
+.grade-form button:disabled{opacity:.5;cursor:not-allowed}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:30px 0 12px}
+.stat-grid div{display:flex;flex-direction:column;gap:4px}
+.stat-grid strong{font-size:32px;letter-spacing:-1px}
+.stat-grid span{font-size:12px;color:#7a8390}
+.weakness-section{padding-top:46px}
+.weakness-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:16px}
+.weakness-heading h2{font-size:24px;letter-spacing:-.5px;margin:0}
+.weakness-heading>span{font-size:12px;color:#727b89}
+.weakness-list{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.weakness-card{padding:18px}
+.weakness-main{display:flex;justify-content:space-between;gap:10px}
+.weakness-title{display:flex;align-items:flex-start;gap:10px}
+.weakness-title>div{display:flex;flex-direction:column;gap:5px}
+.weakness-title strong{text-transform:capitalize;font-size:15px}
+.weakness-title small,.weakness-score small{font-size:11px;color:#77808d}
+.severity-dot{width:9px;height:9px;border-radius:50%;background:#98a2b3;margin-top:5px}
+.severity-dot.high{background:#d94848}.severity-dot.medium{background:#d18a22}.severity-dot.developing{background:#3979d8}.severity-dot.secure{background:#2f9b68}
+.weakness-score{text-align:right;display:flex;flex-direction:column;gap:4px;white-space:nowrap}
+.weakness-score strong{font-size:20px}
+.weakness-metrics{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:12px}
+.weakness-metrics span{font-size:11px;color:#687282}
+.weakness-error{font-size:12px;color:#a34c2c;background:#fff7f3;padding:9px 10px;border-radius:8px;margin:12px 0 0}
+.weakness-action{font-size:12px;line-height:1.6;color:#4e5968;margin:12px 0 0}
+.empty-diagnostics{padding:26px}
+.empty-diagnostics strong{font-size:16px}
+.empty-diagnostics p,.progress-disclaimer p{font-size:13px;color:#687282;line-height:1.7;margin-bottom:0}
+.progress-disclaimer{margin-top:20px;background:#f0f4fa;border-color:#e0e8f4}
+.progress-disclaimer strong{font-size:13px}
+.progress-error{color:#a12626;background:#fff0f0;border-radius:10px;padding:12px;font-size:13px}
+@media(max-width:760px){.progress-shell{padding:0 18px 40px}.progress-grid,.weakness-list{grid-template-columns:1fr}.progress-intro{padding-top:30px}.weakness-heading{align-items:start;flex-direction:column}.progress-card{padding:18px}}
