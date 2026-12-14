@@ -118,7 +118,7 @@ export default function Home() {
     }
 
     const utterance = new SpeechSynthesisUtterance(item.say);
-    const isBangla = /[\\u0980-\\u09FF]/.test(item.say);
+    const isBangla = /[\u0980-\u09FF]/.test(item.say);
     utterance.lang = isBangla ? "bn-BD" : "en-US";
     utterance.rate = isBangla ? 0.86 : 0.9;
     utterance.pitch = 1.04;
