@@ -29,7 +29,8 @@ export default function Home() {
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const writeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const writingDoneRef = useRef(false);
   const speechDoneRef = useRef(false);
   const autoAdvanceRef = useRef(false);
@@ -40,10 +41,11 @@ export default function Home() {
   const visibleBoardText = boardText.slice(0, written);
 
   useEffect(() => {
-    setVoiceAvailable(typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window);
+    setVoiceAvailable(typeof window !== "undefined" && typeof Audio !== "undefined");
     return () => {
       if (writeTimerRef.current) clearInterval(writeTimerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      audioRef.current?.pause();
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     };
   }, []);
 
@@ -54,84 +56,84 @@ export default function Home() {
   function stopLesson() {
     if (writeTimerRef.current) clearInterval(writeTimerRef.current);
     writeTimerRef.current = null;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
-    utteranceRef.current = null;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (audioUrlRef.current) { URL.revokeObjectURL(audioUrlRef.current); audioUrlRef.current = null; }
     autoAdvanceRef.current = false;
     writingDoneRef.current = false;
     speechDoneRef.current = false;
     setPlaying(false);
   }
 
-  function playStep(index = stepIndex, lessonSteps: Step[] = steps, continueAutomatically = true) {
+  async function playStep(index = stepIndex, lessonSteps: Step[] = steps, continueAutomatically = true) {
     const item = lessonSteps[index];
     if (!item) return;
     stopLesson();
     autoAdvanceRef.current = continueAutomatically;
     writingDoneRef.current = false;
-    speechDoneRef.current = !voiceAvailable;
+    speechDoneRef.current = false;
     setStepIndex(index);
     const textToWrite = item.draw?.content || item.draw?.expression || "";
     setWritten(0);
     setPlaying(true);
 
-    const finishPart = (part: "writing" | "speech") => {
-      if (part === "writing") {
-        writingDoneRef.current = true;
-        setBoardHistory((history) => [...history, item]);
+    const playNarration = async (text: string, language: "bengali" | "english", revealBoard: boolean) => {
+      if (!text.trim()) return;
+      const response = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, language }),
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(detail || "ভয়েস তৈরি করা যায়নি।");
       }
-      else speechDoneRef.current = true;
-      if (!writingDoneRef.current || !speechDoneRef.current) return;
-      if (writeTimerRef.current) {
-        clearInterval(writeTimerRef.current);
-        writeTimerRef.current = null;
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      if (revealBoard) {
+        audio.ontimeupdate = () => {
+          const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+          if (duration) setWritten(Math.min(textToWrite.length, Math.floor((audio.currentTime / duration) * textToWrite.length)));
+        };
       }
-      window.setTimeout(() => {
-        if (!autoAdvanceRef.current) {
-          setPlaying(false);
-          return;
-        }
-        if (index + 1 < lessonSteps.length) {
-          playStep(index + 1, lessonSteps, true);
-        } else {
-          autoAdvanceRef.current = false;
-          setPlaying(false);
-        }
-      }, 650);
+      await new Promise<void>((resolve, reject) => {
+        audio.onended = () => resolve();
+        audio.onerror = () => reject(new Error("অডিও চালানো যায়নি।"));
+        audio.play().catch(reject);
+      });
+      if (revealBoard) setWritten(textToWrite.length);
+      audioRef.current = null;
+      URL.revokeObjectURL(url);
+      audioUrlRef.current = null;
     };
 
-    // Reveal one character at a time, like a teacher writing slowly on a board.
-    const characterDelay = 320;
-    let cursor = 0;
-    writeTimerRef.current = window.setInterval(() => {
-      cursor = Math.min(textToWrite.length, cursor + 1);
-      setWritten(cursor);
-      if (cursor >= textToWrite.length) {
-        if (writeTimerRef.current) clearInterval(writeTimerRef.current);
-        writeTimerRef.current = null;
-        finishPart("writing");
-      }
-    }, characterDelay);
-
-    if (!voiceAvailable) {
+    try {
+      const language = /[\\u0980-\\u09FF]/.test(item.say + textToWrite) ? "bengali" : "english";
+      // First the teacher speaks the exact board content while the reveal is driven
+      // by the MP3 playback clock; then the teacher explains that completed writing.
+      await playNarration(textToWrite, language, true);
+      await playNarration(item.say, language, false);
+      setBoardHistory((history) => [...history, item]);
+      writingDoneRef.current = true;
       speechDoneRef.current = true;
-      return;
+      if (!autoAdvanceRef.current) {
+        setPlaying(false);
+        return;
+      }
+      if (index + 1 < lessonSteps.length) {
+        await playStep(index + 1, lessonSteps, true);
+      } else {
+        autoAdvanceRef.current = false;
+        setPlaying(false);
+      }
+    } catch (error) {
+      autoAdvanceRef.current = false;
+      setPlaying(false);
+      setError(error instanceof Error ? error.message : "ভয়েস চালু করা যায়নি।");
     }
-
-    const utterance = new SpeechSynthesisUtterance(item.say);
-    const isBangla = /[\u0980-\u09FF]/.test(item.say);
-    utterance.lang = isBangla ? "bn-BD" : "en-US";
-    utterance.rate = isBangla ? 0.86 : 0.9;
-    utterance.pitch = 1.04;
-    utterance.volume = 1;
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = isBangla
-      ? voices.find((voice) => /bn-BD/i.test(voice.lang)) || voices.find((voice) => /bn/i.test(voice.lang))
-      : voices.find((voice) => /en-US/i.test(voice.lang)) || voices.find((voice) => /en/i.test(voice.lang));
-    if (preferredVoice) utterance.voice = preferredVoice;
-    utterance.onend = () => finishPart("speech");
-    utterance.onerror = () => finishPart("speech");
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -159,7 +161,7 @@ export default function Home() {
       }
       setResult(data);
       // Start the first board-writing + narration step automatically after the lesson is rendered.
-      window.setTimeout(() => playStep(0, data.lesson!.steps, true), 120);
+      void playStep(0, data.lesson!.steps, true);
       setMessages((items) => [...items, {
         id: Date.now() + 1,
         role: "assistant",
@@ -302,9 +304,9 @@ export default function Home() {
             <button type="button" className="play-button" onClick={() => playing ? stopLesson() : playStep(stepIndex, steps, true)} disabled={!current}>
               <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>{playing ? "থামাও" : "আবার চালু করুন"}
             </button>
-            <button type="button" className="restart-button" onClick={() => { stopLesson(); setWritten(0); }} disabled={!current}>আবার শুরু</button>
+            <button type="button" className="restart-button" onClick={() => { stopLesson(); setBoardHistory([]); setWritten(0); void playStep(0, steps, true); }} disabled={!current}>আবার শুরু</button>
           </div>
-          {!voiceAvailable && <p className="compat-note">এই ব্রাউজারে ভয়েস সুবিধা নেই; বোর্ডের লেখা দেখা যাবে।</p>}
+          {!voiceAvailable && <p className="compat-note">এই ব্রাউজারে অডিও চালানো যাবে না।</p>}
         </footer>
       </section>
     </main>
