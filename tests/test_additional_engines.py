@@ -7,8 +7,8 @@ class AdditionalEngineTests(unittest.TestCase):
     def setUp(self):
         self.core = GlobalCore()
 
-    def test_new_five_engines_are_registered(self):
-        expected = {"bangla", "english", "electronics", "astronomy", "music"}
+    def test_new_engines_are_registered(self):
+        expected = {"bangla", "english", "electronics", "astronomy", "music", "multilingual"}
         self.assertTrue(expected.issubset(set(self.core.subjects)))
 
     def test_bangla_text_analysis(self):
@@ -39,8 +39,8 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertTrue(plan["ok"], plan)
         self.assertEqual(plan["status"], "ready_to_load")
 
-    def test_all_new_engines_support_evidence_queries(self):
-        for subject in ("bangla", "english", "electronics", "astronomy", "music"):
+    def test_multilingual_engine_profiles_unicode_script(self):\n        result = self.core.route("multilingual", "text_profile", {"text": "বাংলা and English"})\n        self.assertTrue(result["ok"], result)\n        self.assertTrue(result["result"]["text_preserved"])\n\n    def test_all_new_engines_support_evidence_queries(self):
+        for subject in ("bangla", "english", "electronics", "astronomy", "music", "multilingual"):
             with self.subTest(subject=subject):
                 result = self.core.route(subject, "domain_query", {"query": "test query"})
                 self.assertTrue(result["ok"], result)
