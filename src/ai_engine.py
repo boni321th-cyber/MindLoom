@@ -4,6 +4,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from src.engines.tool_registry import toolkit_context
+
 # Safe .env loader (Works with or without python-dotenv library)
 def _load_env_fallback():
     for candidate in [".env", os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")]:
@@ -229,6 +231,7 @@ class AIEngine:
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
         guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
+        toolkit = toolkit_context(subject, topic)
         ref_block, extra_fields = "", ""
         if reference:
             ref_block = (
@@ -319,6 +322,8 @@ STRICT RULES:
    lesson did not explain.
 {self._level_rules(level)}
 SUBJECT GUIDANCE ({subject}): {guide}
+TASK-AWARE TOOLKIT CONTEXT (availability is not proof of execution): {json.dumps(toolkit, ensure_ascii=False)}
+Use only a relevant available capability when it improves correctness. Never claim a package ran unless its result is actually supplied by a tool adapter. Diagram tools are COMMON to every subject, not owned by a subject engine. Prefer compact SVG-ready diagrams for processes, structures, geometry, circuits, timelines and concept maps.
 Subject: {subject}
 Topic: {topic}
 {ref_block}
