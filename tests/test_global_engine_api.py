@@ -30,7 +30,7 @@ class GlobalEngineApiTests(unittest.TestCase):
 
     @patch("api.index._ai")
     @patch("api.index.QuestionRouter")
-    def test_all_subjects_use_the_same_global_reasoning_instance(self, router_cls, ai_factory):
+    def test_three_core_subjects_use_adapters_over_shared_global_instance(self, router_cls, ai_factory):
         ai_factory.return_value = self.ai
         router_cls.return_value = self.router.return_value
         subjects = [
@@ -42,7 +42,8 @@ class GlobalEngineApiTests(unittest.TestCase):
             with self.subTest(subject=subject):
                 result = _create_lesson(LessonRequest(question="একটি ধারণা বুঝিয়ে দাও", subject=subject))
                 self.assertTrue(result["ok"])
-                self.assertEqual(result["engine_execution"]["engine"], "Global Learning Engine")
+                expected_engine = {"mathematics": "Mathematics Engine", "physics": "Physics Engine", "chemistry": "Chemistry Engine"}.get(subject, "Global Learning Engine")
+                self.assertEqual(result["engine_execution"]["engine"], expected_engine)
                 self.assertEqual(self.ai.generate_lesson.call_args.args[0], subject)
 
 
