@@ -134,6 +134,10 @@ class SessionCreate(BaseModel):
     topic_title: str = Field(min_length=1, max_length=180)
     level: Literal["beginner", "intermediate", "advanced"] = "beginner"
 
+class StudentProfileUpdate(BaseModel):
+    grade_level: Literal["6", "7", "8", "9", "10", "11", "12", "other"]
+    display_name: str | None = Field(default=None, max_length=80)
+
 class AttemptCreate(BaseModel):
     session_id: str | None = Field(default=None, max_length=36)
     subject: Literal["mathematics", "physics", "chemistry"]
@@ -296,11 +300,66 @@ def _load_roadmap(student_id: str):
         "select": "id,subject,skill_key,recommendation_type,reason_code,created_at",
         "order": "created_at.desc", "limit": "50",
     }) or []
+    attempts = _db_request("GET", "assessment_attempts", params={
+        "student_id": f"eq.{student_id}",
+        "select": "subject,skill_key,is_correct,error_code,response_time_ms,created_at",
+        "order": "created_at.desc", "limit": "200",
+    }) or []
+    error_labels = {
+        "concept": "ধারণা বুঝতে সমস্যা",
+        "formula": "সঠিক সূত্র বাছাই",
+        "calculation": "হিসাবের ধাপ",
+        "unit": "একক রূপান্তর বা ব্যবহার",
+        "reasoning": "যুক্তির ধাপ",
+        "careless": "অসাবধানতাজনিত ভুল",
+        "other": "অন্যান্য ভুল",
+    }
+    weakness_analysis = []
+    for item in mastery:
+        recent = [a for a in attempts if a.get("subject") == item["subject"] and a.get("skill_key") == item["skill_key"]]
+        recent = list(reversed(recent[:20]))
+        total = len(recent)
+        recent_accuracy = round(100 * sum(1 for a in recent[-10:] if a.get("is_correct")) / len(recent[-10:]), 1) if recent else None
+        previous = recent[-20:-10]
+        previous_accuracy = round(100 * sum(1 for a in previous if a.get("is_correct")) / len(previous), 1) if previous else None
+        times = sorted(a["response_time_ms"] for a in recent if isinstance(a.get("response_time_ms"), int))
+        median_time = (times[(len(times)-1)//2] + times[len(times)//2]) // 2 if times else None
+        related_errors = [e for e in errors if e.get("subject") == item["subject"] and e.get("skill_key") == item["skill_key"]]
+        related_errors.sort(key=lambda e: int(e.get("occurrences", 0)), reverse=True)
+        top_error = related_errors[0] if related_errors else None
+        score = float(item.get("mastery_score") or 0)
+        if int(item.get("attempts_total") or 0) < 3:
+            status, severity = "তথ্য অপর্যাপ্ত", "insufficient"
+        elif score < 45:
+            status, severity = "অধিক অনুশীলন দরকার", "high"
+        elif score < 65:
+            status, severity = "ধারণা আরও মজবুত করতে হবে", "medium"
+        elif score < 80:
+            status, severity = "উন্নতির পথে", "developing"
+        else:
+            status, severity = "ভালোভাবে আয়ত্ত", "secure"
+        weakness_analysis.append({
+            "subject": item["subject"], "skill_key": item["skill_key"],
+            "mastery_score": score, "attempts_total": int(item.get("attempts_total") or 0),
+            "status": status, "severity": severity,
+            "recent_accuracy": recent_accuracy,
+            "accuracy_change": round(recent_accuracy - previous_accuracy, 1) if recent_accuracy is not None and previous_accuracy is not None else None,
+            "median_response_time_ms": median_time,
+            "top_error": {"code": top_error["error_code"], "label": error_labels.get(top_error["error_code"], "অন্যান্য ভুল"), "occurrences": int(top_error.get("occurrences", 0))} if top_error else None,
+            "confidence": "ভালো" if total >= 10 else ("মাঝারি" if total >= 5 else "প্রাথমিক"),
+            "next_action": (
+                "ভিত্তিগত ধারণা ও একটি সহজ উদাহরণ আবার শেখো" if severity == "high" else
+                "সূত্র/একক/যুক্তির নির্দিষ্ট ভুলটি নিয়ে নির্দেশিত অনুশীলন করো" if severity == "medium" else
+                "মিশ্র প্রশ্নে প্রয়োগ করে পুনরায় যাচাই করো" if severity == "developing" else
+                "কিছুদিন পর নতুন প্রশ্নে দক্ষতা ধরে আছে কি না যাচাই করো" if severity == "secure" else
+                "আরও ৩টি ভিন্ন প্রশ্নের উত্তর দাও; এখনই দুর্বল বলা যাবে না"
+            ),
+        })
     completed = sum(1 for item in sessions if item.get("status") == "completed")
     return {"sessions": sessions, "mastery": mastery, "recurring_errors": errors,
-            "recommendations": recommendations,
+            "recommendations": recommendations, "weakness_analysis": weakness_analysis,
             "summary": {"sessions_total": len(sessions), "sessions_completed": completed,
-                        "skills_tracked": len(mastery)}}
+                        "skills_tracked": len(mastery), "attempts_total": len(attempts)}}
 
 @app.post("/api/progress/sessions")
 async def create_progress_session(payload: SessionCreate, authorization: str | None = Header(default=None)):
@@ -334,6 +393,84 @@ async def get_progress_roadmap(authorization: str | None = Header(default=None))
     student = await run_in_threadpool(_verified_student, authorization)
     roadmap = await run_in_threadpool(_load_roadmap, student["id"])
     return {"ok": True, "roadmap": roadmap}
+
+def _load_student_position(student_id: str):
+    profiles = _db_request("GET", "student_profiles", params={
+        "user_id": f"eq.{student_id}", "select": "user_id,display_name,grade_level,preferred_language", "limit": "1",
+    }) or []
+    profile = profiles[0] if profiles else None
+    if not profile:
+        return {"profile": None, "position": {"available": False, "reason": "profile_missing"}}
+    grade = profile.get("grade_level")
+    own_rows = _db_request("GET", "skill_mastery", params={
+        "student_id": f"eq.{student_id}", "select": "skill_key,attempts_total,mastery_score",
+        "limit": "100",
+    }) or []
+    own_attempts = sum(int(x.get("attempts_total") or 0) for x in own_rows)
+    eligible_own = [x for x in own_rows if int(x.get("attempts_total") or 0) >= 1]
+    own_score = (sum(float(x.get("mastery_score") or 0) for x in eligible_own) / len(eligible_own)) if eligible_own else None
+    base = {"available": False, "reason": "grade_required", "own_score": round(own_score, 1) if own_score is not None else None,
+            "attempts_total": own_attempts, "skills_tracked": len(eligible_own)}
+    if not grade:
+        return {"profile": profile, "position": base}
+    peers = _db_request("GET", "student_profiles", params={
+        "grade_level": f"eq.{grade}", "select": "user_id", "limit": "500",
+    }) or []
+    peer_ids = [p["user_id"] for p in peers if p.get("user_id")]
+    if student_id not in peer_ids:
+        peer_ids.append(student_id)
+    if len(peer_ids) > 500:
+        peer_ids = peer_ids[:500]
+    if not peer_ids:
+        return {"profile": profile, "position": {**base, "reason": "cohort_too_small"}}
+    mastery_rows = _db_request("GET", "skill_mastery", params={
+        "student_id": f"in.({','.join(peer_ids)})",
+        "select": "student_id,skill_key,attempts_total,mastery_score", "limit": "5000",
+    }) or []
+    by_student = {}
+    for row in mastery_rows:
+        bucket = by_student.setdefault(row["student_id"], [])
+        bucket.append(row)
+    cohort = []
+    for uid, rows in by_student.items():
+        total = sum(int(r.get("attempts_total") or 0) for r in rows)
+        valid = [r for r in rows if int(r.get("attempts_total") or 0) > 0]
+        if total >= 10 and len(valid) >= 3:
+            cohort.append({"id": uid, "score": sum(float(r.get("mastery_score") or 0) for r in valid) / len(valid)})
+    me = next((x for x in cohort if x["id"] == student_id), None)
+    if not me:
+        return {"profile": profile, "position": {**base, "reason": "more_evidence_needed", "cohort_size": len(cohort)}}
+    if len(cohort) < 10:
+        return {"profile": profile, "position": {**base, "reason": "cohort_too_small", "cohort_size": len(cohort)}}
+    rank = 1 + sum(1 for x in cohort if x["score"] > me["score"])
+    percentile = round(100 * sum(1 for x in cohort if x["score"] <= me["score"]) / len(cohort), 1)
+    return {"profile": profile, "position": {
+        "available": True, "grade_level": grade, "cohort_size": len(cohort),
+        "rank": rank, "percentile": percentile, "own_score": round(me["score"], 1),
+        "attempts_total": own_attempts, "skills_tracked": len(eligible_own),
+        "method": "same_grade_mastery_cohort_min_10_students_min_10_attempts_3_skills",
+    }}
+
+@app.post("/api/progress/profile")
+async def update_progress_profile(payload: StudentProfileUpdate, authorization: str | None = Header(default=None)):
+    student = await run_in_threadpool(_verified_student, authorization)
+    body = {"grade_level": payload.grade_level, "updated_at": datetime.now(timezone.utc).isoformat()}
+    if payload.display_name is not None:
+        body["display_name"] = payload.display_name.strip() or None
+    rows = await run_in_threadpool(
+        _db_request, "PATCH", "student_profiles",
+        params={"user_id": f"eq.{student['id']}", "select": "user_id,display_name,grade_level,preferred_language"},
+        json_body=body, prefer="return=representation",
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Student profile was not found.")
+    return {"ok": True, "profile": rows[0]}
+
+@app.get("/api/progress/position")
+async def get_progress_position(authorization: str | None = Header(default=None)):
+    student = await run_in_threadpool(_verified_student, authorization)
+    result = await run_in_threadpool(_load_student_position, student["id"])
+    return {"ok": True, **result}
 
 class VoiceRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
