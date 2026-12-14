@@ -101,7 +101,11 @@ export default function Home() {
     writeTimerRef.current = window.setInterval(() => {
       cursor = Math.min(textToWrite.length, cursor + 1);
       setWritten(cursor);
-      if (cursor >= textToWrite.length) finishPart("writing");
+      if (cursor >= textToWrite.length) {
+        if (writeTimerRef.current) clearInterval(writeTimerRef.current);
+        writeTimerRef.current = null;
+        finishPart("writing");
+      }
     }, characterDelay);
 
     if (!voiceAvailable) {
