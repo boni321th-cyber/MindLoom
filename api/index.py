@@ -57,7 +57,7 @@ class LessonRequest(BaseModel):
     level: str | None = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
     subject: str | None = Field(
         default=None,
-        pattern="^(mathematics|math|physics|chemistry|biology|geography|geo|ict|statistics|economics)$",
+        pattern="^(mathematics|math|physics|chemistry|biology|geography|geo|ict|statistics|economics|bangla|bengali|english|electronics|electronic|astronomy|music|song)$",
     )
 
 @app.get("/api/health")
@@ -66,8 +66,8 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
-        "engine_architecture": "eight_subject_engines_with_shared_lesson_reasoning_core_and_domain_capabilities",
-        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine", "Biology Engine", "Geography Engine", "ICT Engine", "Statistics Engine", "Economics Engine"],
+        "engine_architecture": "thirteen_subject_engines_with_shared_lesson_reasoning_core_and_domain_capabilities",
+        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine", "Biology Engine", "Geography Engine", "ICT Engine", "Statistics Engine", "Economics Engine", "Bangla Engine", "English Engine", "Electronics Engine", "Astronomy Engine", "Music Engine"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -84,7 +84,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     level = payload.level or route.get("level") or "beginner"
     route["level"] = level
 
-    # Exactly three subject engines are permitted; each shares the AI reasoning core.
+    # Subject lessons share the AI reasoning core; deterministic capabilities route through GlobalCore.
     subject = payload.subject or route.get("subject") or "mathematics"
     if subject == "math":
         subject = "mathematics"
@@ -97,7 +97,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         if routed_subject != subject:
             route["engine_capability"] = ""
             route["engine_payload"] = {}
-    supported_subjects = {"mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics"}
+    supported_subjects = {"mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"}
     if subject not in supported_subjects:
         return {
             "ok": False,
