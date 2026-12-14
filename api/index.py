@@ -32,7 +32,7 @@ def _ai() -> AIEngine:
 @lru_cache(maxsize=1)
 def _voice() -> VoiceEngine:
     cache = os.getenv("MINDLOOM_AUDIO_CACHE_DIR") or os.path.join(tempfile.gettempdir(), "mindloom-audio")
-    return VoiceEngine(cache_dir=cache, timeout=35)
+    return VoiceEngine(cache_dir=cache, timeout=24)
 
 class LessonRequest(BaseModel):
     question: str = Field(min_length=1, max_length=6000)
