@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 
-type Draw = { type?: string; content?: string; expression?: string };
+type Draw = { type?: string; content?: string; expression?: string; diagram?: { nodes: { id: string; label: string }[]; edges: { from: string; to: string; label?: string }[] } };
 type Step = { say: string; draw: Draw };
 type LessonResult = {
   ok: boolean;
@@ -14,6 +14,28 @@ type LessonResult = {
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string };
 
 const STARTER = "আমি MindLoom। বাম পাশে প্রশ্ন করো—ডান পাশের বোর্ডে ধাপে ধাপে লেখা ও ব্যাখ্যা দেখাবে।";
+
+function DiagramView({ spec }: { spec: NonNullable<Draw["diagram"]> }) {
+  const nodes = spec.nodes.slice(0, 8);
+  const height = Math.max(150, nodes.length * 76 + 24);
+  const positions = new Map(nodes.map((node, index) => [node.id, { x: 300, y: 38 + index * 76 }]));
+  return (
+    <svg className="shared-diagram" viewBox={`0 0 600 ${height}`} role="img" aria-label="শিক্ষণ ডায়াগ্রাম">
+      <defs><marker id="mindloom-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#64748b" /></marker></defs>
+      {spec.edges.slice(0, 12).map((edge, index) => {
+        const from = positions.get(edge.from), to = positions.get(edge.to);
+        if (!from || !to) return null;
+        return <g key={index}><path d={`M ${from.x} ${from.y + 20} L ${to.x} ${to.y - 20}`} className="diagram-edge" markerEnd="url(#mindloom-arrow)" />
+          {edge.label && <text x="316" y={(from.y + to.y) / 2} className="diagram-edge-label">{edge.label}</text>}</g>;
+      })}
+      {nodes.map((node) => {
+        const point = positions.get(node.id)!;
+        return <g key={node.id}><rect x="155" y={point.y - 22} width="290" height="44" rx="10" className="diagram-node" />
+          <text x="300" y={point.y + 5} textAnchor="middle" className="diagram-node-label">{node.label}</text></g>;
+      })}
+    </svg>
+  );
+}
 
 export default function Home() {
   const [question, setQuestion] = useState("");
@@ -269,6 +291,7 @@ export default function Home() {
                       <div className="board-step-number">{index + 1}</div>
                       <div className="board-step-body">
                         <div className="board-content">{entry.draw?.content || entry.draw?.expression || ""}</div>
+                        {entry.draw?.type === "diagram" && entry.draw.diagram && <DiagramView spec={entry.draw.diagram} />}
                         <p className="teacher-caption">{entry.say}</p>
                       </div>
                     </section>
@@ -281,6 +304,7 @@ export default function Home() {
                           {visibleBoardText}
                           {written < boardText.length && <span className="writing-caret" aria-label="লেখা হচ্ছে" />}
                         </div>
+                        {current.draw?.type === "diagram" && current.draw.diagram && <DiagramView spec={current.draw.diagram} />}
                         {current.draw?.type === "graph" && <p className="board-caption">গ্রাফের রূপ: {current.draw.expression}</p>}
                         <p className="teacher-caption">{current.say}</p>
                       </div>
@@ -291,6 +315,7 @@ export default function Home() {
                       <div className="board-step-number">{stepIndex + 1}</div>
                       <div className="board-step-body">
                         <div className="board-content">{visibleBoardText}</div>
+                        {current.draw?.type === "diagram" && current.draw.diagram && <DiagramView spec={current.draw.diagram} />}
                         <p className="teacher-caption">{current.say}</p>
                       </div>
                     </section>
