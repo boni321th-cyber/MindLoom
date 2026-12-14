@@ -15,7 +15,6 @@ from starlette.concurrency import run_in_threadpool
 from src.ai_engine import AIEngine
 from src.engines.question_router import QuestionRouter
 from src.engines.voice_engine import VoiceEngine
-from src.engines.subject_engines import MathematicsEngine, PhysicsEngine, ChemistryEngine
 
 app = FastAPI(title="MindLoom API", version="1.0.1")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -30,22 +29,6 @@ app.add_middleware(
 @lru_cache(maxsize=1)
 def _ai() -> AIEngine:
     return AIEngine()
-
-@lru_cache(maxsize=8)
-def _subject_engine(subject: str):
-    engines = {
-        "mathematics": MathematicsEngine,
-        "physics": PhysicsEngine,
-        "chemistry": ChemistryEngine,
-    }
-    engine_class = engines.get(subject)
-    if engine_class is not None:
-        return engine_class()
-    if subject in {"biology", "geography", "ict", "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"}:
-        # These domains have dedicated deterministic/evidence capabilities in GlobalCore.
-        # Narrated lessons still use the shared reasoning core with a subject-specific rubric.
-        return _ai()
-    raise ValueError("Unsupported MindLoom subject engine.")
 
 @lru_cache(maxsize=1)
 def _voice() -> VoiceEngine:
@@ -66,9 +49,9 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
-        "engine_architecture": "thirteen_subject_engines_plus_shared_multilingual_and_diagram_capabilities",
-        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine", "Biology Engine", "Geography Engine", "ICT Engine", "Statistics Engine", "Economics Engine", "Bangla Engine", "English Engine", "Electronics Engine", "Astronomy Engine", "Music Engine"],
-        "shared_engines": ["Multilingual Language Engine", "Diagram Engine (shared SVG capability)"],
+        "engine_architecture": "one_global_reasoning_engine_with_domain_quality_rubrics_and_shared_capabilities",
+        "subject_engines": ["Global Learning Engine"],
+        "shared_engines": ["Multilingual language detection", "Shared diagram capability"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -115,8 +98,9 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     route["subject"] = subject
     language = route.get("language") or "Bengali"
     intent = route.get("intent") or "explain"
-    selected_engine = _subject_engine(subject)
-    lesson = selected_engine.generate_lesson(
+    # Every subject uses the same Global Learning Engine; domain-specific rubrics
+    # are selected inside its shared prompt, never by switching model pipelines.
+    lesson = ai.generate_lesson(
         subject,
         payload.question,
         language,
@@ -136,17 +120,9 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         "route": route,
         "engine_execution": {
             "ok": True,
-            "status": "subject_engine_completed",
-            "engine": {
-                "mathematics": "Mathematics Engine", "physics": "Physics Engine",
-                "chemistry": "Chemistry Engine", "biology": "Biology Engine",
-                "geography": "Geography Engine", "ict": "ICT Engine",
-                "statistics": "Statistics Engine", "economics": "Economics Engine",
-                "bangla": "Bangla Engine", "english": "English Engine",
-                "electronics": "Electronics Engine", "astronomy": "Astronomy Engine",
-                "music": "Music Engine",
-            }[subject],
-            "architecture": "thirteen_subject_engines_plus_shared_multilingual_engine",
+            "status": "global_engine_completed",
+            "engine": "Global Learning Engine",
+            "architecture": "one_global_reasoning_engine_with_domain_quality_rubrics",
             "executions": 1,
         },
         "lesson": lesson,
