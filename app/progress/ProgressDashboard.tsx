@@ -94,7 +94,7 @@ export default function ProgressDashboard() {
               <div className="position-number">#{p.rank}<small> / {p.cohort_size}</small></div>
               <p className="position-caption">একই শ্রেণির তুলনাযোগ্য শিক্ষার্থীদের মধ্যে তোমার অবস্থান</p>
               <div className="position-track"><span style={{width:`${Math.max(2,Math.min(100,p.percentile || 0))}%`}} /></div>
-              <div className="position-foot"><strong>শীর্ষ {Math.max(0,100-(p.percentile || 0)).toFixed(1)}%</strong><span>{p.percentile}% পারসেন্টাইল</span></div>
+              <div className="position-foot"><strong>শীর্ষ {Math.ceil((p.rank / p.cohort_size) * 100)}%</strong><span>{p.percentile}% পারসেন্টাইল</span></div>
               <p className="position-note">তুলনা করা হয়েছে {p.cohort_size} জন একই শ্রেণির শিক্ষার্থীর সঙ্গে; প্রত্যেকের অন্তত ১০টি উত্তর ও ৩টি দক্ষতার রেকর্ড আছে।</p>
             </>
           ) : (
@@ -144,6 +144,7 @@ export default function ProgressDashboard() {
                   <span>মোট উত্তর: {item.attempts_total}</span>
                   <span>সাম্প্রতিক সঠিকতা: {item.recent_accuracy === null ? "—" : `${item.recent_accuracy}%`}</span>
                   <span>উন্নতি: {item.accuracy_change === null ? "তথ্য নেই" : `${item.accuracy_change > 0 ? "+" : ""}${item.accuracy_change}%`}</span>
+                  <span>মাঝারি উত্তর-সময়: {item.median_response_time_ms === null ? "তথ্য নেই" : `${(item.median_response_time_ms / 1000).toFixed(1)} সেকেন্ড`}</span>
                   <span>বিশ্লেষণের নির্ভরযোগ্যতা: {item.confidence}</span>
                 </div>
                 {item.top_error && <p className="weakness-error">বারবার দেখা ভুল: {item.top_error.label} ({item.top_error.occurrences} বার)</p>}
