@@ -29,6 +29,10 @@ def _ai() -> AIEngine:
 class LessonRequest(BaseModel):
     question: str = Field(min_length=1, max_length=6000)
     level: str | None = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
+    subject: str | None = Field(
+        default=None,
+        pattern="^(mathematics|math|physics|chemistry|biology|geography|ict|economics|statistics|history|bangla|english|science|general)$",
+    )
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
@@ -55,7 +59,10 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
 
     # One shared AIEngine handles every subject. Subject is contextual guidance,
     # never a separate engine/service.
-    subject = payload.subject or route.get("subject") or "general"\n    if subject == "math":\n        subject = "mathematics"\n    route["subject"] = subject
+    subject = payload.subject or route.get("subject") or "general"
+    if subject == "math":
+        subject = "mathematics"
+    route["subject"] = subject
     language = route.get("language") or "Bengali"
     intent = route.get("intent") or "explain"
     lesson = ai.generate_lesson(
