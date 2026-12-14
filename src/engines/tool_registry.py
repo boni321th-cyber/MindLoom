@@ -1,8 +1,8 @@
-"""Shared autonomous capability registry for MindLoom subject engines.
+"""Shared capability registry used by MindLoom's single Global Learning Engine.
 
-This is a flat shared capability catalogue, not a subject-keyed toolchain. Subject
-engines select tools by requested operation and validated capability. A package
-being installed is not evidence that an adapter has executed it.
+The catalogue is intentionally flat, not a subject-keyed toolchain. The global
+engine selects a capability from the requested operation and validates its inputs.
+A package being installed is not evidence that an adapter has executed it.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 # name, Python import module (or None), npm package (or None), operation keywords.
-# Shared capability catalogue; engine adapters own validated execution.
+# Shared capability catalogue; the Global Learning Engine owns orchestration.
 TOOLS: tuple[tuple[str, str | None, str | None, tuple[str, ...]], ...] = (
     ("SymPy", "sympy", None, ("symbolic", "solve equation", "algebra", "calculus", "differentiate", "integrate", "factor", "simplify")),
     ("mathjs", None, "mathjs", ("matrix", "complex number", "unit conversion", "browser math")),
@@ -116,8 +116,8 @@ def toolkit_context(question: str = "") -> dict[str, Any]:
                 "matched_operations": [trigger for trigger in triggers if trigger in text][:3],
             })
     return {
-        "architecture": "multi_subject_engines_shared_capability_registry",
-        "selection_basis": "requested_operation_and_registered_engine_capability",
+        "architecture": "one_global_engine_shared_capability_registry",
+        "selection_basis": "student_request_and_validated_shared_capability",
         "selected_toolkits": matches[:6],
         "common_diagram_tools": list(COMMON_DIAGRAMS),
         "diagram_scope": "global_all_topics",
