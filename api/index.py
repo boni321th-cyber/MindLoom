@@ -90,6 +90,13 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         subject = "mathematics"
     if subject == "geo":
         subject = "geography"
+    # An explicit student selection wins, but a capability inferred for a different
+    # subject must never be executed against the selected engine.
+    if payload.subject:
+        routed_subject = route.get("subject")
+        if routed_subject != subject:
+            route["engine_capability"] = ""
+            route["engine_payload"] = {}
     supported_subjects = {"mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics"}
     if subject not in supported_subjects:
         return {
