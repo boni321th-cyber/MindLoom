@@ -68,6 +68,7 @@ async def health() -> dict[str, Any]:
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
         "engine_architecture": "thirteen_subject_engines_with_shared_lesson_reasoning_core_and_domain_capabilities",
         "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine", "Biology Engine", "Geography Engine", "ICT Engine", "Statistics Engine", "Economics Engine", "Bangla Engine", "English Engine", "Electronics Engine", "Astronomy Engine", "Music Engine"],
+        "shared_engines": ["Multilingual Language Engine", "Diagram Engine (shared SVG capability)"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -135,8 +136,11 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
                 "chemistry": "Chemistry Engine", "biology": "Biology Engine",
                 "geography": "Geography Engine", "ict": "ICT Engine",
                 "statistics": "Statistics Engine", "economics": "Economics Engine",
+                "bangla": "Bangla Engine", "english": "English Engine",
+                "electronics": "Electronics Engine", "astronomy": "Astronomy Engine",
+                "music": "Music Engine",
             }[subject],
-            "architecture": "eight_subject_engines_with_shared_lesson_reasoning_core",
+            "architecture": "thirteen_subject_engines_plus_shared_multilingual_engine",
             "executions": 1,
         },
         "lesson": lesson,
