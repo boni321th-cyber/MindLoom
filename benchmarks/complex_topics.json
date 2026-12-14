@@ -760,30 +760,30 @@
     "intent": "explain"
   },
   {
-    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "prompt": "For N₂ + 3H₂ ⇌ 2NH₃, predict the pressure effect and explain why adding a catalyst does not change the equilibrium position.",
     "required": [
       "Le Chatelier",
-      "equilibrium",
-      "concentration"
+      "fewer gas moles",
+      "catalyst"
     ],
     "subject": "chemistry",
     "intent": "explain"
   },
   {
-    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "prompt": "For 2SO₂ + O₂ ⇌ 2SO₃, explain the effects of increasing oxygen concentration and lowering temperature for an exothermic forward reaction.",
     "required": [
-      "Le Chatelier",
       "equilibrium",
-      "concentration"
+      "concentration",
+      "exothermic"
     ],
     "subject": "chemistry",
     "intent": "explain"
   },
   {
-    "prompt": "For A₂+B₂⇌2AB, explain equilibrium shift when pressure, temperature and concentration change.",
+    "prompt": "For H₂ + I₂ ⇌ 2HI, explain why changing pressure has no shift when gas mole counts are equal, and predict the effect of adding iodine.",
     "required": [
-      "Le Chatelier",
       "equilibrium",
+      "pressure",
       "concentration"
     ],
     "subject": "chemistry",
@@ -800,7 +800,7 @@
     "intent": "explain"
   },
   {
-    "prompt": "Balance MnO₄⁻ + Fe²⁺ → Mn²⁺ + Fe³⁺ in acidic solution and identify oxidant/reductant.",
+    "prompt": "In acidic solution, balance MnO₄⁻ + C₂O₄²⁻ → Mn²⁺ + CO₂ and identify the oxidising and reducing agents.",
     "required": [
       "redox",
       "oxidation",
@@ -810,9 +810,9 @@
     "intent": "explain"
   },
   {
-    "prompt": "Balance MnO₄⁻ + Fe²⁺ → Mn²⁺ + Fe³⁺ in acidic solution and identify oxidant/reductant.",
+    "prompt": "Balance Cr₂O₇²⁻ + I⁻ → Cr³⁺ + I₂ in acidic medium using half-reactions; identify electron transfer.",
     "required": [
-      "redox",
+      "half-reaction",
       "oxidation",
       "reduction"
     ],
@@ -860,7 +860,7 @@
     "intent": "explain"
   },
   {
-    "prompt": "A reaction has rate law rate=k[A]²[B]. Find overall order and rate change when [A] doubles and [B] halves.",
+    "prompt": "For rate=k[A][B]², determine overall order and the rate factor when [A] is halved while [B] is doubled.",
     "required": [
       "rate law",
       "third order",
@@ -870,10 +870,10 @@
     "intent": "explain"
   },
   {
-    "prompt": "A reaction has rate law rate=k[A]²[B]. Find overall order and rate change when [A] doubles and [B] halves.",
+    "prompt": "For rate=k[A]², find the reaction order and predict the rate change when concentration of A is tripled.",
     "required": [
       "rate law",
-      "third order",
+      "second order",
       "rate"
     ],
     "subject": "chemistry",
@@ -920,21 +920,21 @@
     "intent": "explain"
   },
   {
-    "prompt": "For AgCl, Ksp=1.8×10⁻¹⁰. Estimate molar solubility in pure water and explain Ksp.",
+    "prompt": "For PbI₂ with Ksp=7.9×10⁻⁹, set up the solubility-product expression and estimate molar solubility in pure water.",
     "required": [
       "Ksp",
       "solubility",
-      "equilibrium"
+      "stoichiometry"
     ],
     "subject": "chemistry",
     "intent": "explain"
   },
   {
-    "prompt": "For AgCl, Ksp=1.8×10⁻¹⁰. Estimate molar solubility in pure water and explain Ksp.",
+    "prompt": "For CaF₂ with Ksp=3.9×10⁻¹¹, derive the relation between Ksp and molar solubility, then estimate the solubility.",
     "required": [
       "Ksp",
       "solubility",
-      "equilibrium"
+      "fluoride"
     ],
     "subject": "chemistry",
     "intent": "explain"
@@ -950,21 +950,21 @@
     "intent": "explain"
   },
   {
-    "prompt": "For Zn|Zn²⁺||Cu²⁺|Cu, use E°Cu=+0.34V and E°Zn=−0.76V to find E°cell and electron direction.",
+    "prompt": "For Mg|Mg²⁺||Cu²⁺|Cu, use E°Mg=−2.37V and E°Cu=+0.34V to calculate cell potential and electron flow.",
     "required": [
       "anode",
       "cathode",
-      "1.10"
+      "2.71"
     ],
     "subject": "chemistry",
     "intent": "explain"
   },
   {
-    "prompt": "For Zn|Zn²⁺||Cu²⁺|Cu, use E°Cu=+0.34V and E°Zn=−0.76V to find E°cell and electron direction.",
+    "prompt": "For Zn|Zn²⁺||Ag⁺|Ag, use E°Zn=−0.76V and E°Ag=+0.80V to calculate standard cell potential and identify the cathode.",
     "required": [
       "anode",
       "cathode",
-      "1.10"
+      "1.56"
     ],
     "subject": "chemistry",
     "intent": "explain"
