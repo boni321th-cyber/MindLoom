@@ -3,11 +3,9 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "chemistry": {
+    "mathematics": {
         "domain_query": ({"query"}, set()),
-        "reaction_balance": ({"reactants", "products"}, set()),
-        "molecule_analysis": ({"smiles"}, set()),
-        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
+        "linear_equation": ({"equation"}, set()),
     },
     "physics": {
         "domain_query": ({"query"}, set()),
@@ -15,9 +13,37 @@ _ENGINE_CONTRACTS = {
         "linear_kinematics": ({"initial_velocity_m_s", "acceleration_m_s2", "time_s"}, set()),
         "work_and_energy": ({"force_n", "displacement_m", "mass_kg", "speed_m_s"}, {"angle_deg"}),
     },
-    "mathematics": {
+    "chemistry": {
         "domain_query": ({"query"}, set()),
-        "linear_equation": ({"equation"}, set()),
+        "reaction_balance": ({"reactants", "products"}, set()),
+        "molecule_analysis": ({"smiles"}, set()),
+        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
+    },
+    "biology": {
+        "domain_query": ({"query"}, set()),
+        "dna_sequence_analysis": ({"sequence"}, set()),
+    },
+    "geography": {
+        "domain_query": ({"query"}, set()),
+        "great_circle_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
+        "spherical_polygon_area": ({"coordinates"}, set()),
+    },
+    "ict": {
+        "domain_query": ({"query"}, set()),
+        "base_conversion": ({"value", "source_base", "target_base"}, set()),
+        "truth_table": ({"operator"}, set()),
+        "boolean_expression_truth_table": ({"expression"}, set()),
+    },
+    "statistics": {
+        "domain_query": ({"query"}, set()),
+        "descriptive_statistics": ({"values"}, set()),
+        "frequency_table": ({"values"}, set()),
+        "pearson_correlation": ({"x", "y"}, set()),
+    },
+    "economics": {
+        "domain_query": ({"query"}, set()),
+        "market_equilibrium": ({"demand_intercept", "demand_slope", "supply_intercept", "supply_slope"}, set()),
+        "price_elasticity": ({"quantity_initial", "quantity_final", "price_initial", "price_final"}, set()),
     },
 }
 
@@ -62,7 +88,7 @@ class QuestionRouter:
             "graph_expression must be a single-variable function expression copied verbatim, otherwise empty. "
             "expression must be a plain numeric arithmetic expression copied from the student's question "
             "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
-            "subject must be one of math, mathematics, physics, chemistry, or general. "
+            "subject must be one of mathematics, physics, chemistry, biology, geography, ict, statistics, economics, or general. "
             "intent must be one of explain, solve, calculate, prove, compare, analyze, summarize, "
             "translate, create, or other. "
             "level must be beginner, intermediate, or advanced; infer only when evidence exists, "
@@ -103,7 +129,11 @@ class QuestionRouter:
                 engine_payload = data.get("engine_payload")
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
-                if subject not in {"math", "mathematics", "physics", "chemistry"}:
+                if subject == "math":
+                    subject = "mathematics"
+                elif subject == "geo":
+                    subject = "geography"
+                if subject not in _ENGINE_CONTRACTS and subject != "general":
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
                     level = "beginner"
