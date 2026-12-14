@@ -36,6 +36,14 @@ class SubjectEngineArchitectureTests(unittest.TestCase):
         self.assertEqual(PhysicsEngine.__mro__[1], AIEngine)
         self.assertEqual(ChemistryEngine.__mro__[1], AIEngine)
 
+    def test_each_engine_receives_its_own_domain_quality_rubric(self):
+        from src.ai_engine import _SUBJECT_GUIDES
+        self.assertIn("MATHEMATICS QUALITY CHECK", _SUBJECT_GUIDES["mathematics"])
+        self.assertIn("PHYSICS QUALITY CHECK", _SUBJECT_GUIDES["physics"])
+        self.assertIn("SI units", _SUBJECT_GUIDES["physics"])
+        self.assertIn("CHEMISTRY QUALITY CHECK", _SUBJECT_GUIDES["chemistry"])
+        self.assertIn("conserve atoms and charge", _SUBJECT_GUIDES["chemistry"])
+
 
 if __name__ == "__main__":
     unittest.main()
