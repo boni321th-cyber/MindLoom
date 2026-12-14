@@ -252,7 +252,7 @@ export default function Home() {
       <aside className="chat-panel" aria-label="MindLoom chat">
         <header className="chat-header">
           <div className="chat-brand"><strong>MindLoom</strong><span>তোমার AI শিক্ষক</span></div>
-          <span className="status-dot" title="Ready" /><AccountButton />
+          <span className="status-dot" title="Ready" /><a className="account-button" href="/progress">আমার অগ্রগতি</a><AccountButton />
         </header>
         <div className="chat-intro">
           <p className="eyebrow">LEARNING SPACE</p>
@@ -273,10 +273,7 @@ export default function Home() {
           <select id="subject" className="subject-picker" value={selectedSubject} onChange={(event) => setSelectedSubject(event.target.value)}>
             <option value="auto">স্বয়ংক্রিয়ভাবে বুঝে নাও</option>
             <option value="mathematics">গণিত</option><option value="physics">পদার্থবিজ্ঞান</option>
-            <option value="chemistry">রসায়ন</option><option value="biology">জীববিজ্ঞান</option>
-            <option value="ict">তথ্য ও যোগাযোগ প্রযুক্তি</option><option value="geography">ভূগোল</option>
-            <option value="economics">অর্থনীতি</option><option value="statistics">পরিসংখ্যান</option>
-            <option value="history">ইতিহাস</option><option value="bangla">বাংলা</option><option value="english">ইংরেজি</option>
+            <option value="chemistry">রসায়ন</option>
           </select>
           <label className="sr-only" htmlFor="question">তোমার প্রশ্ন</label>
           <textarea id="question" rows={3} maxLength={6000} value={question}
