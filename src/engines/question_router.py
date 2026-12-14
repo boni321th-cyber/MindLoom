@@ -12,6 +12,7 @@ _ENGINE_CONTRACTS = {
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
         "linear_kinematics": ({"initial_velocity_m_s", "acceleration_m_s2", "time_s"}, set()),
         "work_and_energy": ({"force_n", "displacement_m", "mass_kg", "speed_m_s"}, {"angle_deg"}),
+        "unit_conversion": ({"value", "from_unit", "to_unit"}, set()),
     },
     "chemistry": {
         "domain_query": ({"query"}, set()),
