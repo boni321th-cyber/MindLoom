@@ -67,8 +67,32 @@ _SUBJECT_GUIDES = {
         "distinguish observation from inference; explain mole ratios and units in calculations; state relevant conditions "
         "such as temperature or concentration when they change the result; never invent experimental readings or reaction products."
     ),
+    "biology": (
+        "BIOLOGY QUALITY CHECK: distinguish structure, function, process and organism; explain sequences in correct order; "
+        "use accepted biological terminology; separate observation from hypothesis; do not invent species-specific facts, "
+        "health advice or textbook quotations; flag uncertainty and request a trusted source when precise facts are needed."
+    ),
+    "geography": (
+        "GEOGRAPHY QUALITY CHECK: distinguish physical and human geography; state location, scale and units; explain "
+        "cause-and-effect and spatial patterns; do not invent place names, coordinates, statistics or map evidence; "
+        "identify when a map, cross-section or labelled diagram is needed."
+    ),
+    "ict": (
+        "ICT QUALITY CHECK: define technical terms; distinguish hardware, software, data and networks; show number-system "
+        "conversions and Boolean logic step by step; verify outputs with an independent check; do not invent device or protocol specifications."
+    ),
+    "statistics": (
+        "STATISTICS QUALITY CHECK: identify population, sample and variable; show the formula and convention used; "
+        "distinguish sample from population measures; explain uncertainty and assumptions; do not imply correlation proves causation; "
+        "verify totals, units, rounding and interpretation."
+    ),
+    "economics": (
+        "ECONOMICS QUALITY CHECK: identify the economic model and assumptions; distinguish demand from quantity demanded "
+        "and supply from quantity supplied; show equilibrium and elasticity steps; label axes and units on graphs; "
+        "separate positive analysis from value judgements and avoid unsupported real-world statistics."
+    ),
 }
-# One shared generator uses a precise subject rubric selected by the three allowed domain adapters.
+# One shared lesson generator uses a domain-specific quality rubric for each supported subject.
 
 
 
