@@ -45,6 +45,25 @@ class GlobalEngineApiTests(unittest.TestCase):
                 self.assertEqual(result["engine_execution"]["engine"], "Global Learning Engine")
                 self.assertEqual(self.ai.generate_lesson.call_args.args[0], subject)
 
+
+    @patch("src.engines.global_capabilities.execute_global_capability")
+    @patch("api.index._ai")
+    @patch("api.index.QuestionRouter")
+    def test_domain_query_skips_calculator_and_uses_global_engine(self, router_cls, ai_factory, execute):
+        ai_factory.return_value = self.ai
+        router = self.router.return_value
+        router.understand.return_value = {
+            "ok": True, "subject": "physics", "intent": "explain",
+            "topic": "নিউটনের সূত্র", "level": "beginner", "language": "Bengali",
+            "engine_capability": "domain_query",
+            "engine_payload": {"query": "নিউটনের সূত্র কী?"},
+        }
+        router_cls.return_value = router
+        result = _create_lesson(LessonRequest(question="নিউটনের সূত্র কী?", subject="physics"))
+        self.assertTrue(result["ok"])
+        execute.assert_not_called()
+        self.assertIsNone(self.ai.generate_lesson.call_args.kwargs["execution_evidence"])
+
     @patch("api.index._ai")
     @patch("api.index.QuestionRouter")
     def test_generation_failure_is_not_reported_as_success(self, router_cls, ai_factory):
