@@ -141,13 +141,17 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
             "route": route,
         }
 
+    engine_name = getattr(lesson_engine, "ENGINE_NAME", None)
+    if not isinstance(engine_name, str):
+        engine_name = "Global Learning Engine"
+
     return {
         "ok": True,
         "route": route,
         "engine_execution": {
             "ok": True,
-            "status": "subject_adapter_completed" if getattr(lesson_engine, "ENGINE_NAME", None) else "global_engine_completed",
-            "engine": getattr(lesson_engine, "ENGINE_NAME", "Global Learning Engine"),
+            "status": "subject_adapter_completed" if engine_name != "Global Learning Engine" else "global_engine_completed",
+            "engine": engine_name,
             "architecture": "three_subject_adapters_plus_shared_global_learning_engine",
             "executions": 1,
         },
