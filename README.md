@@ -23,7 +23,8 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 
 - `app/page.tsx` provides the responsive chat + board experience.
 - `app/globals.css` defines desktop split-pane layout and compact mobile/tablet layouts.
-- The board writes the current step progressively while speech synthesis narrates it.
+- The board reveals the current step progressively in a Bengali handwriting-style font, with a pen cursor, while speech synthesis narrates it.
+- If speech synthesis is unavailable, the lesson board remains readable and the interface reports that voice is unsupported.
 - Voice starts only after the learner presses **শুরু করুন**, respecting browser autoplay/user-gesture restrictions.
 - Speech synthesis depends on the browser, operating system, installed voices, and language support. Bengali voice availability is not guaranteed on every device.
 - Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.
