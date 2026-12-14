@@ -2,17 +2,27 @@
 
 MindLoom is an adaptive learning workspace with a chat interface, a teaching board, and spoken lesson narration.
 
-## Engine architecture — exactly three subject engines
+## Engine architecture — thirteen subject engines
 
-MindLoom has **exactly three permitted subject engines**:
+MindLoom currently registers thirteen subject engines:
 
-1. **Mathematics Engine**
-2. **Physics Engine**
-3. **Chemistry Engine**
+1. Mathematics
+2. Physics
+3. Chemistry
+4. Biology
+5. Geography / Environment
+6. ICT / Computer
+7. Statistics
+8. Economics
+9. Bangla
+10. English
+11. Electronics
+12. Astronomy
+13. Music
 
-No fourth subject engine may be created, named, registered, imported, instantiated, or hidden behind an agent/router/pipeline. This prohibition includes Biology, English, Bangla, Geography, Astronomy, Economics, Statistics, ICT, Music, and Diagram engines.
+They share the GlobalCore lifecycle and a common AI lesson-reasoning core. Diagram rendering is a shared capability, not a separate academic subject engine. A multilingual language layer supports language-aware routing and narration; language coverage and speech quality must be verified per language.
 
-The three engines are implemented in `src/engines/subject_engines.py`. They share the same underlying `AIEngine` reasoning implementation in `src/ai_engine.py`; they are domain adapters, not three unrelated model stacks. The API selects one of the three permitted engines based on the selected/routed subject. Unsupported subject labels are rejected rather than silently creating a new engine.
+See ENGINE_LIBRARY_STATUS.md for the user-requested library catalogue, what is currently integrated, and what still requires adapters, data resources, external services, or deployment configuration.
 
 ## Strong shared reasoning core
 
@@ -29,7 +39,7 @@ A prompt-level self-check is a safeguard, not a formal proof that every model an
 
 ## Shared libraries and visual capabilities
 
-Libraries are shared capabilities, not engines. The three permitted engines may use relevant tools from the common capability catalogue in `src/engines/tool_registry.py`. Selection is based on the requested operation and actual availability—not on creating a new engine for a subject. Package presence does not prove execution; a library is considered executed only when an implemented adapter returns a validated result.
+Libraries are shared capabilities, not engines. The registered subject engines may use relevant tools from the common capability catalogue in `src/engines/tool_registry.py`. Selection is based on the requested operation and actual availability—not on creating a new engine for a subject. Package presence does not prove execution; a library is considered executed only when an implemented adapter returns a validated result.
 
 Diagrams, SVG, plotting, OCR, speech, and data capabilities are shared. There is no separate Diagram Engine.
 
