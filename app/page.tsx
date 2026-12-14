@@ -276,6 +276,9 @@ export default function Home() {
             <option value="chemistry">রসায়ন</option><option value="biology">জীববিজ্ঞান</option>
             <option value="geography">ভূগোল</option><option value="ict">তথ্য ও যোগাযোগ প্রযুক্তি</option>
             <option value="statistics">পরিসংখ্যান</option><option value="economics">অর্থনীতি</option>
+            <option value="bangla">বাংলা</option><option value="english">English</option>
+            <option value="electronics">Electronics</option><option value="astronomy">Astronomy</option>
+            <option value="music">Music</option>
           </select>
           <label className="sr-only" htmlFor="question">তোমার প্রশ্ন</label>
           <textarea id="question" rows={3} maxLength={6000} value={question}
