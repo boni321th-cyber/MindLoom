@@ -1,4 +1,4 @@
-"""128-topic capability-routing benchmark for the three permitted subject engines.
+"""128-topic capability-routing benchmark for MindLoom multi-subject engines.
 
 Deterministic tests validate topic-to-operation capability selection only.
 They do not claim model factual accuracy or execution of optional third-party
