@@ -114,6 +114,27 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
 
 
+def _linear_regression(payload: dict[str, Any]) -> dict[str, Any]:
+    """Fit ordinary least squares with statsmodels and expose key diagnostics."""
+    try:
+        x = _numeric_list(payload["x"], minimum=3)
+        y = _numeric_list(payload["y"], minimum=3)
+        if len(x) != len(y) or len(set(x)) < 2:
+            raise ValueError("regression_requires_equal_pairs_and_variable_x")
+        import statsmodels.api as sm
+        fit = sm.OLS(y, sm.add_constant(x, has_constant="add")).fit()
+        return {"ok": True, "intercept": float(fit.params[0]), "slope": float(fit.params[1]),
+                "r_squared": float(fit.rsquared), "adjusted_r_squared": float(fit.rsquared_adj),
+                "standard_errors": [float(v) for v in fit.bse],
+                "p_values": [float(v) for v in fit.pvalues], "n": len(x),
+                "tool": "statsmodels OLS",
+                "assumptions": ["linear relationship", "independent errors", "constant error variance for conventional standard errors"],
+                "caution": "Observational association does not establish causation."}
+    except ImportError:
+        return {"ok": False, "error": "statsmodels_unavailable"}
+    except (KeyError, TypeError, ValueError, OverflowError, ArithmeticError):
+        return {"ok": False, "error": "invalid_linear_regression_inputs"}
+
 class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("statistics", "Statistics", version="0.3.0")
@@ -123,6 +144,9 @@ class StatisticsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "frequency_table", "Ungrouped frequency distribution",
             lambda: _frequency, ("values",), version="1.1.0"))
+        self.declare_capability(CapabilitySpec(
+            "linear_regression", "Fit OLS regression with diagnostics",
+            lambda: _linear_regression, ("x", "y"), version="1.0.0"))
         self.declare_capability(CapabilitySpec(
             "pearson_correlation", "Pearson correlation and covariance",
             lambda: _correlation, ("x", "y"), version="1.1.0"))
