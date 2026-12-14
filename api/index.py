@@ -41,7 +41,7 @@ def _subject_engine(subject: str):
     engine_class = engines.get(subject)
     if engine_class is not None:
         return engine_class()
-    if subject in {"biology", "geography", "ict", "statistics", "economics"}:
+    if subject in {"biology", "geography", "ict", "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"}:
         # These domains have dedicated deterministic/evidence capabilities in GlobalCore.
         # Narrated lessons still use the shared reasoning core with a subject-specific rubric.
         return _ai()
