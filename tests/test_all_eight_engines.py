@@ -3,7 +3,7 @@ import unittest
 from src.engines.global_core import GlobalCore
 
 
-class AllEightSubjectEngineSmokeTests(unittest.TestCase):
+class AllThirteenSubjectEngineSmokeTests(unittest.TestCase):
     def setUp(self):
         self.core = GlobalCore()
 
@@ -58,7 +58,7 @@ class AllEightSubjectEngineSmokeTests(unittest.TestCase):
     def test_09_unknown_subject_is_rejected_with_supported_engine_list(self):
         result = self.core.route("history", "domain_query", {"query": "history"})
         self.assertFalse(result["ok"])
-        self.assertEqual(len(result["supported_subjects"]), 8)
+        self.assertEqual(len(result["supported_subjects"]), 13)
 
     def test_10_each_registered_subject_supports_open_domain_evidence_query(self):
         for subject in self.core.subjects:
