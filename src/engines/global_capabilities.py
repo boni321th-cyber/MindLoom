@@ -13,6 +13,9 @@ def _adapter(module: str, function: str) -> Callable[[dict[str, Any]], dict[str,
     def run(payload: dict[str, Any]) -> dict[str, Any]:
         imported = __import__(module, fromlist=[function])
         return getattr(imported, function)(payload)
+    # Expose immutable routing metadata for architecture regression tests.
+    run.capability_module = module
+    run.capability_function = function
     return run
 
 
