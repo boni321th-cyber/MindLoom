@@ -101,3 +101,16 @@ Release checklist:
 - Pause/resume and restart controls remain available as manual overrides.
 - Browser speech synthesis support, Bengali voice availability, and autoplay restrictions vary by device. When voice is unavailable, board writing continues automatically without audio.
 - Verified by source review only; local browser/device playback and production deployment still require QA.
+
+### Continuous board, slower writing, and narration update (2026-12-14)
+
+- Reworked the right-hand workspace so the complete area outside the left chat is the teaching surface. Removed the inset paper frame, decorative board header, toolbar, and paper footer that reduced usable writing area; the lesson board now fills the available right pane.
+- Removed the standalone M/N-style brand/avatar marks from the chat header and assistant message rows. The product name remains as plain text.
+- Changed lesson rendering from a single replaceable step to a cumulative notebook/blackboard flow: completed steps remain visible above, and each new step is appended below instead of clearing the previous writing.
+- Added a numbered vertical sequence for lesson steps, with the explanation associated with each written section.
+- Slowed character-by-character writing from 180 ms to 320 ms per character. The existing whiteboard line grid and responsive typography remain, with mobile-specific spacing.
+- Improved browser speech settings: full volume, slightly clearer pitch, slower-but-less-dragged speech rate, Bengali voice preference for Bengali text, and English voice preference for English text when the browser has a matching installed voice.
+- Corrected Bengali Unicode range detection so Bengali utterances receive the Bengali language hint.
+- Manual step navigation now reconstructs the already completed earlier board steps instead of leaving unrelated history visible.
+- Important limitation: browser SpeechSynthesis does not provide reliable studio-quality Bengali voices or precise word/pen synchronization on every device. Voice quality, pronunciation, and available voice choices depend on the OS/browser. This implementation improves voice selection and runs speech alongside writing, but it is not phoneme-level synchronization. A consistently high-quality natural voice requires a separately configured speech/TTS provider.
+- Verification status: source updated on this branch; local build, desktop/mobile browser rendering, and real Bengali audio playback are still pending. Do not treat the changes as production-verified until those checks pass.
