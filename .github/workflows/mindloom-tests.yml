@@ -52,6 +52,6 @@ jobs:
         with:
           node-version: "22"
       - name: Install frontend dependencies
-        run: npm install
+        run: npm ci
       - name: Build Next.js frontend
         run: npm run build
