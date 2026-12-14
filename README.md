@@ -73,7 +73,7 @@ Scoring includes lesson structure, required-concept coverage, spoken explanation
 
 ## API behavior
 
-- `GET /api/health` reports the three permitted engines and whether the Groq provider key is configured.
+- `GET /api/health` reports all thirteen subject engines, shared multilingual/diagram capabilities, and whether the Groq provider key is configured.
 - `POST /api/lesson` accepts only Mathematics, Physics, or Chemistry as an explicit subject selection.
 - `POST /api/voice` generates narration through the Edge-TTS `VoiceEngine`; quality and availability depend on the upstream service and network.
 
