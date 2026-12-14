@@ -249,8 +249,8 @@ STRICT RULES:
    The board text is what the teacher writes: formulas, key words, a small table, one worked line. Use at most 4
    short lines separated by \n, and do not copy the "say" sentence onto the board.
    For a step that benefits from a visual process, structure, circuit, timeline, concept map or geometry sketch,
-   use "type": "diagram", a short "content" caption, and "diagram": {"nodes":[{"id":"a","label":"..."},...],
-   "edges":[{"from":"a","to":"b","label":""},...]}. Use 2-8 short nodes and only valid node IDs in edges.
+   use "type": "diagram", a short "content" caption, and "diagram": {{"nodes":[{{"id":"a","label":"..."}},...],
+   "edges":[{{"from":"a","to":"b","label":""}},...]}}. Use 2-8 short nodes and only valid node IDs in edges.
    Diagram is a COMMON capability for every subject, not a Mathematics-only feature.
    ONLY for a step that shows the graph of a function of x, use "type": "graph" with "expression" (Python syntax,
    variable x, for example x**2 - 3*x + 2), numbers "xmin" and "xmax", and a short "content" caption. Use at most 2
