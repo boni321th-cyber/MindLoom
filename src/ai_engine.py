@@ -46,7 +46,29 @@ _GENERIC_GUIDE = (
     "Go from something the student already knows to the new idea. Name each idea in plain words, give one concrete "
     "example, and say what mistake students usually make."
 )
-# One universal teaching policy is shared across all disciplines; no subject-specific engine or prompt pipeline.
+# Domain-specific quality rubrics live inside the shared reasoning core. They do not create
+# extra engines or separate model pipelines.
+_SUBJECT_GUIDES = {
+    "mathematics": (
+        "MATHEMATICS QUALITY CHECK: identify givens, unknowns, domain and constraints; define symbols before use; "
+        "show each algebraic transformation on its own board line; preserve equality; explain why an operation is legal; "
+        "verify the result by substitution or an independent method; distinguish exact values from approximations; "
+        "include units only when the quantity has units; never skip arithmetic or invent a theorem."
+    ),
+    "physics": (
+        "PHYSICS QUALITY CHECK: list known quantities with SI units and identify the target; state the governing law "
+        "and assumptions before substitution; explain the physical meaning and sign convention; convert units explicitly; "
+        "show formula, substitution, calculation and final unit separately; check dimensions and physical plausibility; "
+        "use a labelled diagram when direction, forces, circuit or motion geometry matters; distinguish ideal models from reality."
+    ),
+    "chemistry": (
+        "CHEMISTRY QUALITY CHECK: identify substances and the chemical idea involved; use correct symbols, formulae, "
+        "valencies and state symbols only when known; balance every displayed reaction and conserve atoms and charge; "
+        "distinguish observation from inference; explain mole ratios and units in calculations; state relevant conditions "
+        "such as temperature or concentration when they change the result; never invent experimental readings or reaction products."
+    ),
+}
+# One shared generator uses a precise subject rubric selected by the three allowed domain adapters.
 
 
 
@@ -177,7 +199,7 @@ class AIEngine:
     def _build_prompt(self, subject: str, topic: str, voice_lang: str, level: str, reference=None, intent: str = "explain"):
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
-        guide = _GENERIC_GUIDE
+        guide = _SUBJECT_GUIDES.get(subject.strip().lower(), _GENERIC_GUIDE)
         toolkit = toolkit_context(topic)
         ref_block, extra_fields = "", ""
         if reference:
