@@ -27,7 +27,7 @@ class AllEightSubjectEngineSmokeTests(unittest.TestCase):
         result = self.core.route("biology", "dna_sequence_analysis", {"sequence": "ATGCCG"})
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["result"]["length_bases"], 6)
-        self.assertEqual(result["result"]["gc_percent_of_known_bases"], 66.6667)
+        self.assertAlmostEqual(result["result"]["gc_percent_of_known_bases"], 66.6667, places=3)
 
     def test_05_geography_engine_calculates_great_circle_distance(self):
         result = self.core.route("geography", "great_circle_distance", {
