@@ -8,9 +8,12 @@ async function forward(request: NextRequest, context: RouteContext) {
   if (!backend) return NextResponse.json({ detail: "Progress API is not configured." }, { status: 503 });
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (error || !token) return NextResponse.json({ detail: "Sign in is required." }, { status: 401 });
+  const { data: verified, error: verifyError } = await supabase.auth.getUser();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (verifyError || sessionError || !verified.user || !token) {
+    return NextResponse.json({ detail: "Sign in is required." }, { status: 401 });
+  }
 
   const { path } = await context.params;
   if (!path.length || path.some(part => !/^[a-zA-Z0-9_-]+$/.test(part))) {
