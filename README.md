@@ -23,11 +23,11 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 
 - `app/page.tsx` provides the responsive chat + board experience.
 - `app/globals.css` defines desktop split-pane layout and compact mobile/tablet layouts.
-- The board reveals the current step progressively in a Bengali handwriting-style font, with a pen cursor, while speech synthesis narrates it.
+- The board progressively reveals the lesson text with a pen-style caret while speech synthesis narrates the current step. This is paced text reveal, not a true animated pen-stroke renderer.
 - If speech synthesis is unavailable, the lesson board remains readable and the interface reports that voice is unsupported.
 - Voice starts only after the learner presses **শুরু করুন**, respecting browser autoplay/user-gesture restrictions.
 - Speech synthesis depends on the browser, operating system, installed voices, and language support. Bengali voice availability is not guaranteed on every device.
-- Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.
+- Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.\n- External font downloads are not required; local system font fallbacks keep the interface readable offline.
 
 ## Device compatibility targets
 
@@ -53,7 +53,7 @@ The root Next.js app is the web frontend. The FastAPI service exposes `/api/heal
 
 - The UI and responsive styles have been updated in this branch.
 - GitHub source files were updated directly.
-- Build, automated tests, real device/browser rendering, Bengali voice availability, and end-to-end lesson playback must still be verified in the project environment before calling this production-ready.
+- Build, automated tests, real device/browser rendering, Bengali voice availability, and end-to-end lesson playback must still be verified in the project environment before calling this production-ready.\n\nRelease checklist:\n\n- [ ] `npm run build` and TypeScript checks.\n- [ ] Desktop, tablet, Android Chrome, iOS Safari, and 320px narrow viewport.\n- [ ] Keyboard-only use, focus visibility, and reduced-motion behavior.\n- [ ] Bengali and English speech voices, cancellation, and playback on supported browsers.\n- [ ] Long lessons, long board text, slow requests, and API error states.\n- [ ] Production deployment and browser smoke test.
 
 ## Change log
 
