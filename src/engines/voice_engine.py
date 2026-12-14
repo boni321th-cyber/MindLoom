@@ -21,7 +21,7 @@ class VoiceEngine:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.timeout = max(1, int(timeout))
         self.voices = {"bengali": "bn-IN-TanishaaNeural", "english": "en-US-AriaNeural"}
-        self.rate, self.pitch, self.volume = "+0%", "+3Hz", "+0%"
+        self.rate, self.pitch, self.volume = "-12%", "+0Hz", "+0%"
         self.last_error = None
         self._guard = threading.Lock()
         self._key_locks = {}
