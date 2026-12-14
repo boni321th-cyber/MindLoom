@@ -18,6 +18,7 @@ _ENGINE_FACTORIES: dict[str, Callable[[], Any]] = {
     "electronics": lambda: __import__("src.engines.electronics_engine",fromlist=["create_engine"]).create_engine(),
     "astronomy": lambda: __import__("src.engines.astronomy_engine",fromlist=["create_engine"]).create_engine(),
     "music": lambda: __import__("src.engines.music_engine",fromlist=["create_engine"]).create_engine(),
+    "multilingual": lambda: __import__("src.engines.multilingual_engine",fromlist=["create_engine"]).create_engine(),
 }
 _ALIASES={"math":"mathematics","geo":"geography","computer science":"ict","computer/ict":"ict","bengali":"bangla","song":"music","electronic":"electronics"}
 class GlobalCore:
