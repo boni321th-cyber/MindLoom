@@ -68,6 +68,18 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         self.assertTrue(result["result"]["text_preserved"])
 
+    def test_multilingual_engine_identifies_bangla_and_english(self):
+        bangla = self.core.route("multilingual", "text_profile", {
+            "text": "বাংলা ভাষা আমাদের মাতৃভাষা। আমরা প্রতিদিন এই ভাষায় কথা বলি।"})
+        english = self.core.route("multilingual", "text_profile", {
+            "text": "English is used in many countries around the world. This is a complete sentence."})
+        self.assertTrue(bangla["ok"], bangla)
+        self.assertTrue(english["ok"], english)
+        self.assertEqual(bangla["result"]["language_code"], "bn")
+        self.assertEqual(english["result"]["language_code"], "en")
+        self.assertEqual(bangla["result"]["tool"], "Lingua")
+        self.assertEqual(english["result"]["tool"], "Lingua")
+
     def test_all_new_engines_support_evidence_queries(self):
         for subject in ("bangla", "english", "electronics", "astronomy", "music", "multilingual"):
             with self.subTest(subject=subject):
