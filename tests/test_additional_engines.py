@@ -28,6 +28,14 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertEqual(result["result"]["tool"], "Pint")
         self.assertAlmostEqual(result["result"]["converted_value"], 1000)
 
+    def test_pint_rejects_incompatible_and_unknown_units(self):
+        incompatible = self.core.route("physics", "unit_conversion", {
+            "value": 2, "from_unit": "m", "to_unit": "kg"})
+        unknown = self.core.route("physics", "unit_conversion", {
+            "value": 2, "from_unit": "furlong", "to_unit": "m"})
+        self.assertFalse(incompatible["ok"])
+        self.assertFalse(unknown["ok"])
+
     def test_electronics_series_circuit(self):
         result = self.core.route("electronics", "series_resistance", {
             "resistances_ohm": [100, 200], "voltage_v": 6})
