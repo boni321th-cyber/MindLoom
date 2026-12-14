@@ -63,3 +63,12 @@ The root Next.js app is the web frontend. The FastAPI service exposes `/api/heal
 - Changed question routing so a model clarification flag is retained as metadata instead of automatically blocking the question.
 - Replaced the centered single-column lesson page with a left chat panel and a large right-side teaching board.
 - Added progressive board writing, spoken step narration, step navigation, responsive layouts, reduced-motion handling, keyboard focus styles, and device compatibility notes.
+
+
+### Subject selection and teaching playback update
+
+- Added a subject selector to the chat composer. "Auto" preserves router-based subject detection; an explicitly selected subject is sent as contextual guidance to the same shared Global AI Engine.
+- No separate subject-engine services are introduced. The selected subject guides the shared lesson-generation prompt.
+- Slowed browser speech playback and decoupled speech completion from board-text completion so a shorter voice utterance does not prematurely stop the writing animation.
+- The browser's built-in Speech Synthesis remains the voice provider; available Bengali voices vary by operating system and browser. This is synchronized playback at lesson-step level, not phoneme-perfect word alignment.
+- Device QA still required: keyboard/touch selection, narrow mobile layout, and Bengali/English speech tests.
