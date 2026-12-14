@@ -88,7 +88,7 @@ class QuestionRouter:
             "graph_expression must be a single-variable function expression copied verbatim, otherwise empty. "
             "expression must be a plain numeric arithmetic expression copied from the student's question "
             "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
-            "subject must be one of mathematics, physics, chemistry, biology, geography, ict, statistics, economics, or general. "
+            "subject must be one of mathematics, physics, chemistry, biology, geography, ict, statistics, economics, bangla, english, electronics, astronomy, music, or general. "
             "intent must be one of explain, solve, calculate, prove, compare, analyze, summarize, "
             "translate, create, or other. "
             "level must be beginner, intermediate, or advanced; infer only when evidence exists, "
