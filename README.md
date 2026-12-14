@@ -147,3 +147,34 @@ Release checklist:
 - The lesson generator may request a diagram for processes, structures, circuits, timelines, geometry sketches and concept maps when a visual is useful. The AI output is validated before the frontend renders it.
 - This is the first shared SVG renderer. Mermaid and Graphviz remain catalogued optional tools; their execution/rendering adapters are not yet integrated.
 - Corrected voice documentation: the current backend uses Edge-TTS through `src/engines/voice_engine.py`, not browser SpeechSynthesis. The board reveal follows audio duration proportionally, not exact word/phoneme timestamps, so true word-level synchronization remains future work.
+
+
+# STRICT ARCHITECTURE POLICY — ONE AUTONOMOUS GLOBAL ENGINE ONLY
+
+> This section is authoritative. If any older README paragraph, code comment, prompt, test, or future proposal conflicts with this policy, this policy takes precedence and the conflicting implementation must be corrected.
+
+1. **Exactly one engine exists:** one autonomous, cross-disciplinary Global AI Engine is responsible for understanding, reasoning, planning, tool selection, calculation, verification, and lesson generation for every topic.
+2. **Subject-specific engines are prohibited:** never create, register, import, instantiate, call, deploy, or simulate a Mathematics Engine, Physics Engine, Chemistry Engine, Biology Engine, English Engine, Bangla Engine, or any other subject-owned engine/agent/pipeline. Renaming a subject engine or hiding it behind a router is also prohibited.
+3. **No subject-to-library ownership map:** libraries are capabilities in one flat shared registry. The Global Engine chooses a capability from the requested operation and evidence needed—not from a hard-coded subject-to-tool table. The same library may serve many kinds of questions; a subject may use several tools or none.
+4. **Subject is context, not architecture:** a subject label may help interpret terminology or retrieve relevant reference material, but it must never select or instantiate another engine or a fixed subject-specific toolchain.
+5. **Autonomous means decide, then verify:** the Global Engine decides whether a tool is needed, checks whether a real adapter and dependency are available, invokes only supported tools, validates their output, and falls back safely when unavailable. It must never claim that a library ran merely because its name is in the registry or a package is installed.
+6. **Diagrams are universal:** SVG, Mermaid, Graphviz and appropriate plotting/visualization tools are shared capabilities available to every topic. No subject owns the diagram system.
+7. **No fake benchmark results:** unavailable packages, external APIs, and unimplemented adapters must be reported as not executed/not integrated. Never mark a topic as an accuracy pass based only on selecting a library.
+
+## 128-topic Global Capability Benchmark
+
+- Added `tests/test_global_toolkit_benchmark.py` with **128 distinct topic prompts** covering symbolic and numeric mathematics, plotting, geometry, mechanics, units, electronics, chemistry, molecular structures, biology, geography, weather, astronomy, English, Bangla, OCR, speech, economics, statistics, ICT, music, and universal diagrams.
+- Each topic checks that the one Global Engine capability registry selects the expected operation capability without a subject-specific engine or subject-owned toolkit map.
+- Additional tests check that diagrams are global, unmatched questions still use the same engine, and no subject-engine/toolchain registry exists.
+- Real execution smoke tests are included for SymPy (quadratic roots and differentiation) and NumPy (dot product and mean). They are skipped with an explicit reason if the package is not installed.
+- Run locally: `python -m unittest discover -s tests -p "test_global_toolkit_benchmark.py" -v`.
+- **Benchmark scope limitation:** these 128 cases benchmark deterministic capability selection, not the factual accuracy of the LLM and not the execution quality of every external library. Only SymPy and NumPy currently have direct execution smoke checks in this suite. Other listed packages and remote APIs remain unverified until real adapters, credentials/data, and library-specific expected-output tests are added. No pass rate is claimed until the suite is actually run.
+
+### Mandatory acceptance criteria for future changes
+
+- [ ] Exactly one `AIEngine` instance/service handles all subjects and tasks.
+- [ ] No subject-specific engine, agent, execution pipeline, or subject-to-library mapping is introduced.
+- [ ] Tool choice is driven by operation/capability and actual runtime availability.
+- [ ] Every tool adapter has deterministic input validation, output validation, failure handling, and tests.
+- [ ] The 128-topic benchmark passes; report pass, fail, skip, and unavailable counts honestly.
+- [ ] A live-model benchmark is kept separate from deterministic registry tests and records model/provider, prompt, expected criteria, output, latency, and error for reproducibility.
