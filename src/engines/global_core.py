@@ -13,8 +13,13 @@ _ENGINE_FACTORIES: dict[str, Callable[[], Any]] = {
     "ict": lambda: __import__("src.engines.ict_engine",fromlist=["create_engine"]).create_engine(),
     "statistics": lambda: __import__("src.engines.statistics_engine",fromlist=["create_engine"]).create_engine(),
     "economics": lambda: __import__("src.engines.economics_engine",fromlist=["create_engine"]).create_engine(),
+    "bangla": lambda: __import__("src.engines.bangla_engine",fromlist=["create_engine"]).create_engine(),
+    "english": lambda: __import__("src.engines.english_engine",fromlist=["create_engine"]).create_engine(),
+    "electronics": lambda: __import__("src.engines.electronics_engine",fromlist=["create_engine"]).create_engine(),
+    "astronomy": lambda: __import__("src.engines.astronomy_engine",fromlist=["create_engine"]).create_engine(),
+    "music": lambda: __import__("src.engines.music_engine",fromlist=["create_engine"]).create_engine(),
 }
-_ALIASES={"math":"mathematics","geo":"geography","computer science":"ict","computer/ict":"ict"}
+_ALIASES={"math":"mathematics","geo":"geography","computer science":"ict","computer/ict":"ict","bengali":"bangla","song":"music","electronic":"electronics"}
 class GlobalCore:
     """Routes explicit subject requests; does not guess a subject from a query."""
     def __init__(self):
