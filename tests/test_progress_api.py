@@ -77,6 +77,57 @@ class ProgressApiTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 422)
 
+    @patch("api.index._db_request")
+    def test_student_position_uses_same_grade_aggregate_and_minimum_evidence(self, db):
+        from api.index import _load_student_position
+        peers = [{"user_id": f"student-{i}"} for i in range(10)]
+        mastery = []
+        scores = [80, 50, 55, 60, 65, 70, 75, 85, 90, 95]
+        for i, score in enumerate(scores):
+            for skill in ("skill-a", "skill-b", "skill-c"):
+                mastery.append({
+                    "student_id": f"student-{i}", "skill_key": skill,
+                    "attempts_total": 4, "mastery_score": score,
+                })
+        db.side_effect = [
+            [{"user_id": "student-0", "grade_level": "10", "display_name": "Student"}],
+            [
+                {"skill_key": "skill-a", "attempts_total": 4, "mastery_score": 80},
+                {"skill_key": "skill-b", "attempts_total": 4, "mastery_score": 80},
+                {"skill_key": "skill-c", "attempts_total": 4, "mastery_score": 80},
+            ],
+            peers,
+            mastery,
+        ]
+        result = _load_student_position("student-0")
+        self.assertTrue(result["position"]["available"])
+        self.assertEqual(result["position"]["rank"], 4)
+        self.assertEqual(result["position"]["cohort_size"], 10)
+        self.assertEqual(result["position"]["percentile"], 70.0)
+        self.assertNotIn("students", result["position"])
+        self.assertNotIn("peers", result["position"])
+
+    @patch("api.index._db_request")
+    def test_student_position_hides_rank_when_cohort_is_too_small(self, db):
+        from api.index import _load_student_position
+        db.side_effect = [
+            [{"user_id": "student-1", "grade_level": "9"}],
+            [
+                {"skill_key": "a", "attempts_total": 4, "mastery_score": 80},
+                {"skill_key": "b", "attempts_total": 4, "mastery_score": 80},
+                {"skill_key": "c", "attempts_total": 4, "mastery_score": 80},
+            ],
+            [{"user_id": "student-1"}],
+            [
+                {"student_id": "student-1", "skill_key": "a", "attempts_total": 4, "mastery_score": 80},
+                {"student_id": "student-1", "skill_key": "b", "attempts_total": 4, "mastery_score": 80},
+                {"student_id": "student-1", "skill_key": "c", "attempts_total": 4, "mastery_score": 80},
+            ],
+        ]
+        result = _load_student_position("student-1")
+        self.assertFalse(result["position"]["available"])
+        self.assertEqual(result["position"]["reason"], "cohort_too_small")
+
 
 if __name__ == "__main__":
     unittest.main()
