@@ -1,4 +1,4 @@
-"""128-topic capability-routing benchmark for the ONE Global AI Engine.
+"""128-topic capability-routing benchmark for the three permitted subject engines.
 
 Deterministic tests validate topic-to-operation capability selection only.
 They do not claim model factual accuracy or execution of optional third-party
@@ -530,7 +530,7 @@ class GlobalToolkitBenchmark(unittest.TestCase):
         for index, (topic, expected_tool) in enumerate(TOPIC_CASES, 1):
             with self.subTest(topic_id=index, topic=topic):
                 result = toolkit_context(topic)
-                self.assertEqual(result["architecture"], "one_autonomous_global_engine")
+                self.assertEqual(result["architecture"], "exactly_three_permitted_subject_engines_shared_capability_registry")
                 self.assertEqual(result["selection_basis"], "requested_operation_and_capability_not_subject")
                 selected = {item["name"] for item in result["selected_toolkits"]}
                 self.assertIn(expected_tool, selected, f"topic {index}: {topic!r} expected {expected_tool}; got {sorted(selected)}")
@@ -545,11 +545,11 @@ class GlobalToolkitBenchmark(unittest.TestCase):
         result = toolkit_context("solve a quadratic equation")
         self.assertNotIn("subject_engines", result)
         self.assertNotIn("subject_toolkits", result)
-        self.assertEqual(result["architecture"], "one_autonomous_global_engine")
+        self.assertEqual(result["architecture"], "exactly_three_permitted_subject_engines_shared_capability_registry")
 
     def test_unmatched_topic_still_uses_global_engine(self):
         result = toolkit_context("explain an unfamiliar interdisciplinary question")
-        self.assertEqual(result["architecture"], "one_autonomous_global_engine")
+        self.assertEqual(result["architecture"], "exactly_three_permitted_subject_engines_shared_capability_registry")
         self.assertEqual(result["selected_toolkits"], [])
 
     def test_catalogue_contains_no_subject_keyed_toolchain(self):
