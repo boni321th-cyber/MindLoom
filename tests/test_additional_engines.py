@@ -71,11 +71,23 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         self.assertAlmostEqual(result["result"]["meters"], 149597870700.0, delta=1)
 
-    def test_music_chord_capability_is_registered(self):
-        engine = __import__("src.engines.music_engine", fromlist=["create_engine"]).create_engine()
-        plan = engine.plan("chord_analysis")
-        self.assertTrue(plan["ok"], plan)
-        self.assertEqual(plan["status"], "ready_to_load")
+    def test_music_chord_capability_uses_shared_registry(self):
+        from src.engines.global_capabilities import _HANDLERS, execute_global_capability
+        self.assertIn("music_chord_analysis", _HANDLERS)
+        self.assertTrue(_HANDLERS["music_chord_analysis"].capability_module.startswith("src.capabilities."))
+        result = execute_global_capability("music_chord_analysis", {"notes": ["C", "E", "G"]})
+        self.assertIn(result["status"], {"executed", "execution_failed"})
+        if result["status"] == "executed":
+            self.assertTrue(result["adapter_result"]["ok"])
+        else:
+            self.assertIn(result["adapter_result"]["error"], {"music21_unavailable", "invalid_music_input"})
+
+    def test_global_core_has_no_per_subject_engine_factory_registry(self):
+        from src.engines import global_core
+        self.assertFalse(hasattr(global_core, "_ENGINE_FACTORIES"))
+        health = self.core.health()
+        self.assertEqual(health["subject_engine_instances"], 0)
+        self.assertEqual(health["instantiated_subjects"], [])
 
     def test_multilingual_engine_profiles_unicode_script(self):
         result = self.core.route("multilingual", "text_profile", {"text": "বাংলা and English"})
