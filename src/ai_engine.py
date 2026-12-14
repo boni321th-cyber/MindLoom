@@ -231,7 +231,7 @@ class AIEngine:
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
         guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
-        toolkit = toolkit_context(subject, topic)
+        toolkit = toolkit_context(topic)
         ref_block, extra_fields = "", ""
         if reference:
             ref_block = (
@@ -281,7 +281,7 @@ class AIEngine:
             "other": "Address the student's actual request directly; do not force it into an unrelated subject template.",
         }.get(intent, "Address the student's actual request directly.")
         user = f"""
-You are a cross-disciplinary expert educator. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
+You are the ONE autonomous Global AI Engine and a cross-disciplinary expert educator. There is exactly one shared reasoning and execution engine for every discipline. Never instantiate, delegate to, or describe a separate subject-specific engine, agent, pipeline, or hidden subject engine. Treat subject as contextual information only. Independently decide which operation, evidence, calculation method, or available tool is needed from the actual question; do not choose tools from a subject-to-library mapping. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
 TASK-SPECIFIC OBJECTIVE: {intent_guidance}
 Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
 
@@ -326,8 +326,8 @@ STRICT RULES:
    lesson did not explain.
 {self._level_rules(level)}
 SUBJECT GUIDANCE ({subject}): {guide}
-TASK-AWARE TOOLKIT CONTEXT (availability is not proof of execution): {json.dumps(toolkit, ensure_ascii=False)}
-Use only a relevant available capability when it improves correctness. Never claim a package ran unless its result is actually supplied by a tool adapter. Diagram tools are COMMON to every subject, not owned by a subject engine. Prefer compact SVG-ready diagrams for processes, structures, geometry, circuits, timelines and concept maps.
+GLOBAL CAPABILITY REGISTRY (selected by requested operation, never by subject; availability is not proof of execution): {json.dumps(toolkit, ensure_ascii=False)}
+Use only a relevant available capability when it improves correctness. Never claim a package ran unless its result is actually supplied by a tool adapter. No subject owns any tool. Diagram tools are COMMON to every topic. Prefer compact SVG-ready diagrams for processes, structures, geometry, circuits, timelines and concept maps.
 Subject: {subject}
 Topic: {topic}
 {ref_block}
