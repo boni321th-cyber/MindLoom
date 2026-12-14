@@ -84,6 +84,7 @@ All six tables have Row Level Security enabled. Student-facing policies only per
 **Backend progress API implementation:** the FastAPI service now exposes:
 - `POST /api/progress/sessions` — create a learning session.
 - `POST /api/progress/attempts` — record a structured assessment result, update recent skill mastery, and count recurring error categories.
+- `POST /api/progress/sessions/{session_id}/complete` — mark only the signed-in student's own session as completed.
 - `GET /api/progress/roadmap` — retrieve the signed-in student's sessions, mastery, recurring errors, and pending recommendations.
 
 Every endpoint requires a Supabase access token in the `Authorization: Bearer` header. The API verifies it against Supabase Auth's `/auth/v1/user` endpoint and derives the student ID from that verified identity; clients cannot choose another student's ID. The API uses the server-only legacy `service_role` key for database writes, so it must only exist in Render's secret environment and must never be sent to a browser. Mastery uses a rolling window of the 50 most recent attempts for that skill; the system does not label a student weak until at least three attempts exist and the rolling score is below 60%.
