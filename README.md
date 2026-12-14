@@ -125,15 +125,32 @@ Render service provisioning and deployment are not claimed complete. Configure s
 
 ## Local verification
 
+Use the committed npm lockfile so local installs match CI:
+
 ```powershell
 pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python benchmarks/run_complex_benchmark.py
-npm install
+
+# Frontend: install exact locked dependencies, then verify Next.js
+npm ci
+npm ls next
+npm run dev
+# In a separate terminal, run the production build:
 npm run build
 ```
 
-A successful source update is not proof of a successful local build, live benchmark, browser test, or production deployment. Report those results only after running them in the target environment.
+If PowerShell reports `'next' is not recognized` or Node cannot find `node_modules/next/dist/server/lib/start-server.js`, the local dependency installation is missing or incomplete. From the repository root, run:
+
+```powershell
+if (Test-Path .\\node_modules) { Remove-Item .\\node_modules -Recurse -Force }
+npm cache verify
+npm ci
+npm ls next
+npm run dev
+```
+
+Do not delete `package-lock.json`; `npm ci` uses it to install the exact Next.js version declared by this repository. A successful source update is not proof of a successful local build, live benchmark, browser test, or production deployment. Report those results only after running them in the target environment.
 
 ## Strict future-change acceptance criteria
 
