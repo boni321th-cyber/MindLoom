@@ -71,6 +71,7 @@ export default function Home() {
         if (next >= textToWrite.length && writeTimerRef.current) {
           clearInterval(writeTimerRef.current);
           writeTimerRef.current = null;
+          setPlaying(false);
         }
         return next;
       });
@@ -84,10 +85,8 @@ export default function Home() {
     utterance.lang = /[\u0980-\u09FF]/.test(item.say) ? "bn-BD" : "en-US";
     utterance.rate = 0.78;
     utterance.onend = () => {
-      setPlaying(false);
-      if (writeTimerRef.current) clearInterval(writeTimerRef.current);
-      writeTimerRef.current = null;
-      setWritten(textToWrite.length);
+      // Keep the board writing animation running if narration ends first.
+      if (!writeTimerRef.current) setPlaying(false);
     };
     utterance.onerror = () => setPlaying(false);
     utteranceRef.current = utterance;
