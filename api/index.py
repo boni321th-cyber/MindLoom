@@ -69,6 +69,7 @@ async def health() -> dict[str, Any]:
         "engine_architecture": "thirteen_subject_engines_with_shared_lesson_reasoning_core_and_domain_capabilities",
         "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine", "Biology Engine", "Geography Engine", "ICT Engine", "Statistics Engine", "Economics Engine", "Bangla Engine", "English Engine", "Electronics Engine", "Astronomy Engine", "Music Engine"],
         "shared_engines": ["Multilingual Language Engine", "Diagram Engine (shared SVG capability)"],
+        "shared_engines": ["Multilingual Language Engine", "Diagram Engine (shared SVG capability)"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
