@@ -52,7 +52,7 @@ The benchmark contains **100 complex prompts**:
 
 Files:
 - `benchmarks/complex_topics.json` — benchmark prompts and topic-specific required concepts.
-- `benchmarks/run_complex_benchmark.py` — invokes the three permitted engines, scores generated lesson structure and concept coverage, measures latency, and writes JSON + Markdown reports under `benchmark-results/`.
+- `benchmarks/run_complex_benchmark.py` — invokes the Mathematics, Physics, and Chemistry benchmark adapters, scores generated lesson structure and concept coverage, measures latency, and writes JSON + Markdown reports under `benchmark-results/`.
 
 Run from the repository root:
 
