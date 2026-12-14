@@ -133,6 +133,12 @@ class QuestionRouter:
                     subject = "mathematics"
                 elif subject == "geo":
                     subject = "geography"
+                elif subject == "bengali":
+                    subject = "bangla"
+                elif subject == "electronic":
+                    subject = "electronics"
+                elif subject == "song":
+                    subject = "music"
                 if subject not in _ENGINE_CONTRACTS and subject != "general":
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
