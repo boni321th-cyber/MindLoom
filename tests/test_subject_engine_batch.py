@@ -312,7 +312,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertIn("kinematics_recomputed", execution["validation"]["checks"])
 
     def test_global_core_rejects_unknown_subject(self):
-        self.assertEqual(GlobalCore().route("astronomy", "x", {})["status"], "unknown_subject")
+        self.assertEqual(GlobalCore().route("history", "x", {})["status"], "unknown_subject")
 
 
     def test_biology_sequence_analysis_handles_large_input_efficiently(self):
