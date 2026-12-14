@@ -133,14 +133,6 @@ class QuestionRouter:
                     "analyze", "summarize", "translate", "create", "other"
                 }:
                     intent = "explain"
-                if data.get("clarification_needed"):
-                    return {
-                        "ok": False,
-                        "needs_clarification": True,
-                        "error": str(data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?"),
-                        "subject": subject,
-                        "intent": intent,
-                    }
                 if not topic:
                     topic = question
                 if expression:
@@ -235,6 +227,8 @@ class QuestionRouter:
                     "engine_capability": engine_capability,
                     "engine_payload": engine_payload if engine_capability else {},
                     "router_model": model,
+                    "clarification_suggested": bool(data.get("clarification_needed")),
+                    "clarification": str(data.get("clarification") or "").strip(),
                 }
             except Exception as exc:
                 last_error = exc
