@@ -1,16 +1,22 @@
 """Shared multilingual text profiling engine; does not overclaim translation or TTS."""
 from __future__ import annotations
 from typing import Any
+from functools import lru_cache
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 from src.engines.demand_driven_subject_engine import CapabilitySpec
+
+@lru_cache(maxsize=1)
+def _language_detector():
+    from lingua import LanguageDetectorBuilder
+    return LanguageDetectorBuilder.from_all_languages().build()
+
 
 def _profile(payload: dict[str, Any]) -> dict[str, Any]:
     text = str(payload.get("text") or "")
     if not text.strip() or len(text) > 12000:
         return {"ok": False, "error": "text_required_or_too_long"}
     try:
-        from lingua import Language, LanguageDetectorBuilder
-        detector = LanguageDetectorBuilder.from_all_languages().build()
+        detector = _language_detector()
         detected = detector.detect_language_of(text)
         code = detected.iso_code_639_1.name.lower() if detected else "und"
         return {"ok": True, "language_code": code, "script": "detected_by_lingua",
