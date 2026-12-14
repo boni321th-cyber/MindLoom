@@ -91,6 +91,12 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         subject = "mathematics"
     if subject == "geo":
         subject = "geography"
+    if subject == "bengali":
+        subject = "bangla"
+    if subject == "electronic":
+        subject = "electronics"
+    if subject == "song":
+        subject = "music"
     # An explicit student selection wins, but a capability inferred for a different
     # subject must never be executed against the selected engine.
     if payload.subject:
@@ -103,7 +109,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         return {
             "ok": False,
             "stage": "subject_engine_selection",
-            "error": "বিষয়টি MindLoom-এর সমর্থিত ৮টি Subject Engine-এর মধ্যে নেই।",
+            "error": "বিষয়টি MindLoom-এর সমর্থিত Subject Engine-এর মধ্যে নেই।",
             "route": route,
         }
     route["subject"] = subject
