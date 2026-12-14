@@ -9,7 +9,14 @@ import argparse, json, os, statistics, time
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Make direct execution work from any current working directory. Python sets\n# sys.path[0] to benchmarks/ when this file is launched by path.\nimport sys\nREPO_ROOT = Path(__file__).resolve().parents[1]\nif str(REPO_ROOT) not in sys.path:\n    sys.path.insert(0, str(REPO_ROOT))\n\nfrom src.engines.subject_engines import MathematicsEngine, PhysicsEngine, ChemistryEngine\n
+# Make direct execution work from any current working directory. Python sets
+# sys.path[0] to benchmarks/ when this file is launched by path.
+import sys
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from src.engines.subject_engines import MathematicsEngine, PhysicsEngine, ChemistryEngine
 CASES=json.loads(Path(__file__).with_name("complex_topics.json").read_text(encoding="utf-8"))
 ENGINE_TYPES={"mathematics":MathematicsEngine,"physics":PhysicsEngine,"chemistry":ChemistryEngine}
 
