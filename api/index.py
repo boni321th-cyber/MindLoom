@@ -216,9 +216,10 @@ def _verified_student(authorization: str | None) -> dict[str, Any]:
 
 def _db_request(method: str, path: str, *, params=None, json_body=None, prefer=None):
     url, _, service_key = _supabase_settings()
+    # Supabase's new sb_secret_* keys are opaque API keys, not JWTs.
+    # Send them only via apikey; the API gateway maps the key to the server role.
     headers = {
         "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
         "Content-Type": "application/json",
     }
     if prefer:
