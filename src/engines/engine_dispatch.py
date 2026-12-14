@@ -1,7 +1,5 @@
-"""Resolve the three explicit subject adapters and the shared global fallback."""
+"""Resolve one of three subject adapters around the shared reasoning core."""
 from __future__ import annotations
-
-from functools import lru_cache
 
 from src.engines.subject_engines import MathematicsEngine, PhysicsEngine, ChemistryEngine
 
@@ -12,14 +10,8 @@ SUBJECT_ENGINE_TYPES = {
 }
 
 
-@lru_cache(maxsize=3)
-def _cached_subject_engine(subject: str):
-    return SUBJECT_ENGINE_TYPES[subject]()
-
-
 def get_lesson_engine(subject: str, global_engine):
-    """Return a dedicated core-subject adapter, otherwise the supplied global engine."""
+    """Return a lightweight subject adapter or the shared global engine."""
     key = str(subject or "").strip().lower()
-    if key in SUBJECT_ENGINE_TYPES:
-        return _cached_subject_engine(key)
-    return global_engine
+    engine_type = SUBJECT_ENGINE_TYPES.get(key)
+    return engine_type(global_engine) if engine_type else global_engine
