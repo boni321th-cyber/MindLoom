@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from functools import lru_cache
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from src.ai_engine import AIEngine
 from src.engines.question_router import QuestionRouter
+from src.engines.voice_engine import VoiceEngine
 
 app = FastAPI(title="MindLoom API", version="1.0.1")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -25,6 +28,11 @@ app.add_middleware(
 @lru_cache(maxsize=1)
 def _ai() -> AIEngine:
     return AIEngine()
+
+@lru_cache(maxsize=1)
+def _voice() -> VoiceEngine:
+    cache = os.getenv("MINDLOOM_AUDIO_CACHE_DIR") or os.path.join(tempfile.gettempdir(), "mindloom-audio")
+    return VoiceEngine(cache_dir=cache, timeout=35)
 
 class LessonRequest(BaseModel):
     question: str = Field(min_length=1, max_length=6000)
@@ -92,6 +100,22 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         },
         "lesson": lesson,
     }
+
+class VoiceRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: str = Field(default="bengali", pattern="^(bengali|english|bn|en)$")
+
+@app.post("/api/voice")
+async def create_voice(payload: VoiceRequest):
+    try:
+        audio_path = await run_in_threadpool(_voice().generate_voice, payload.text, payload.language)
+        if audio_path is None:
+            raise HTTPException(status_code=503, detail=f"বাংলা/ইংরেজি ভয়েস তৈরি করা যায়নি: {_voice().last_error or 'voice provider unavailable'}")
+        return FileResponse(str(audio_path), media_type="audio/mpeg", filename="mindloom-narration.mp3")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Voice service unavailable ({type(exc).__name__}).") from exc
 
 @app.post("/api/lesson")
 async def create_lesson(payload: LessonRequest) -> dict[str, Any]:
