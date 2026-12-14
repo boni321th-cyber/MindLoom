@@ -51,7 +51,7 @@ async def health() -> dict[str, Any]:
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
         "engine_architecture": "one_global_reasoning_engine_with_domain_quality_rubrics_and_shared_capabilities",
         "subject_engines": ["Global Learning Engine"],
-        "shared_engines": ["Multilingual language detection", "Shared diagram capability"],
+        "shared_capabilities": ["Multilingual language detection", "Shared diagram capability"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -91,8 +91,8 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     if subject not in supported_subjects:
         return {
             "ok": False,
-            "stage": "subject_engine_selection",
-            "error": "বিষয়টি MindLoom-এর সমর্থিত Subject Engine-এর মধ্যে নেই।",
+            "stage": "global_engine_subject_context",
+            "error": "বিষয়টি MindLoom-এর সমর্থিত বিষয়গুলোর মধ্যে নেই।",
             "route": route,
         }
     route["subject"] = subject
@@ -107,10 +107,15 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         level,
         intent=intent,
     )
-    if not isinstance(lesson, dict) or len(lesson.get("steps", [])) < 3:
+    if (
+        not isinstance(lesson, dict)
+        or len(lesson.get("steps", [])) < 3
+        or lesson.get("_reason") == "generation_failed"
+        or lesson.get("_model") == "fallback"
+    ):
         return {
             "ok": False,
-            "stage": "subject_engine_generation",
+            "stage": "global_engine_generation",
             "error": "এই মুহূর্তে নির্ভরযোগ্য পাঠ তৈরি করা যায়নি।",
             "route": route,
         }
