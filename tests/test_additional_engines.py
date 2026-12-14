@@ -1,0 +1,50 @@
+import unittest
+
+from src.engines.global_core import GlobalCore
+
+
+class AdditionalEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.core = GlobalCore()
+
+    def test_new_five_engines_are_registered(self):
+        expected = {"bangla", "english", "electronics", "astronomy", "music"}
+        self.assertTrue(expected.issubset(set(self.core.subjects)))
+
+    def test_bangla_text_analysis(self):
+        result = self.core.route("bangla", "text_analysis", {"text": "বাংলা ভাষা"})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["language"], "bn")
+
+    def test_english_text_analysis(self):
+        result = self.core.route("english", "text_analysis", {"text": "Learning is useful."})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["language"], "en")
+
+    def test_electronics_series_circuit(self):
+        result = self.core.route("electronics", "series_resistance", {
+            "resistances_ohm": [100, 200], "voltage_v": 6})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["total_resistance_ohm"], 300)
+        self.assertAlmostEqual(result["result"]["current_a"], 0.02)
+
+    def test_astronomy_unit_conversion(self):
+        result = self.core.route("astronomy", "distance_to_meters", {"value": 1, "unit": "au"})
+        self.assertTrue(result["ok"], result)
+        self.assertAlmostEqual(result["result"]["meters"], 149597870700.0, delta=1)
+
+    def test_music_chord_capability_is_registered(self):
+        engine = __import__("src.engines.music_engine", fromlist=["create_engine"]).create_engine()
+        plan = engine.plan("chord_analysis")
+        self.assertTrue(plan["ok"], plan)
+        self.assertEqual(plan["status"], "ready_to_load")
+
+    def test_all_new_engines_support_evidence_queries(self):
+        for subject in ("bangla", "english", "electronics", "astronomy", "music"):
+            with self.subTest(subject=subject):
+                result = self.core.route(subject, "domain_query", {"query": "test query"})
+                self.assertTrue(result["ok"], result)
+
+
+if __name__ == "__main__":
+    unittest.main()
