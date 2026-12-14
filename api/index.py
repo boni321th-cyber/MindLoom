@@ -55,7 +55,7 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
 
     # One shared AIEngine handles every subject. Subject is contextual guidance,
     # never a separate engine/service.
-    subject = route.get("subject") or "general"
+    subject = payload.subject or route.get("subject") or "general"\n    if subject == "math":\n        subject = "mathematics"\n    route["subject"] = subject
     language = route.get("language") or "Bengali"
     intent = route.get("intent") or "explain"
     lesson = ai.generate_lesson(
