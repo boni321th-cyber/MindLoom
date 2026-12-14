@@ -23,9 +23,10 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 
 - `app/page.tsx` provides the responsive chat + board experience.
 - `app/globals.css` defines desktop split-pane layout and compact mobile/tablet layouts.
-- The board progressively reveals the lesson text with a pen-style caret while speech synthesis narrates the current step. This is paced text reveal, not a true animated pen-stroke renderer.
-- If speech synthesis is unavailable, the lesson board remains readable and the interface reports that voice is unsupported.
-- Voice starts only after the learner presses **শুরু করুন**, respecting browser autoplay/user-gesture restrictions.
+- The board progressively reveals one character at a time at a slow teaching pace while speech synthesis narrates the same step.
+- When a lesson response arrives, board writing and voice narration start automatically; after both finish, playback advances through the remaining lesson steps automatically.
+- If speech synthesis is unavailable or the browser blocks speech, the board still writes automatically and remains readable; the interface reports unsupported voice where applicable.
+- Playback controls remain available to pause, resume from the current step, or restart. Speech availability and automatic playback behavior depend on browser/device policies and installed voices.
 - Speech synthesis depends on the browser, operating system, installed voices, and language support. Bengali voice availability is not guaranteed on every device.
 - Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.
 - External font downloads are not required; local system font fallbacks keep the interface readable offline.
@@ -79,8 +80,9 @@ Release checklist:
 
 - Added a subject selector to the chat composer. "Auto" preserves router-based subject detection; an explicitly selected subject is sent as contextual guidance to the same shared Global AI Engine.
 - No separate subject-engine services are introduced. The selected subject guides the shared lesson-generation prompt.
-- Slowed browser speech playback and decoupled speech completion from board-text completion so a shorter voice utterance does not prematurely stop the writing animation.
-- The browser's built-in Speech Synthesis remains the voice provider; available Bengali voices vary by operating system and browser. This is synchronized playback at lesson-step level, not phoneme-perfect word alignment.
+- Slowed board writing to a character-by-character reveal and browser speech to a slower narration rate.
+- Lesson playback now starts automatically after generation and advances through steps after both writing and narration complete.
+- The browser's built-in Speech Synthesis remains the voice provider; available Bengali voices vary by operating system and browser. Writing and narration run concurrently per step; this is not phoneme-perfect word alignment.
 - Device QA still required: keyboard/touch selection, narrow mobile layout, and Bengali/English speech tests.
 
 
@@ -89,3 +91,13 @@ Release checklist:
 - Fixed an accidental literal `\\n` sequence in `api/index.py` that caused a Python `SyntaxError` during Uvicorn startup.
 - Added the optional validated `subject` field to `LessonRequest`, matching the frontend subject selector and the Global AI Engine contextual routing flow.
 - Local verification required after pulling: Python compile check, direct FastAPI `/api/health`, and Next.js `/api/health` proxy check.
+
+
+### Automatic teaching playback update (2026-12-14)
+
+- Removed the requirement to press a separate play button after a lesson is generated.
+- The right-side board automatically begins slow character-by-character writing and speaks the matching teacher narration at the same time.
+- Once both writing and narration finish, the next lesson step starts automatically until the lesson ends.
+- Pause/resume and restart controls remain available as manual overrides.
+- Browser speech synthesis support, Bengali voice availability, and autoplay restrictions vary by device. When voice is unavailable, board writing continues automatically without audio.
+- Verified by source review only; local browser/device playback and production deployment still require QA.
