@@ -1,10 +1,8 @@
-"""Shared autonomous capability registry for the three permitted MindLoom subject engines.
+"""Shared autonomous capability registry for MindLoom subject engines.
 
-The only permitted subject engines are Mathematics Engine, Physics Engine, and Chemistry Engine.
-This registry is a shared flat capability catalogue; it is not an engine and does not create
-subject-specific toolchains. The permitted engines select tools from the requested operation
-(calculation, symbolic algebra, plotting, chemistry structure, mapping, speech, etc.).
-A package being installed is not evidence that it has been executed.
+This is a flat shared capability catalogue, not a subject-keyed toolchain. Subject
+engines select tools by requested operation and validated capability. A package
+being installed is not evidence that an adapter has executed it.
 """
 from __future__ import annotations
 
