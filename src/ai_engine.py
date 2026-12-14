@@ -5,6 +5,7 @@ import unicodedata
 from pathlib import Path
 
 from src.engines.tool_registry import toolkit_context
+from src.engines.lesson_quality import validate_lesson_quality
 
 # Safe .env loader (Works with or without python-dotenv library)
 def _load_env_fallback():
@@ -597,6 +598,16 @@ Return strictly valid JSON matching this schema:
                         print(f"[AIEngine {model_name}] output was cut off at {budget} tokens, trying next model")
                         continue
                     lesson = self._normalize(self._parse_json(choice.message.content))
+                    if lesson:
+                        quality_issues = validate_lesson_quality(
+                            lesson, intent=intent, level=level, voice_lang=voice_lang
+                        )
+                        if quality_issues:
+                            print(
+                                f"[AIEngine {model_name}] lesson rejected by quality gate: "
+                                + "; ".join(quality_issues[:5])
+                            )
+                            continue
                     if lesson and reference:
                         problems = self._verify_grounded(lesson, reference)
                         if problems:
