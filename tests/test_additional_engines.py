@@ -43,7 +43,8 @@ class AdditionalEngineTests(unittest.TestCase):
         result = self.core.route("multilingual", "text_profile", {"text": "বাংলা and English"})
         self.assertTrue(result["ok"], result)
         self.assertTrue(result["result"]["text_preserved"])
-\n    def test_all_new_engines_support_evidence_queries(self):
+
+    def test_all_new_engines_support_evidence_queries(self):
         for subject in ("bangla", "english", "electronics", "astronomy", "music", "multilingual"):
             with self.subTest(subject=subject):
                 result = self.core.route(subject, "domain_query", {"query": "test query"})
