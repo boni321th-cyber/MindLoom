@@ -18,7 +18,7 @@ const STARTER = "আমি MindLoom। বাম পাশে প্রশ্ন
 function DiagramView({ spec }: { spec: NonNullable<Draw["diagram"]> }) {
   const nodes = spec.nodes.slice(0, 8);
   const height = Math.max(150, nodes.length * 76 + 24);
-  const positions = new Map(nodes.map((node, index) => [node.id, { x: 300, y: 38 + index * 76 }]));
+  const positions = new Map(nodes.map((node, index) => [node.id, { x: 300, y: 38 + index * 76 }] as [string, { x: number; y: number }]));
   return (
     <svg className="shared-diagram" viewBox={`0 0 600 ${height}`} role="img" aria-label="শিক্ষণ ডায়াগ্রাম">
       <defs><marker id="mindloom-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#64748b" /></marker></defs>
