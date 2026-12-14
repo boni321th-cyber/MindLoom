@@ -29,6 +29,9 @@ export default function Home() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const writeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const writingDoneRef = useRef(false);
+  const speechDoneRef = useRef(false);
+  const autoAdvanceRef = useRef(false);
 
   const steps = result?.lesson?.steps ?? [];
   const current = steps[stepIndex];
@@ -52,43 +55,65 @@ export default function Home() {
     writeTimerRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     utteranceRef.current = null;
+    autoAdvanceRef.current = false;
+    writingDoneRef.current = false;
+    speechDoneRef.current = false;
     setPlaying(false);
   }
 
-  function playStep(index = stepIndex) {
-    const item = steps[index];
+  function playStep(index = stepIndex, lessonSteps: Step[] = steps, continueAutomatically = true) {
+    const item = lessonSteps[index];
     if (!item) return;
     stopLesson();
+    autoAdvanceRef.current = continueAutomatically;
+    writingDoneRef.current = false;
+    speechDoneRef.current = !voiceAvailable;
     setStepIndex(index);
     const textToWrite = item.draw?.content || item.draw?.expression || "";
     setWritten(0);
     setPlaying(true);
-    const duration = Math.max(1800, Math.min(14000, textToWrite.length * 72));
-    const increment = Math.max(1, Math.ceil(textToWrite.length / (duration / 45)));
-    writeTimerRef.current = setInterval(() => {
-      setWritten((n) => {
-        const next = Math.min(textToWrite.length, n + increment);
-        if (next >= textToWrite.length && writeTimerRef.current) {
-          clearInterval(writeTimerRef.current);
-          writeTimerRef.current = null;
+
+    const finishPart = (part: "writing" | "speech") => {
+      if (part === "writing") writingDoneRef.current = true;
+      else speechDoneRef.current = true;
+      if (!writingDoneRef.current || !speechDoneRef.current) return;
+      if (writeTimerRef.current) {
+        clearInterval(writeTimerRef.current);
+        writeTimerRef.current = null;
+      }
+      window.setTimeout(() => {
+        if (!autoAdvanceRef.current) {
+          setPlaying(false);
+          return;
+        }
+        if (index + 1 < lessonSteps.length) {
+          playStep(index + 1, lessonSteps, true);
+        } else {
+          autoAdvanceRef.current = false;
           setPlaying(false);
         }
-        return next;
-      });
-    }, 45);
+      }, 650);
+    };
+
+    // Reveal one character at a time, like a teacher writing slowly on a board.
+    const characterDelay = 180;
+    let cursor = 0;
+    writeTimerRef.current = window.setInterval(() => {
+      cursor = Math.min(textToWrite.length, cursor + 1);
+      setWritten(cursor);
+      if (cursor >= textToWrite.length) finishPart("writing");
+    }, characterDelay);
 
     if (!voiceAvailable) {
-      window.setTimeout(() => setPlaying(false), duration);
+      speechDoneRef.current = true;
       return;
     }
+
     const utterance = new SpeechSynthesisUtterance(item.say);
-    utterance.lang = /[\u0980-\u09FF]/.test(item.say) ? "bn-BD" : "en-US";
-    utterance.rate = 0.78;
-    utterance.onend = () => {
-      // Keep the board writing animation running if narration ends first.
-      if (!writeTimerRef.current) setPlaying(false);
-    };
-    utterance.onerror = () => setPlaying(false);
+    utterance.lang = /[\\u0980-\\u09FF]/.test(item.say) ? "bn-BD" : "en-US";
+    utterance.rate = 0.72;
+    utterance.onend = () => finishPart("speech");
+    utterance.onerror = () => finishPart("speech");
     utteranceRef.current = utterance;
     window.speechSynthesis.speak(utterance);
   }
@@ -116,6 +141,8 @@ export default function Home() {
         throw new Error(data.detail || data.error || "পাঠ তৈরি করা যায়নি।");
       }
       setResult(data);
+      // Start the first board-writing + narration step automatically after the lesson is rendered.
+      window.setTimeout(() => playStep(0, data.lesson!.steps, true), 120);
       setMessages((items) => [...items, {
         id: Date.now() + 1,
         role: "assistant",
@@ -230,8 +257,8 @@ export default function Home() {
             <button type="button" className="control-button" onClick={() => changeStep(Math.min(steps.length - 1, stepIndex + 1))} disabled={!steps.length || stepIndex >= steps.length - 1}><span>পরের ধাপ</span> →</button>
           </div>
           <div className="play-controls">
-            <button type="button" className="play-button" onClick={() => playing ? stopLesson() : playStep()} disabled={!current}>
-              <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>{playing ? "থামাও" : "লেখা ও শোনা শুরু"}
+            <button type="button" className="play-button" onClick={() => playing ? stopLesson() : playStep(stepIndex, steps, true)} disabled={!current}>
+              <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>{playing ? "থামাও" : "আবার চালু করুন"}
             </button>
             <button type="button" className="restart-button" onClick={() => { stopLesson(); setWritten(0); }} disabled={!current}>আবার শুরু</button>
           </div>
