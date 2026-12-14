@@ -17,7 +17,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.engines.subject_engines import MathematicsEngine, PhysicsEngine, ChemistryEngine
+from benchmarks.dataset_validation import validate_dataset
 CASES=json.loads(Path(__file__).with_name("complex_topics.json").read_text(encoding="utf-8"))
+DATASET_VALIDATION=validate_dataset(CASES)
+print(f"Dataset validated: {DATASET_VALIDATION['case_count']} unique cases; {DATASET_VALIDATION['subject_distribution']}")
 ENGINE_TYPES={"mathematics":MathematicsEngine,"physics":PhysicsEngine,"chemistry":ChemistryEngine}
 
 def flatten(lesson):
