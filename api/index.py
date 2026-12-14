@@ -122,6 +122,186 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         "lesson": lesson,
     }
 
+
+from typing import Literal
+from fastapi import Header
+import httpx
+
+class SessionCreate(BaseModel):
+    subject: Literal["mathematics", "physics", "chemistry"]
+    topic_key: str = Field(min_length=1, max_length=120)
+    topic_title: str = Field(min_length=1, max_length=180)
+    level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+
+class AttemptCreate(BaseModel):
+    session_id: str | None = Field(default=None, max_length=36)
+    subject: Literal["mathematics", "physics", "chemistry"]
+    topic_key: str = Field(min_length=1, max_length=120)
+    skill_key: str = Field(min_length=1, max_length=120)
+    is_correct: bool
+    error_code: Literal["concept", "formula", "calculation", "unit", "reasoning", "careless", "other"] | None = None
+    difficulty: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    response_time_ms: int | None = Field(default=None, ge=0, le=3600000)
+
+def _supabase_settings() -> tuple[str, str, str]:
+    url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    public_key = os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY", "")
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not url or not public_key or not service_key:
+        raise HTTPException(status_code=503, detail="Student data service is not configured.")
+    return url, public_key, service_key
+
+def _verified_student(authorization: str | None) -> dict[str, Any]:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Sign in is required.")
+    token = authorization[7:].strip()
+    if not token or len(token) > 8192:
+        raise HTTPException(status_code=401, detail="Invalid access token.")
+    url, public_key, _ = _supabase_settings()
+    try:
+        response = httpx.get(
+            f"{url}/auth/v1/user",
+            headers={"apikey": public_key, "Authorization": f"Bearer {token}"},
+            timeout=8.0,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Identity verification is temporarily unavailable.") from exc
+    if response.status_code != 200:
+        raise HTTPException(status_code=401, detail="Your session is invalid or expired.")
+    user = response.json()
+    if not isinstance(user, dict) or not user.get("id"):
+        raise HTTPException(status_code=401, detail="Could not verify your account.")
+    return {"id": user["id"], "token": token}
+
+def _db_request(method: str, path: str, *, params=None, json_body=None, prefer=None):
+    url, _, service_key = _supabase_settings()
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": "application/json",
+    }
+    if prefer:
+        headers["Prefer"] = prefer
+    try:
+        response = httpx.request(
+            method, f"{url}/rest/v1/{path}", params=params,
+            json=json_body, headers=headers, timeout=10.0,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Student data storage is temporarily unavailable.") from exc
+    if response.status_code >= 400:
+        # Never expose database responses, SQL, credentials, or user data to clients.
+        raise HTTPException(status_code=503, detail="Could not save or load student progress.")
+    if not response.content:
+        return None
+    try:
+        return response.json()
+    except ValueError:
+        return None
+
+def _create_learning_session(payload: SessionCreate, student_id: str):
+    rows = _db_request("POST", "learning_sessions", json_body={
+        "student_id": student_id, "subject": payload.subject,
+        "topic_key": payload.topic_key.strip(), "topic_title": payload.topic_title.strip(),
+        "level": payload.level,
+    }, prefer="return=representation")
+    return rows[0] if isinstance(rows, list) and rows else None
+
+def _record_assessment(payload: AttemptCreate, student_id: str):
+    if payload.session_id:
+        owned = _db_request("GET", "learning_sessions",
+            params={"id": f"eq.{payload.session_id}", "student_id": f"eq.{student_id}", "select": "id", "limit": "1"})
+        if not owned:
+            raise HTTPException(status_code=404, detail="Learning session was not found.")
+    base = {
+        "student_id": student_id, "session_id": payload.session_id,
+        "subject": payload.subject, "topic_key": payload.topic_key.strip(),
+        "skill_key": payload.skill_key.strip(), "is_correct": payload.is_correct,
+        "error_code": payload.error_code, "difficulty": payload.difficulty,
+        "response_time_ms": payload.response_time_ms,
+    }
+    _db_request("POST", "assessment_attempts", json_body=base, prefer="return=minimal")
+    attempts = _db_request("GET", "assessment_attempts", params={
+        "student_id": f"eq.{student_id}", "subject": f"eq.{payload.subject}",
+        "skill_key": f"eq.{payload.skill_key.strip()}",
+        "select": "is_correct,error_code,created_at", "order": "created_at.desc", "limit": "50",
+    }) or []
+    total = len(attempts)
+    correct = sum(1 for item in attempts if item.get("is_correct") is True)
+    mastery = round((correct / total) * 100, 2) if total else 0.0
+    _db_request("POST", "skill_mastery", json_body={
+        "student_id": student_id, "subject": payload.subject,
+        "skill_key": payload.skill_key.strip(), "attempts_total": total,
+        "correct_total": correct, "mastery_score": mastery,
+    }, params={"on_conflict": "student_id,subject,skill_key"},
+       prefer="resolution=merge-duplicates,return=minimal")
+    if payload.error_code and not payload.is_correct:
+        _db_request("POST", "error_patterns", json_body={
+            "student_id": student_id, "subject": payload.subject,
+            "skill_key": payload.skill_key.strip(), "error_code": payload.error_code,
+            "occurrences": 1,
+        }, params={"on_conflict": "student_id,subject,skill_key,error_code"},
+           prefer="resolution=merge-duplicates,return=minimal")
+    # Avoid labeling a learner weak from one or two mistakes.
+    if total >= 3 and mastery < 60:
+        pending = _db_request("GET", "learning_recommendations", params={
+            "student_id": f"eq.{student_id}", "subject": f"eq.{payload.subject}",
+            "skill_key": f"eq.{payload.skill_key.strip()}", "status": "eq.pending",
+            "select": "id", "limit": "1",
+        }) or []
+        if not pending:
+            _db_request("POST", "learning_recommendations", json_body={
+                "student_id": student_id, "subject": payload.subject,
+                "skill_key": payload.skill_key.strip(),
+                "recommendation_type": "practice", "reason_code": "low_mastery",
+            }, prefer="return=minimal")
+    return {"attempts_total": total, "correct_total": correct, "mastery_score": mastery,
+            "needs_review": total >= 3 and mastery < 60}
+
+def _load_roadmap(student_id: str):
+    sessions = _db_request("GET", "learning_sessions", params={
+        "student_id": f"eq.{student_id}", "select": "id,subject,topic_key,topic_title,level,status,started_at,completed_at",
+        "order": "started_at.desc", "limit": "100",
+    }) or []
+    mastery = _db_request("GET", "skill_mastery", params={
+        "student_id": f"eq.{student_id}", "select": "subject,skill_key,attempts_total,correct_total,mastery_score,last_practiced_at",
+        "order": "updated_at.desc", "limit": "100",
+    }) or []
+    errors = _db_request("GET", "error_patterns", params={
+        "student_id": f"eq.{student_id}", "select": "subject,skill_key,error_code,occurrences,last_seen_at",
+        "order": "last_seen_at.desc", "limit": "100",
+    }) or []
+    recommendations = _db_request("GET", "learning_recommendations", params={
+        "student_id": f"eq.{student_id}", "status": "eq.pending",
+        "select": "id,subject,skill_key,recommendation_type,reason_code,created_at",
+        "order": "created_at.desc", "limit": "50",
+    }) or []
+    completed = sum(1 for item in sessions if item.get("status") == "completed")
+    return {"sessions": sessions, "mastery": mastery, "recurring_errors": errors,
+            "recommendations": recommendations,
+            "summary": {"sessions_total": len(sessions), "sessions_completed": completed,
+                        "skills_tracked": len(mastery)}}
+
+@app.post("/api/progress/sessions")
+async def create_progress_session(payload: SessionCreate, authorization: str | None = Header(default=None)):
+    student = await run_in_threadpool(_verified_student, authorization)
+    row = await run_in_threadpool(_create_learning_session, payload, student["id"])
+    if not row:
+        raise HTTPException(status_code=503, detail="Learning session could not be created.")
+    return {"ok": True, "session": row}
+
+@app.post("/api/progress/attempts")
+async def create_progress_attempt(payload: AttemptCreate, authorization: str | None = Header(default=None)):
+    student = await run_in_threadpool(_verified_student, authorization)
+    result = await run_in_threadpool(_record_assessment, payload, student["id"])
+    return {"ok": True, "progress": result}
+
+@app.get("/api/progress/roadmap")
+async def get_progress_roadmap(authorization: str | None = Header(default=None)):
+    student = await run_in_threadpool(_verified_student, authorization)
+    roadmap = await run_in_threadpool(_load_roadmap, student["id"])
+    return {"ok": True, "roadmap": roadmap}
+
 class VoiceRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     language: str = Field(default="bengali", pattern="^(bengali|english|bn|en)$")
