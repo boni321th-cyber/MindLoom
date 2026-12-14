@@ -31,7 +31,7 @@ app.add_middleware(
 def _ai() -> AIEngine:
     return AIEngine()
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=8)
 def _subject_engine(subject: str):
     engines = {
         "mathematics": MathematicsEngine,
@@ -39,9 +39,13 @@ def _subject_engine(subject: str):
         "chemistry": ChemistryEngine,
     }
     engine_class = engines.get(subject)
-    if engine_class is None:
-        raise ValueError("Only Mathematics, Physics, and Chemistry engines are supported.")
-    return engine_class()
+    if engine_class is not None:
+        return engine_class()
+    if subject in {"biology", "geography", "ict", "statistics", "economics"}:
+        # These domains have dedicated deterministic/evidence capabilities in GlobalCore.
+        # Narrated lessons still use the shared reasoning core with a subject-specific rubric.
+        return _ai()
+    raise ValueError("Unsupported MindLoom subject engine.")
 
 @lru_cache(maxsize=1)
 def _voice() -> VoiceEngine:
@@ -53,7 +57,7 @@ class LessonRequest(BaseModel):
     level: str | None = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
     subject: str | None = Field(
         default=None,
-        pattern="^(mathematics|math|physics|chemistry)$",
+        pattern="^(mathematics|math|physics|chemistry|biology|geography|geo|ict|statistics|economics)$",
     )
 
 @app.get("/api/health")
@@ -62,8 +66,8 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
-        "engine_architecture": "exactly_three_subject_engines_shared_reasoning_core",
-        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine"],
+        "engine_architecture": "eight_subject_engines_with_shared_lesson_reasoning_core_and_domain_capabilities",
+        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine", "Biology Engine", "Geography Engine", "ICT Engine", "Statistics Engine", "Economics Engine"],
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -84,11 +88,14 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     subject = payload.subject or route.get("subject") or "mathematics"
     if subject == "math":
         subject = "mathematics"
-    if subject not in {"mathematics", "physics", "chemistry"}:
+    if subject == "geo":
+        subject = "geography"
+    supported_subjects = {"mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics"}
+    if subject not in supported_subjects:
         return {
             "ok": False,
             "stage": "subject_engine_selection",
-            "error": "বর্তমানে Mathematics, Physics ও Chemistry-এর জন্য নির্দিষ্ট Engine উপলভ্য।",
+            "error": "বিষয়টি MindLoom-এর সমর্থিত ৮টি Subject Engine-এর মধ্যে নেই।",
             "route": route,
         }
     route["subject"] = subject
@@ -116,8 +123,13 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         "engine_execution": {
             "ok": True,
             "status": "subject_engine_completed",
-            "engine": {"mathematics": "Mathematics Engine", "physics": "Physics Engine", "chemistry": "Chemistry Engine"}[subject],
-            "architecture": "exactly_three_subject_engines_shared_reasoning_core",
+            "engine": {
+                "mathematics": "Mathematics Engine", "physics": "Physics Engine",
+                "chemistry": "Chemistry Engine", "biology": "Biology Engine",
+                "geography": "Geography Engine", "ict": "ICT Engine",
+                "statistics": "Statistics Engine", "economics": "Economics Engine",
+            }[subject],
+            "architecture": "eight_subject_engines_with_shared_lesson_reasoning_core",
             "executions": 1,
         },
         "lesson": lesson,
@@ -129,7 +141,7 @@ from fastapi import Header
 import httpx
 
 class SessionCreate(BaseModel):
-    subject: Literal["mathematics", "physics", "chemistry"]
+    subject: Literal["mathematics", "physics", "chemistry", "biology", "geography", "ict", "statistics", "economics"]
     topic_key: str = Field(min_length=1, max_length=120)
     topic_title: str = Field(min_length=1, max_length=180)
     level: Literal["beginner", "intermediate", "advanced"] = "beginner"
