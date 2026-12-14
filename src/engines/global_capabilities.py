@@ -1,4 +1,4 @@
-"""Flat, allowlisted capability executor for the single Global Learning Engine.
+"""Flat, allowlisted executor for subject-neutral shared capability adapters.
 
 Dispatch is by validated operation ID, never by subject-engine instance. Adapters
 are imported lazily so optional scientific packages do not block unrelated lessons.
@@ -23,27 +23,27 @@ def _linear_equation(payload):
 
 _HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "linear_equation": _linear_equation,
-    "projectile_motion": _adapter("src.engines.physics_engine", "_projectile"),
-    "linear_kinematics": _adapter("src.engines.physics_engine", "_kinematics"),
-    "work_and_energy": _adapter("src.engines.physics_engine", "_work_energy"),
-    "unit_conversion": _adapter("src.engines.physics_engine", "_pint_unit_conversion"),
-    "reaction_balance": _adapter("src.engines.chemistry_engine", "_chempy"),
-    "molecule_analysis": _adapter("src.engines.chemistry_engine", "_rdkit"),
-    "chemical_equilibrium": _adapter("src.engines.chemistry_engine", "_cantera"),
-    "dna_sequence_analysis": _adapter("src.engines.biology_engine", "_sequence_analysis"),
-    "dna_translation": _adapter("src.engines.biology_engine", "_biopython_sequence_analysis"),
-    "great_circle_distance": _adapter("src.engines.geography_engine", "_distance"),
-    "spherical_polygon_area": _adapter("src.engines.geography_engine", "_polygon_area"),
-    "base_conversion": _adapter("src.engines.ict_engine", "_convert"),
-    "truth_table": _adapter("src.engines.ict_engine", "_truth"),
-    "boolean_expression_truth_table": _adapter("src.engines.ict_engine", "_expression_truth"),
-    "descriptive_statistics": _adapter("src.engines.statistics_engine", "_describe"),
-    "frequency_table": _adapter("src.engines.statistics_engine", "_frequency"),
-    "pearson_correlation": _adapter("src.engines.statistics_engine", "_correlation"),
-    "market_equilibrium": _adapter("src.engines.economics_engine", "_equilibrium"),
-    "price_elasticity": _adapter("src.engines.economics_engine", "_elasticity"),
-    "series_resistance": _adapter("src.engines.electronics_engine", "_series_resistance"),
-    "distance_to_meters": _adapter("src.engines.astronomy_engine", "_distance"),
+    "projectile_motion": _adapter("src.capabilities.physics", "_projectile"),
+    "linear_kinematics": _adapter("src.capabilities.physics", "_kinematics"),
+    "work_and_energy": _adapter("src.capabilities.physics", "_work_energy"),
+    "unit_conversion": _adapter("src.capabilities.physics", "_pint_unit_conversion"),
+    "reaction_balance": _adapter("src.capabilities.chemistry", "_chempy"),
+    "molecule_analysis": _adapter("src.capabilities.chemistry", "_rdkit"),
+    "chemical_equilibrium": _adapter("src.capabilities.chemistry", "_cantera"),
+    "dna_sequence_analysis": _adapter("src.capabilities.biology", "_sequence_analysis"),
+    "dna_translation": _adapter("src.capabilities.biology", "_biopython_sequence_analysis"),
+    "great_circle_distance": _adapter("src.capabilities.geography", "_distance"),
+    "spherical_polygon_area": _adapter("src.capabilities.geography", "_polygon_area"),
+    "base_conversion": _adapter("src.capabilities.ict", "_convert"),
+    "truth_table": _adapter("src.capabilities.ict", "_truth"),
+    "boolean_expression_truth_table": _adapter("src.capabilities.ict", "_expression_truth"),
+    "descriptive_statistics": _adapter("src.capabilities.statistics", "_describe"),
+    "frequency_table": _adapter("src.capabilities.statistics", "_frequency"),
+    "pearson_correlation": _adapter("src.capabilities.statistics", "_correlation"),
+    "market_equilibrium": _adapter("src.capabilities.economics", "_equilibrium"),
+    "price_elasticity": _adapter("src.capabilities.economics", "_elasticity"),
+    "series_resistance": _adapter("src.capabilities.electronics", "_series_resistance"),
+    "distance_to_meters": _adapter("src.capabilities.astronomy", "_distance"),
 }
 
 
