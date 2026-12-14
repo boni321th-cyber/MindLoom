@@ -63,7 +63,7 @@ class GlobalEngineApiTests(unittest.TestCase):
         result = _create_lesson(LessonRequest(question="নিউটনের সূত্র কী?", subject="physics"))
         self.assertTrue(result["ok"])
         execute.assert_not_called()
-        self.assertIsNone(self.ai.generate_lesson.call_args.kwargs["execution_evidence"])
+        self.assertIsNone(self.ai.generate_lesson.call_args.args[-1])
 
     @patch("api.index._ai")
     @patch("api.index.QuestionRouter")
