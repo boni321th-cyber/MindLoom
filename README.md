@@ -65,6 +65,7 @@ Scoring includes lesson structure, required-concept coverage, spoken explanation
 - `POST /api/lesson` accepts supported subject context for lesson generation. Mathematics, Physics, and Chemistry are the only explicit subject-engine modules; all lesson narration and board-step generation currently use the shared `AIEngine`.
 - Non-conceptual deterministic operations are dispatched only through the allowlisted shared capability executor. Conceptual `domain_query` requests continue through global lesson generation and must not be sent to a calculator.
 - `POST /api/voice` generates narration through the Edge-TTS `VoiceEngine`; quality and availability depend on the upstream service and network.
+- Lesson-step audio is attached to the same board-step payload only after the file contains a complete MPEG audio frame (including ID3-prefixed streams); arbitrary non-empty bytes are not mislabeled as `audio/mpeg`. This is a structural container/frame check, not a full audio decode or proof of intelligibility.
 
 ## Student data, progress roadmap, and deployment foundation
 
