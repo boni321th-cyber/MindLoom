@@ -416,11 +416,9 @@ def _load_student_position(student_id: str):
     peers = _db_request("GET", "student_profiles", params={
         "grade_level": f"eq.{grade}", "select": "user_id", "limit": "500",
     }) or []
-    peer_ids = [p["user_id"] for p in peers if p.get("user_id")]
-    if student_id not in peer_ids:
-        peer_ids.append(student_id)
-    if len(peer_ids) > 500:
-        peer_ids = peer_ids[:500]
+    peer_ids = [p["user_id"] for p in peers if p.get("user_id") and p["user_id"] != student_id][:499]
+    # Always reserve one slot for the requesting student; never accidentally rank without them.
+    peer_ids.append(student_id)
     if not peer_ids:
         return {"profile": profile, "position": {**base, "reason": "cohort_too_small"}}
     mastery_rows = _db_request("GET", "skill_mastery", params={
