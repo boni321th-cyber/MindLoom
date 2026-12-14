@@ -24,8 +24,8 @@ TOOLS: tuple[tuple[str, str | None, str | None, tuple[str, ...]], ...] = (
     ("Plotly", "plotly", None, ("interactive plot", "interactive chart", "3d plot")),
     ("JSXGraph", None, "jsxgraph", ("interactive geometry", "geometric construction")),
     ("GeoGebra", None, None, ("geogebra construction",)),
-    ("Manim", "manim", None, ("animated mathematical", "math animation")),
-    ("Pint", "pint", None, ("physical unit", "dimensional analysis", "unit conversion")),
+    ("Manim", "manim", None, ("animated mathematical", "mathematical animation", "math animation")),
+    ("Pint", "pint", None, ("physical unit", "dimensional analysis", "unit conversion", "unit of pressure")),
     ("Pymunk", "pymunk", None, ("rigid body physics", "2d physics simulation")),
     ("Matter.js", None, "matter-js", ("browser physics", "collision simulation")),
     ("PhET", None, None, ("interactive science simulation",)),
@@ -73,7 +73,7 @@ TOOLS: tuple[tuple[str, str | None, str | None, tuple[str, ...]], ...] = (
     ("pretty-midi", "pretty_midi", None, ("midi file", "midi analysis")),
     ("Tone.js", None, "tone", ("browser audio synthesis", "web audio")),
     ("Mermaid", None, None, ("flowchart", "sequence diagram", "state diagram")),
-    ("Graphviz", "graphviz", None, ("graph layout", "dependency graph")),
+    ("Graphviz", "graphviz", None, ("graph layout", "dependency graph", "directed graph")),
     ("SVG", None, None, ("diagram", "illustration", "geometry diagram", "concept map", "circuit diagram")),
 )
 
