@@ -252,7 +252,7 @@ export default function Home() {
       <aside className="chat-panel" aria-label="MindLoom chat">
         <header className="chat-header">
           <div className="chat-brand"><strong>MindLoom</strong><span>তোমার AI শিক্ষক</span></div>
-          <span className="status-dot" title="Ready" /><a className="account-button" href="/progress">আমার অগ্রগতি</a><AccountButton />
+          <span className="status-dot" title="Ready" /><a className="account-button" href="/practice">অনুশীলন</a><a className="account-button" href="/progress">আমার অগ্রগতি</a><AccountButton />
         </header>
         <div className="chat-intro">
           <p className="eyebrow">LEARNING SPACE</p>
