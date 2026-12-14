@@ -2,21 +2,15 @@
 
 MindLoom is an adaptive learning workspace with a chat interface, a teaching board, and spoken lesson narration.
 
-## Engine architecture — three explicit subject engines plus one global learning engine
+## Target engine architecture and current consolidation status
 
-The only explicit subject-engine modules are:
+The required target is exactly three explicit subject engines—Mathematics, Physics, and Chemistry—plus one shared Global Learning Engine for every other subject and language. Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and other languages must not have standalone subject engines. Their reusable operations belong in a flat shared capability registry, not in additional subject-engine classes or pipelines.
 
-1. Mathematics Engine
-2. Physics Engine
-3. Chemistry Engine
+**Current repository status: this target is not yet fully implemented.** The repository still contains legacy subject-engine classes/modules beyond Mathematics, Physics, and Chemistry (including Biology, Geography, ICT, Statistics, Economics, Electronics, Astronomy, and Music; the existing library-status document also describes Bangla and English engines). The lesson-generation API currently routes lesson narration through the shared `AIEngine`, while the global capability executor imports operation functions from several of those legacy modules. Therefore, documentation must not claim the consolidation is complete. The remaining engineering task is to migrate reusable deterministic operations into shared capability adapters, remove the extra subject-engine classes/registrations, and add architecture tests proving only the three permitted explicit subject engines remain.
 
-Biology, Geography/Environment, ICT/Computer, Statistics, Economics, Bangla, English, Electronics, Astronomy, Music, and other languages do **not** have standalone subject engines. They are handled by the shared Global Learning Engine, using its domain-quality guidance and flat shared-capability registry where a real, validated adapter exists.
+Diagram rendering and language handling are shared capabilities, not standalone subject engines. A library listed in a catalogue or detected as installed is not proof that an adapter executed.
 
-The lesson-generation path in `api/index.py` currently uses the shared `AIEngine` for all subjects. The Mathematics, Physics, and Chemistry modules provide domain-specific capability implementations; their presence must not be confused with proof that every lesson request invokes those classes. A deterministic capability is reported as executed only when its allowlisted adapter actually runs and returns a validated result.
-
-Diagram rendering and language handling are shared capabilities, not separate subject engines. Package presence, registry entries, and quality prompts are not evidence of a working integration.
-
-See `ENGINE_LIBRARY_STATUS.md` for the library catalogue and the distinction between implemented adapters, detected packages, and integrations still requiring work.
+See `ENGINE_LIBRARY_STATUS.md` for the current adapter inventory and outstanding consolidation work.
 
 ## Strong shared reasoning core
 
