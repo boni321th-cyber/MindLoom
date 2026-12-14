@@ -1,7 +1,8 @@
-"""Autonomous capability registry for ONE cross-disciplinary Global AI Engine.
+"""Shared autonomous capability registry for the three permitted MindLoom subject engines.
 
-There are no subject engines, subject toolchains, or subject-owned libraries here.
-The registry is flat: the global engine selects tools from the operation requested
+The only permitted subject engines are Mathematics Engine, Physics Engine, and Chemistry Engine.
+This registry is a shared flat capability catalogue; it is not an engine and does not create
+subject-specific toolchains. The permitted engines select tools from the requested operation
 (calculation, symbolic algebra, plotting, chemistry structure, mapping, speech, etc.).
 A package being installed is not evidence that it has been executed.
 """
@@ -13,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 # name, Python import module (or None), npm package (or None), operation keywords.
-# This is a flat capability catalogue; deliberately no subject -> tools mapping.
+# Shared flat capability catalogue for the three permitted engines; no subject-owned tool maps.
 TOOLS: tuple[tuple[str, str | None, str | None, tuple[str, ...]], ...] = (
     ("SymPy", "sympy", None, ("symbolic", "solve equation", "algebra", "calculus", "differentiate", "integrate", "factor", "simplify")),
     ("mathjs", None, "mathjs", ("matrix", "complex number", "unit conversion", "browser math")),
@@ -116,8 +117,8 @@ def toolkit_context(question: str = "") -> dict[str, Any]:
                 "matched_operations": [trigger for trigger in triggers if trigger in text][:3],
             })
     return {
-        "architecture": "one_autonomous_global_engine",
-        "selection_basis": "requested_operation_and_capability_not_subject",
+        "architecture": "exactly_three_permitted_subject_engines_shared_capability_registry",
+        "selection_basis": "requested_operation_and_capability_within_the_three_permitted_engines",
         "selected_toolkits": matches[:6],
         "common_diagram_tools": list(COMMON_DIAGRAMS),
         "diagram_scope": "global_all_topics",
