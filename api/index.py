@@ -11,7 +11,6 @@ from starlette.concurrency import run_in_threadpool
 
 from src.ai_engine import AIEngine
 from src.engines.question_router import QuestionRouter
-from src.engines.task_planner import TaskPlanner
 
 app = FastAPI(title="MindLoom API", version="1.0.1")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -37,6 +36,7 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
+        "engine_architecture": "single_global_engine",
     }
 
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
@@ -52,35 +52,36 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
 
     level = payload.level or route.get("level") or "beginner"
     route["level"] = level
-    plan = TaskPlanner().plan(route)
 
-    # Keep the first serverless deployment lean. Deterministic subject engines
-    # are being moved behind separately scoped endpoints to avoid importing the
-    # complete scientific-computing stack into every Python Function.
+    # One shared AIEngine handles every subject. Subject is contextual guidance,
+    # never a separate engine/service.
+    subject = route.get("subject") or "general"
+    language = route.get("language") or "Bengali"
+    intent = route.get("intent") or "explain"
     lesson = ai.generate_lesson(
-        route.get("subject", "general"),
-        route.get("topic") or payload.question,
-        route.get("language") or "Bengali",
+        subject,
+        payload.question,
+        language,
         level,
-        intent=route.get("intent", "explain"),
+        intent=intent,
     )
     if not isinstance(lesson, dict) or len(lesson.get("steps", [])) < 3:
         return {
             "ok": False,
-            "stage": "lesson_generation",
-            "error": "এই মুহূর্তে পাঠ তৈরি করা যাচ্ছে না।",
+            "stage": "global_engine_generation",
+            "error": "এই মুহূর্তে নির্ভরযোগ্য পাঠ তৈরি করা যায়নি।",
             "route": route,
-            "plan": plan,
         }
 
     return {
         "ok": True,
         "route": route,
-        "plan": plan,
         "engine_execution": {
-            "ok": False,
-            "status": "deferred_to_subject_engine_services",
-            "executions": [],
+            "ok": True,
+            "status": "global_engine_completed",
+            "engine": "AIEngine",
+            "architecture": "single_global_engine",
+            "executions": 1,
         },
         "lesson": lesson,
     }
