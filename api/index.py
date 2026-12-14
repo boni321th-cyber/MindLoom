@@ -187,7 +187,7 @@ class AttemptCreate(BaseModel):
 def _supabase_settings() -> tuple[str, str, str]:
     url = os.getenv("SUPABASE_URL", "").rstrip("/")
     public_key = os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY", "")
-    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    service_key = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
     if not url or not public_key or not service_key:
         raise HTTPException(status_code=503, detail="Student data service is not configured.")
     return url, public_key, service_key
