@@ -11,7 +11,7 @@ The GlobalCore creates engines lazily. Each engine declares capabilities and may
 | Domain | Libraries / services | Integration status |
 |---|---|---|
 | Mathematics | SymPy, mathjs, Z3, NumPy, SciPy, Matplotlib, Plotly, JSXGraph, GeoGebra, Manim | SymPy and NumPy are base dependencies; remaining tools are optional or external. Existing deterministic symbolic solver uses SymPy. |
-| Physics | Pint, Pymunk, Matter.js, PhET, VPython | Optional catalogue entries; no complete physics simulation adapter yet. |
+| Physics | Pint, Pymunk, Matter.js, PhET, VPython | Pint is now installed and used by the Physics Engine for allowlisted, dimension-checked unit conversion. Pymunk/Matter.js/PhET/VPython simulation adapters remain to be implemented. |
 | Electronics | PySpice, Schemdraw | Electronics Engine added with a deterministic ideal-series-circuit capability. PySpice/Schemdraw adapters remain to be implemented. |
 | Chemistry | RDKit, ChemPy, Cantera, 3Dmol.js, PubChem API | Existing chemistry engine has lazy RDKit support and SymPy-based balancing; other integrations remain optional/external. |
 | Biology | Biopython, scikit-bio, Mol* and Three.js | Existing biology engine has DNA analysis; broader sequence and molecular visualization adapters remain to be implemented. |
