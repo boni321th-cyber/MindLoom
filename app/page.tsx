@@ -117,7 +117,7 @@ export default function Home() {
     };
 
     try {
-      const language = /[\\u0980-\\u09FF]/.test(item.say + textToWrite) ? "bengali" : "english";
+      const language = /[\u0980-\u09FF]/.test(item.say + textToWrite) ? "bengali" : "english";
       // First the teacher speaks the exact board content while the reveal is driven
       // by the MP3 playback clock; then the teacher explains that completed writing.
       await playNarration(textToWrite, language, true);
