@@ -116,3 +116,14 @@ Release checklist:
 - Verification status: source updated on this branch; local build, desktop/mobile browser rendering, and real Bengali audio playback are still pending. Do not treat the changes as production-verified until those checks pass.
 
 - Corrected Bengali Unicode range detection to use the actual Bengali block escape in the source regex, ensuring Bengali speech is assigned the Bengali voice hint.
+
+
+### 2026-12-14 voice and board correction
+
+- Connected the existing Python `VoiceEngine` to a new `POST /api/voice` endpoint. It uses Edge-TTS neural voices (`bn-IN-TanishaaNeural` for Bengali and `en-US-AriaNeural` for English), instead of the browser's low-quality SpeechSynthesis voice.
+- Added `edge-tts` to Python requirements. Voice generation requires outbound network access to the Edge-TTS provider; generated MP3 files are cached under the OS temporary directory by default. Serverless deployments may have ephemeral cache storage and provider/network limits.
+- Frontend playback now requests board-text audio first, reveals board characters against the MP3 `currentTime / duration` clock, then plays the matching spoken explanation. This is a two-part teacher sequence, not phoneme-level handwriting animation.
+- Slowed the Edge-TTS voice rate to -12% and neutralized pitch for clearer pronunciation.
+- Removed the blue vertical explanation stripe and its paragraph from the board. The board uses a plain white background, smaller Bengali-friendly text, and a two-column left-to-right layout on wider screens; narrow screens collapse to one column.
+- Confirmed that local subject reference notes are loaded by `AIEngine.generate_lesson()` from `knowledge/<subject>/*.md` or `.txt` when a filename/topic match exists. The current repository includes a history note; it does not yet contain a broad, complete library for every subject. No frontend handwriting/TTS npm libraries were previously installed.
+- Verification status: source changes only. Run Python tests, install the new requirement, compile the API, build Next.js, and test actual Edge-TTS audio locally before deploying. Edge-TTS is network-dependent and is not guaranteed to work in offline or restricted hosting environments.
