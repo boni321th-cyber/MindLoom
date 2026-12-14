@@ -98,7 +98,9 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     route["subject"] = subject
     capability_execution = None
     capability_id = str(route.get("engine_capability") or "").strip()
-    if capability_id:
+    # domain_query is a semantic routing label, not a deterministic calculation.
+    # It must continue through the same Global Learning Engine without a calculator.
+    if capability_id and capability_id != "domain_query":
         from src.engines.global_capabilities import execute_global_capability
         capability_execution = execute_global_capability(
             capability_id, route.get("engine_payload") or {}
