@@ -531,7 +531,7 @@ class GlobalToolkitBenchmark(unittest.TestCase):
             with self.subTest(topic_id=index, topic=topic):
                 result = toolkit_context(topic)
                 self.assertEqual(result["architecture"], "exactly_three_permitted_subject_engines_shared_capability_registry")
-                self.assertEqual(result["selection_basis"], "requested_operation_and_capability_not_subject")
+                self.assertEqual(result["selection_basis"], "requested_operation_and_capability_within_the_three_permitted_engines")
                 selected = {item["name"] for item in result["selected_toolkits"]}
                 self.assertIn(expected_tool, selected, f"topic {index}: {topic!r} expected {expected_tool}; got {sorted(selected)}")
         self.assertEqual(len(TOPIC_CASES), 128)
