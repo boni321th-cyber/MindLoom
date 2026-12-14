@@ -41,6 +41,7 @@ The benchmark contains **100 complex prompts**:
 Files:
 - `benchmarks/complex_topics.json` — benchmark prompts and topic-specific required concepts.
 - `benchmarks/run_complex_benchmark.py` — invokes the Mathematics, Physics, and Chemistry benchmark adapters, scores generated lesson structure and concept coverage, measures latency, and writes JSON + Markdown reports under `benchmark-results/`.
+- `benchmarks/dataset_validation.py` — blocks benchmark execution unless all 100 prompts are unique, required concepts are present, and the subject distribution is exactly 34 Mathematics / 33 Physics / 33 Chemistry. Regression tests cover duplicate detection and invalid cases.
 
 Run from the repository root:
 
