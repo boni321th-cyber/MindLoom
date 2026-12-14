@@ -256,7 +256,8 @@ STRICT RULES:
    variable x, for example x**2 - 3*x + 2), numbers "xmin" and "xmax", and a short "content" caption. Use at most 2
    graph steps in a lesson, and only when the topic is about a function or its graph.
 4. Language of "say": {voice_lang}.
-5. ACCURACY: state only facts, formulas, dates and numbers you are certain of at standard textbook level. Never
+5. HIGH-RIGOR REASONING AND SELF-CHECK: First identify the governing principle and all given/unknown quantities. Choose a valid method and state assumptions. For every multi-step calculation, show substitutions, preserve units, and independently verify the final result using a reverse calculation, alternate method, limiting case, or dimensional check where applicable. For proofs, justify every inference and check boundary cases. For scientific explanations, distinguish established facts from models/approximations and state conditions such as temperature, pressure, ideality, or sign convention when they affect the result. Never invent data, citations, experiments, or tool execution. If the prompt is under-specified, state the missing assumption rather than silently guessing. Before returning JSON, silently audit: (a) does each step follow from the previous one, (b) are signs, units and arithmetic consistent, (c) does the board agree with the spoken explanation, and (d) is the final conclusion actually supported?
+6. ACCURACY: state only facts, formulas, dates and numbers you are certain of at standard textbook level. Never
    invent a date, name, value or example data to sound complete. If you are unsure of a detail, leave it out and
    teach the idea without it. But a lesson that leaves out what the standard textbook treats as essential for this
    topic (the key dates, names, places, terms, formulas) is incomplete, so include those. In calculations write each
