@@ -7,7 +7,7 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 - **One Global AI Engine:** one shared `AIEngine` handles all subjects. Subject and level are contextual guidance, not separate subject-engine services.
 - **Chat + teaching board:** a compact conversation panel sits on the left; the main area is a large, readable board on the right.
 - **Progressive writing:** lesson board content is revealed gradually while the current explanation is spoken.
-- **Voice:** browser speech synthesis reads the current step. Bengali and English language hints are selected from the text.
+- **Voice:** the FastAPI `/api/voice` endpoint generates MP3 narration through the Python Edge-TTS `VoiceEngine`; Bengali and English voice IDs are selected server-side. Voice quality and availability depend on the upstream voice service and network.
 - **Step navigation:** students can start, stop, and move through lesson steps.
 
 ## Current implementation notes
@@ -26,8 +26,8 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 - The board progressively reveals one character at a time at a slow teaching pace while speech synthesis narrates the same step.
 - When a lesson response arrives, board writing and voice narration start automatically; after both finish, playback advances through the remaining lesson steps automatically.
 - If speech synthesis is unavailable or the browser blocks speech, the board still writes automatically and remains readable; the interface reports unsupported voice where applicable.
-- Playback controls remain available to pause, resume from the current step, or restart. Speech availability and automatic playback behavior depend on browser/device policies and installed voices.
-- Speech synthesis depends on the browser, operating system, installed voices, and language support. Bengali voice availability is not guaranteed on every device.
+- Playback controls remain available to pause, resume from the current step, or restart. Audio playback depends on browser autoplay policy; audio generation depends on the Edge-TTS service and network.
+- The current voice provider is Edge-TTS, not browser `SpeechSynthesis`. It uses the configured Bengali and English neural voice IDs; it does not yet provide phoneme/word timestamps.
 - Reduced-motion preferences, keyboard focus visibility, semantic labels, scrollable chat history, and touch-friendly controls are included.
 - External font downloads are not required; local system font fallbacks keep the interface readable offline.
 
@@ -40,7 +40,7 @@ MindLoom is an adaptive learning workspace: students ask questions in chat, then
 | Mobile | Chat and board stack vertically; composer remains usable | Touch-first controls, responsive text |
 | Assistive settings | Visible focus and reduced-motion support | Semantic regions and status messages |
 
-Voice quality and available languages vary by browser/device. The interface remains usable without speech synthesis.
+Voice quality depends on the Edge-TTS upstream service and selected voice. The interface remains usable when audio generation or playback fails.
 
 ## Local development
 
@@ -138,3 +138,12 @@ Release checklist:
 - Wired the selected toolkit context into the Global AI Engine lesson prompt. The model is explicitly prohibited from claiming that a library executed unless a real adapter result is provided.
 - Added NumPy and SymPy to Python requirements because the existing graph specification module imports them. This makes the current math graph capability's runtime dependencies explicit.
 - Remaining implementation work: add and test real execution adapters for additional packages, a structured cross-subject diagram renderer, and voice/board word-level timing. These are not claimed as completed by the catalogue alone.
+
+
+### Shared diagram rendering update
+
+- Added a structured `diagram` draw type to the single Global AI Engine lesson contract. It accepts 2–8 labelled nodes and validated directed edges.
+- Added one reusable native SVG diagram renderer to the teaching board. It renders the same diagram contract for every subject; the renderer does not belong to a Mathematics or other subject engine.
+- The lesson generator may request a diagram for processes, structures, circuits, timelines, geometry sketches and concept maps when a visual is useful. The AI output is validated before the frontend renders it.
+- This is the first shared SVG renderer. Mermaid and Graphviz remain catalogued optional tools; their execution/rendering adapters are not yet integrated.
+- Corrected voice documentation: the current backend uses Edge-TTS through `src/engines/voice_engine.py`, not browser SpeechSynthesis. The board reveal follows audio duration proportionally, not exact word/phoneme timestamps, so true word-level synchronization remains future work.
