@@ -47,6 +47,10 @@ _HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "price_elasticity": _adapter("src.capabilities.economics", "_elasticity"),
     "series_resistance": _adapter("src.capabilities.electronics", "_series_resistance"),
     "distance_to_meters": _adapter("src.capabilities.astronomy", "_distance"),
+    "bangla_text_analysis": _adapter("src.capabilities.language", "_bangla_analysis"),
+    "english_text_analysis": _adapter("src.capabilities.language", "_english_analysis"),
+    "multilingual_text_profile": _adapter("src.capabilities.language", "_multilingual_profile"),
+    "music_chord_analysis": _adapter("src.capabilities.music", "_chord_analysis"),
 }
 
 
