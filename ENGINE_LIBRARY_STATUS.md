@@ -4,14 +4,14 @@
 
 The required target is exactly three explicit subject engines—Mathematics, Physics, and Chemistry—plus one shared Global Learning Engine for all other subjects and languages. Other domains must use flat, shared capabilities; they must not have their own subject-engine classes or independent subject pipelines. Diagram generation and language handling are shared capabilities.
 
-**Consolidation is not complete in the current repository.** The code still contains legacy subject-engine classes/modules for Biology, Geography, ICT, Statistics, Economics, Electronics, Astronomy, and Music. The library-status history also documents Bangla and English engines. `api/index.py` currently generates lessons through one shared `AIEngine`, but `src/engines/global_capabilities.py` still imports deterministic operation functions from several legacy subject-engine modules. Thus, one shared lesson model does not by itself prove the repository has only three explicit engines.
+**Consolidation is in progress.** The allowlisted runtime capability registry now loads deterministic operations from `src/capabilities/` (Physics, Chemistry, Biology, Geography, ICT, Statistics, Economics, Electronics, Astronomy), not from the legacy subject-engine modules. Regression tests assert that every non-symbolic operation is routed to a neutral `src.capabilities.*` module. The old domain engine-shaped classes and `GlobalCore` compatibility path still exist and have not yet been removed; therefore repository-wide consolidation is not complete. `api/index.py` lesson generation remains on the shared `AIEngine` with only Mathematics, Physics, and Chemistry adapters.
 
 Required next engineering work:
-1. Move reusable deterministic operations out of legacy subject-engine modules into neutral shared capability adapter modules.
-2. Update the router and capability contracts to use a flat allowlisted operation registry rather than defining extra subject engines.
-3. Remove legacy subject-engine classes and obsolete registrations only after all callers and tests have been migrated.
-4. Add tests that fail if any explicit subject-engine class other than MathematicsEngine, PhysicsEngine, or ChemistryEngine is present or registered.
-5. Run the complete test suite and verify each migrated adapter against real input/output cases before marking consolidation complete.
+1. **Done for runtime registry:** deterministic operation implementations have been copied into neutral `src/capabilities/` modules and the allowlisted runtime registry now imports those modules.
+2. **Partially done:** the lesson API uses the shared AI core and the runtime calculation registry is flat, but legacy `GlobalCore`/domain engine registrations remain.
+3. Remove legacy subject-engine classes and obsolete registrations only after every `GlobalCore` caller and test has been migrated.
+4. Extend architecture tests to cover the entire repository, not just the runtime capability registry.
+5. Run full CI and validate every migrated adapter with representative and invalid input/output cases before marking consolidation complete.
 
 A package being installed, a registry entry existing, or a prompt rubric being present is not proof that a library executed. Report execution only after a real adapter returns a validated result.
 
