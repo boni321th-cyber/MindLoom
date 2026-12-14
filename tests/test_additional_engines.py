@@ -21,6 +21,15 @@ class AdditionalEngineTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["result"]["language"], "en")
 
+    def test_statistics_engine_uses_scipy_pearsonr(self):
+        result = self.core.route("statistics", "pearson_correlation", {
+            "x": [1, 2, 3, 4, 5], "y": [2, 4, 5, 4, 5]})
+        self.assertTrue(result["ok"], result)
+        self.assertIn("SciPy", result["result"]["tool"])
+        self.assertIsNotNone(result["result"]["p_value"])
+        self.assertGreaterEqual(result["result"]["p_value"], 0)
+        self.assertLessEqual(result["result"]["p_value"], 1)
+
     def test_physics_engine_uses_pint_for_unit_conversion(self):
         result = self.core.route("physics", "unit_conversion", {
             "value": 1, "from_unit": "km", "to_unit": "m"})
