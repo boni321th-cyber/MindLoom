@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from src.ai_engine import AIEngine
 from src.engines.question_router import QuestionRouter
 from src.engines.voice_engine import VoiceEngine
+from src.engines.engine_dispatch import get_lesson_engine
 
 app = FastAPI(title="MindLoom API", version="1.0.1")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -50,7 +51,8 @@ async def health() -> dict[str, Any]:
         "service": "mindloom-api",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
         "engine_architecture": "one_global_reasoning_engine_with_domain_quality_rubrics_and_shared_capabilities",
-        "subject_engines": ["Global Learning Engine"],
+        "subject_engines": ["Mathematics Engine", "Physics Engine", "Chemistry Engine"],
+        "global_engine_subjects": "All subjects other than Mathematics, Physics, and Chemistry",
         "shared_capabilities": ["Multilingual language detection", "Shared diagram capability"],
     }
 
@@ -117,7 +119,8 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     intent = route.get("intent") or "explain"
     # Every subject uses the same Global Learning Engine; domain-specific rubrics
     # are selected inside its shared prompt, never by switching model pipelines.
-    lesson = ai.generate_lesson(
+    lesson_engine = get_lesson_engine(subject, global_engine=ai)
+    lesson = lesson_engine.generate_lesson(
         subject,
         payload.question,
         language,
@@ -144,8 +147,8 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
         "engine_execution": {
             "ok": True,
             "status": "global_engine_completed",
-            "engine": "Global Learning Engine",
-            "architecture": "one_global_reasoning_engine_with_domain_quality_rubrics",
+            "engine": getattr(lesson_engine, "ENGINE_NAME", "Global Learning Engine"),
+            "architecture": "three_subject_adapters_plus_shared_global_learning_engine",
             "executions": 1,
         },
         "capability_execution": capability_execution,
