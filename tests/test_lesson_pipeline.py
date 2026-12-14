@@ -53,7 +53,7 @@ class LessonPipelineTests(unittest.TestCase):
 
     def test_rejects_truncated_or_reserved_headers(self):
         self.assertFalse(_contains_mpeg_audio_frame(bytes.fromhex("FF FB 90 64")))
-        self.assertFalse(_contains_mpeg_audio_frame(bytes.fromhex("FF F3 90 64") + bytes(500)))
+        self.assertFalse(_contains_mpeg_audio_frame(bytes.fromhex("FF EB 90 64") + bytes(500)))
         self.assertFalse(_contains_mpeg_audio_frame(b"ID3"))
 
     def test_rejects_invalid_step_and_more_payload(self):
