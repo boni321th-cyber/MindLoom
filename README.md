@@ -211,3 +211,6 @@ Assessment integrity is additionally enforced server-side: when an attempt refer
 
 
 Practice completion recovery: after the final answer is saved, the UI now treats answer persistence and session completion as separate steps. If the completion request fails, the saved answer is not submitted again; the student can retry only the session-completion request. This avoids duplicate assessment attempts caused by retrying the final answer after a transient completion failure.
+
+
+Practice misconception classification: each starter MCQ now carries an explicit per-option error category for incorrect choices (concept, formula, calculation, or unit). The client submits that mapped category with the attempt, so the existing private error-pattern and recommendation pipeline can distinguish common mistake types instead of recording every wrong answer as `other`. Correct answers send no error category. These mappings are authored heuristics for the current two-question-per-subject starter bank; they are not AI-inferred diagnoses and the bank is not yet a complete NCTB/SSC curriculum bank.
