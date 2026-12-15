@@ -49,6 +49,48 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "invalid_kinematics_inputs"}
 
 
+def _pint_unit_conversion(payload: dict[str, Any]) -> dict[str, Any]:
+    """Convert a bounded allowlist of physical units with Pint dimensional checks."""
+    aliases = {
+        "m": "meter", "km": "kilometer", "cm": "centimeter", "mm": "millimeter",
+        "s": "second", "min": "minute", "h": "hour",
+        "kg": "kilogram", "g": "gram",
+        "n": "newton", "j": "joule", "w": "watt",
+        "pa": "pascal", "kpa": "kilopascal", "bar": "bar",
+        "l": "liter", "ml": "milliliter",
+        "k": "kelvin", "c": "degree_Celsius", "°c": "degree_Celsius",
+        "f": "degree_Fahrenheit", "°f": "degree_Fahrenheit",
+        "m/s": "meter / second", "km/h": "kilometer / hour",
+    }
+    try:
+        raw = payload["value"]
+        if isinstance(raw, bool):
+            raise ValueError
+        value = float(raw)
+        source = str(payload["from_unit"]).strip().lower()
+        target = str(payload["to_unit"]).strip().lower()
+        if not math.isfinite(value) or abs(value) > 1e100 or source not in aliases or target not in aliases:
+            raise ValueError
+        import pint
+        registry = pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
+        quantity = value * registry(aliases[source])
+        converted = quantity.to(registry(aliases[target]))
+        magnitude = float(converted.magnitude)
+        if not math.isfinite(magnitude):
+            raise ValueError
+        return {"ok": True, "input_value": value, "from_unit": source,
+                "converted_value": magnitude, "to_unit": target, "tool": "Pint"}
+    except ImportError:
+        return {"ok": False, "error": "pint_unavailable"}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
+        return {"ok": False, "error": "invalid_or_incompatible_unit_conversion"}
+    except Exception as exc:
+        # Pint raises dimensionality and undefined-unit exceptions from its own hierarchy.
+        if type(exc).__module__.startswith("pint"):
+            return {"ok": False, "error": "invalid_or_incompatible_unit_conversion"}
+        return {"ok": False, "error": "unit_conversion_failed", "detail": type(exc).__name__}
+
+
 def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
     try:
         raw_values = [p["force_n"], p["displacement_m"], p.get("angle_deg", 0.0), p["mass_kg"], p["speed_m_s"]]
@@ -81,4 +123,7 @@ class PhysicsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "work_and_energy", "Work by a constant force and translational kinetic energy",
             lambda: _work_energy, ("force_n", "displacement_m", "mass_kg", "speed_m_s")))
+        self.declare_capability(CapabilitySpec(
+            "unit_conversion", "Dimensional unit conversion using Pint",
+            lambda: _pint_unit_conversion, ("value", "from_unit", "to_unit"), version="1.0.0"))
 def create_engine()->PhysicsEngine: return PhysicsEngine()

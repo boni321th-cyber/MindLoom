@@ -76,3 +76,8 @@ _backups/
 *.backup
 *-backup
 *.before-*
+
+# Next.js build output and local dependencies
+.next/
+node_modules/
+tsconfig.tsbuildinfo

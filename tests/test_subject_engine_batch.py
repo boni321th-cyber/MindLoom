@@ -283,12 +283,14 @@ class SubjectEngineBatchTests(unittest.TestCase):
         from src.engines.global_core import get_global_core
         self.assertIs(get_global_core(), get_global_core())
 
-    def test_global_core_lazy_subject_routing(self):
+    def test_global_core_routes_without_subject_engine_instances(self):
         core = GlobalCore()
         self.assertEqual(core.health()["instantiated_subjects"], [])
         r = core.route("ict", "base_conversion", {"value": "1111", "source_base": 2, "target_base": 10})
+        self.assertTrue(r["ok"], r)
         self.assertEqual(r["result"]["result"], "15")
-        self.assertEqual(core.health()["instantiated_subjects"], ["ict"])
+        self.assertEqual(core.health()["instantiated_subjects"], [])
+        self.assertEqual(core.health()["subject_engine_instances"], 0)
 
     def test_orchestrator_executes_unified_subject_engine(self):
         from src.engines.execution_orchestrator import ExecutionOrchestrator
@@ -312,7 +314,7 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertIn("kinematics_recomputed", execution["validation"]["checks"])
 
     def test_global_core_rejects_unknown_subject(self):
-        self.assertEqual(GlobalCore().route("astronomy", "x", {})["status"], "unknown_subject")
+        self.assertEqual(GlobalCore().route("history", "x", {})["status"], "unknown_subject")
 
 
     def test_biology_sequence_analysis_handles_large_input_efficiently(self):

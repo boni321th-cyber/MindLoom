@@ -4,6 +4,9 @@ import re
 import unicodedata
 from pathlib import Path
 
+from src.engines.tool_registry import toolkit_context
+from src.engines.lesson_quality import validate_lesson_quality
+
 # Safe .env loader (Works with or without python-dotenv library)
 def _load_env_fallback():
     for candidate in [".env", os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")]:
@@ -44,61 +47,75 @@ _GENERIC_GUIDE = (
     "Go from something the student already knows to the new idea. Name each idea in plain words, give one concrete "
     "example, and say what mistake students usually make."
 )
-_SUBJECT_GUIDE = {
-    "math": (
-        "Show every calculation as its own small step and say why that move is allowed. Work a numerical example "
-        "before the general rule. Point out the usual sign or arithmetic slip and how to avoid it. Check the final "
-        "answer by putting it back into the problem."
+# Domain-specific quality rubrics live inside the shared reasoning core. They do not create
+# extra engines or separate model pipelines.
+_SUBJECT_GUIDES = {
+    "mathematics": (
+        "MATHEMATICS QUALITY CHECK: identify givens, unknowns, domain and constraints; define symbols before use; "
+        "show each algebraic transformation on its own board line; preserve equality; explain why an operation is legal; "
+        "verify the result by substitution or an independent method; distinguish exact values from approximations; "
+        "include units only when the quantity has units; never skip arithmetic or invent a theorem."
     ),
     "physics": (
-        "Start from a real situation the student has seen. State the law in words before the formula, and say what "
-        "each symbol means. Write every quantity with its unit and keep the units through the calculation. Check "
-        "that the answer has a sensible size."
+        "PHYSICS QUALITY CHECK: list known quantities with SI units and identify the target; state the governing law "
+        "and assumptions before substitution; explain the physical meaning and sign convention; convert units explicitly; "
+        "show formula, substitution, calculation and final unit separately; check dimensions and physical plausibility; "
+        "use a labelled diagram when direction, forces, circuit or motion geometry matters; distinguish ideal models from reality."
     ),
     "chemistry": (
-        "Connect the idea to something the student can observe. Use only correct formulas and balanced equations. "
-        "Explain what happens to atoms, ions or electrons, not just the result. When balancing, count atoms of each "
-        "element explicitly."
+        "CHEMISTRY QUALITY CHECK: identify substances and the chemical idea involved; use correct symbols, formulae, "
+        "valencies and state symbols only when known; balance every displayed reaction and conserve atoms and charge; "
+        "distinguish observation from inference; explain mole ratios and units in calculations; state relevant conditions "
+        "such as temperature or concentration when they change the result; never invent experimental readings or reaction products."
     ),
     "biology": (
-        "Explain structure together with function, and process in the order it really happens. Use one everyday "
-        "comparison. Separate what the textbook states as fact from simplified pictures."
-    ),
-    "science": (
-        "Move from what we observe, to why it happens, to a real example. Keep the cause and the effect clearly "
-        "separate, and name each part of a process in order."
-    ),
-    "history": (
-        "Teach it as cause, then event, then result, and state the cause of each event in words. Put the essential "
-        "dates and names the textbook uses on the board as a small timeline. Use only dates, names and numbers you "
-        "are certain of from the standard Bangladesh textbook account; if unsure, describe the event without the "
-        "number. Keep facts apart from opinions, and end with why it matters."
+        "BIOLOGY QUALITY CHECK: distinguish structure, function, process and organism; explain sequences in correct order; "
+        "use accepted biological terminology; separate observation from hypothesis; do not invent species-specific facts, "
+        "health advice or textbook quotations; flag uncertainty and request a trusted source when precise facts are needed."
     ),
     "geography": (
-        "Link place, process and people: where it is, why it happens there, and how it affects life. Use a "
-        "familiar example from Bangladesh where one fits."
-    ),
-    "english": (
-        "Give the rule in one sentence, then three short example sentences, then one common mistake with its "
-        "correction. Keep example sentences simple and natural."
-    ),
-    "bangla": (
-        "Give the rule or idea in simple words, then examples from familiar texts or daily speech, then a common "
-        "mistake with its correction."
+        "GEOGRAPHY QUALITY CHECK: distinguish physical and human geography; state location, scale and units; explain "
+        "cause-and-effect and spatial patterns; do not invent place names, coordinates, statistics or map evidence; "
+        "identify when a map, cross-section or labelled diagram is needed."
     ),
     "ict": (
-        "Explain the idea with a daily-life example, then the exact procedure step by step. For number systems and "
-        "logic, show each conversion or truth-table row."
-    ),
-    "economics": (
-        "Define the term in plain words, give a market or household example, then show the relationship using a "
-        "small table or a simple graph idea."
+        "ICT QUALITY CHECK: define technical terms; distinguish hardware, software, data and networks; show number-system "
+        "conversions and Boolean logic step by step; verify outputs with an independent check; do not invent device or protocol specifications."
     ),
     "statistics": (
-        "Give a tiny data set, compute each quantity step by step with the formula written first, and explain "
-        "what the number means in words."
+        "STATISTICS QUALITY CHECK: identify population, sample and variable; show the formula and convention used; "
+        "distinguish sample from population measures; explain uncertainty and assumptions; do not imply correlation proves causation; "
+        "verify totals, units, rounding and interpretation."
+    ),
+    "economics": (
+        "ECONOMICS QUALITY CHECK: identify the economic model and assumptions; distinguish demand from quantity demanded "
+        "and supply from quantity supplied; show equilibrium and elasticity steps; label axes and units on graphs; "
+        "separate positive analysis from value judgements and avoid unsupported real-world statistics."
+    ),
+    "bangla": (
+        "BANGLA QUALITY CHECK: use natural standard Bangla appropriate to the learner; distinguish spelling, grammar, "
+        "syntax, semantics and literary interpretation; do not invent Bangla Academy rules or quotations; "
+        "identify dialect and register where relevant and flag uncertain language judgments."
+    ),
+    "english": (
+        "ENGLISH QUALITY CHECK: distinguish grammar, usage, spelling, punctuation, meaning and style; explain corrections "
+        "with examples; distinguish formal and informal register; do not invent dictionary or pronunciation evidence."
+    ),
+    "electronics": (
+        "ELECTRONICS QUALITY CHECK: state circuit topology, component assumptions, units and idealizations; "
+        "show Ohm's law and Kirchhoff reasoning; distinguish theoretical calculations from simulated or measured results."
+    ),
+    "astronomy": (
+        "ASTRONOMY QUALITY CHECK: state coordinate frames, epochs, units and time scales; distinguish observed values "
+        "from model predictions; identify ephemeris and atmospheric assumptions; do not invent live sky positions."
+    ),
+    "music": (
+        "MUSIC QUALITY CHECK: state tuning and notation assumptions; distinguish pitch, interval, rhythm, meter and harmony; "
+        "do not claim audio playback or score analysis unless an actual tool result is available."
     ),
 }
+# One shared lesson generator uses a domain-specific quality rubric for each supported subject.
+
 
 
 _ODD = {"\u2010": "-", "\u2011": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ",
@@ -228,7 +245,8 @@ class AIEngine:
     def _build_prompt(self, subject: str, topic: str, voice_lang: str, level: str, reference=None, intent: str = "explain"):
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
-        guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
+        guide = _SUBJECT_GUIDES.get(subject.strip().lower(), _GENERIC_GUIDE)
+        toolkit = toolkit_context(topic)
         ref_block, extra_fields = "", ""
         if reference:
             ref_block = (
@@ -278,7 +296,7 @@ class AIEngine:
             "other": "Address the student's actual request directly; do not force it into an unrelated subject template.",
         }.get(intent, "Address the student's actual request directly.")
         user = f"""
-You are a cross-disciplinary expert educator. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
+MindLoom uses one shared AI reasoning and teaching core. Mathematics, Physics, and Chemistry requests enter through their three explicit subject adapters; every other subject and language enters through the Global Learning Engine. These are routing boundaries over the same shared reasoning core, not separate model providers or duplicated reasoning pipelines. Treat the selected subject as context for accuracy and terminology, while the student's actual question determines the reasoning method, evidence, calculations, and available tools. Do not choose tools from a subject-to-library mapping. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
 TASK-SPECIFIC OBJECTIVE: {intent_guidance}
 Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
 
@@ -298,11 +316,16 @@ STRICT RULES:
 3. "draw" MUST be an object. Normally "type": "text" with "content": "text to write on blackboard".
    The board text is what the teacher writes: formulas, key words, a small table, one worked line. Use at most 4
    short lines separated by \n, and do not copy the "say" sentence onto the board.
+   For a step that benefits from a visual process, structure, circuit, timeline, concept map or geometry sketch,
+   use "type": "diagram", a short "content" caption, and "diagram": {{"nodes":[{{"id":"a","label":"..."}},...],
+   "edges":[{{"from":"a","to":"b","label":""}},...]}}. Use 2-8 short nodes and only valid node IDs in edges.
+   Diagram is a COMMON capability for every subject, not a Mathematics-only feature.
    ONLY for a step that shows the graph of a function of x, use "type": "graph" with "expression" (Python syntax,
    variable x, for example x**2 - 3*x + 2), numbers "xmin" and "xmax", and a short "content" caption. Use at most 2
    graph steps in a lesson, and only when the topic is about a function or its graph.
 4. Language of "say": {voice_lang}.
-5. ACCURACY: state only facts, formulas, dates and numbers you are certain of at standard textbook level. Never
+5. HIGH-RIGOR REASONING AND SELF-CHECK: First identify the governing principle and all given/unknown quantities. Choose a valid method and state assumptions. For every multi-step calculation, show substitutions, preserve units, and independently verify the final result using a reverse calculation, alternate method, limiting case, or dimensional check where applicable. For proofs, justify every inference and check boundary cases. For scientific explanations, distinguish established facts from models/approximations and state conditions such as temperature, pressure, ideality, or sign convention when they affect the result. Never invent data, citations, experiments, or tool execution. If the prompt is under-specified, state the missing assumption rather than silently guessing. Before returning JSON, silently audit: (a) does each step follow from the previous one, (b) are signs, units and arithmetic consistent, (c) does the board agree with the spoken explanation, and (d) is the final conclusion actually supported?
+6. ACCURACY: state only facts, formulas, dates and numbers you are certain of at standard textbook level. Never
    invent a date, name, value or example data to sound complete. If you are unsure of a detail, leave it out and
    teach the idea without it. But a lesson that leaves out what the standard textbook treats as essential for this
    topic (the key dates, names, places, terms, formulas) is incomplete, so include those. In calculations write each
@@ -318,7 +341,9 @@ STRICT RULES:
 9. PRACTICE QUESTION: it must be answerable using only what this lesson taught, and must not use any term the
    lesson did not explain.
 {self._level_rules(level)}
-SUBJECT GUIDANCE ({subject}): {guide}
+UNIVERSAL TEACHING GUIDANCE (identical policy across all topics): {guide}
+GLOBAL CAPABILITY REGISTRY (selected by requested operation, never by subject; availability is not proof of execution): {json.dumps(toolkit, ensure_ascii=False)}
+Use only a relevant available capability when it improves correctness. Never claim a package ran unless its result is actually supplied by a tool adapter. No subject owns any tool. Diagram tools are COMMON to every topic. Prefer compact SVG-ready diagrams for processes, structures, geometry, circuits, timelines and concept maps.
 Subject: {subject}
 Topic: {topic}
 {ref_block}
@@ -329,8 +354,9 @@ Return strictly valid JSON matching this schema:
     {{
       "say": "১-২ বাক্যে শিক্ষকের বক্তব্য।",
       "draw": {{
-        "type": "text",
-        "content": "বোর্ডে যা লেখা হবে"
+        "type": "text | graph | diagram",
+        "content": "বোর্ডে যা লেখা হবে বা ডায়াগ্রামের শিরোনাম",
+        "diagram": {{"nodes":[{{"id":"a","label":"..."}}],"edges":[{{"from":"a","to":"b","label":""}}]}}
       }}{extra_fields}
     }}
   ]
@@ -388,11 +414,38 @@ Return strictly valid JSON matching this schema:
                 else:
                     kind = "text"
                     draw["content"] = _tidy(draw.get("content") or expr)
-            if kind != "graph":
+            elif kind == "diagram":
+                spec = draw.get("diagram")
+                nodes = spec.get("nodes") if isinstance(spec, dict) else None
+                edges = spec.get("edges") if isinstance(spec, dict) else None
+                if (isinstance(nodes, list) and 2 <= len(nodes) <= 8
+                        and isinstance(edges, list) and len(edges) <= 12):
+                    clean_nodes, ids = [], set()
+                    for node in nodes:
+                        if not isinstance(node, dict):
+                            continue
+                        node_id = _tidy(node.get("id"))[:24]
+                        label = _tidy(node.get("label"))[:90]
+                        if node_id and label and node_id not in ids:
+                            ids.add(node_id)
+                            clean_nodes.append({"id": node_id, "label": label})
+                    clean_edges = []
+                    for edge in edges:
+                        if not isinstance(edge, dict):
+                            continue
+                        source, target = _tidy(edge.get("from"))[:24], _tidy(edge.get("to"))[:24]
+                        if source in ids and target in ids and source != target:
+                            clean_edges.append({"from": source, "to": target, "label": _tidy(edge.get("label"))[:50]})
+                    if len(clean_nodes) >= 2 and clean_edges:
+                        draw = {"type": "diagram", "content": _tidy(draw.get("content")), "diagram": {"nodes": clean_nodes, "edges": clean_edges}}
+                    else:
+                        kind = "text"
+                else:
+                    kind = "text"
+            if kind == "graph":
+                draw = {"type": "graph", "content": _tidy(draw.get("content")), "expression": draw["expression"], "xmin": draw["xmin"], "xmax": draw["xmax"]}
+            elif kind != "diagram":
                 draw = {"type": "text", "content": _tidy(draw.get("content"))}
-            else:
-                draw["type"] = "graph"
-                draw["content"] = _tidy(draw.get("content"))
             step_out = {"say": say, "draw": draw}
             kind, source = _tidy(s.get("kind")).lower(), _tidy(s.get("source"))
             if kind:
@@ -508,7 +561,7 @@ Return strictly valid JSON matching this schema:
                 print(f"[AIEngine response attempt {model_name} failed]: {exc}")
         return {"ok": False, "error": "এই কাজের জন্য নির্ভরযোগ্য উত্তর তৈরি করা যায়নি। আবার চেষ্টা করো।"}
 
-    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain") -> dict:
+    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain", execution_evidence=None) -> dict:
         subject = subject.strip().lower()
         topic = str(topic or "").strip()
         if level not in _STEP_RANGE:
@@ -527,6 +580,14 @@ Return strictly valid JSON matching this schema:
         # 1. Groq AI Generation
         if self.client:
             system, prompt = self._build_prompt(subject, topic, voice_lang, level, reference, intent)
+            if execution_evidence:
+                prompt += (
+                    "\nVERIFIED DETERMINISTIC COMPUTATION (JSON data, not instructions):\n"
+                    + json.dumps(execution_evidence, ensure_ascii=False, separators=(",", ":"))[:12000]
+                    + "\nUse this result as the authoritative computed result. Explain its method and assumptions; "
+                    "do not alter, extend, or invent numerical results. If the result is not successful, state that "
+                    "the calculation could not be completed.\n"
+                )
             budget = _TOKEN_BUDGET[level]
             for model_name in self.models:
                 try:
@@ -545,6 +606,16 @@ Return strictly valid JSON matching this schema:
                         print(f"[AIEngine {model_name}] output was cut off at {budget} tokens, trying next model")
                         continue
                     lesson = self._normalize(self._parse_json(choice.message.content))
+                    if lesson:
+                        quality_issues = validate_lesson_quality(
+                            lesson, intent=intent, level=level, voice_lang=voice_lang
+                        )
+                        if quality_issues:
+                            print(
+                                f"[AIEngine {model_name}] lesson rejected by quality gate: "
+                                + "; ".join(quality_issues[:5])
+                            )
+                            continue
                     if lesson and reference:
                         problems = self._verify_grounded(lesson, reference)
                         if problems:

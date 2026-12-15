@@ -89,20 +89,51 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
             return {"ok": False, "error": "correlation_undefined_for_constant_variable"}
         cross = sum(a * b for a, b in zip(dx, dy))
         covariance = cross / len(x)
-        coefficient = cross / sqrt(sx * sy)
-        if not isfinite(covariance) or not isfinite(coefficient):
+        try:
+            from scipy.stats import pearsonr
+            scipy_result = pearsonr(x, y)
+            coefficient = float(scipy_result.statistic)
+            p_value = float(scipy_result.pvalue)
+            tool = "SciPy scipy.stats.pearsonr"
+        except ImportError:
+            coefficient = cross / sqrt(sx * sy)
+            p_value = None
+            tool = "validated_standard_library_fallback"
+        if not isfinite(covariance) or not isfinite(coefficient) or (p_value is not None and not isfinite(p_value)):
             return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
         # Floating-point rounding can put a mathematically bounded coefficient
         # a few ulps outside [-1, 1].
         coefficient = min(1.0, max(-1.0, coefficient))
         return {
             "ok": True, "n": len(x), "pearson_r": coefficient,
+            "p_value": p_value, "tool": tool,
             "population_covariance": covariance,
-            "interpretation_limit": "Correlation measures linear association; it does not establish causation.",
+            "interpretation_limit": "Correlation measures linear association; it does not establish causation. A p-value does not measure effect size.",
         }
     except (KeyError, TypeError, ValueError, OverflowError):
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
 
+
+def _linear_regression(payload: dict[str, Any]) -> dict[str, Any]:
+    """Fit ordinary least squares with statsmodels and expose key diagnostics."""
+    try:
+        x = _numeric_list(payload["x"], minimum=3)
+        y = _numeric_list(payload["y"], minimum=3)
+        if len(x) != len(y) or len(set(x)) < 2:
+            raise ValueError("regression_requires_equal_pairs_and_variable_x")
+        import statsmodels.api as sm
+        fit = sm.OLS(y, sm.add_constant(x, has_constant="add")).fit()
+        return {"ok": True, "intercept": float(fit.params[0]), "slope": float(fit.params[1]),
+                "r_squared": float(fit.rsquared), "adjusted_r_squared": float(fit.rsquared_adj),
+                "standard_errors": [float(v) for v in fit.bse],
+                "p_values": [float(v) for v in fit.pvalues], "n": len(x),
+                "tool": "statsmodels OLS",
+                "assumptions": ["linear relationship", "independent errors", "constant error variance for conventional standard errors"],
+                "caution": "Observational association does not establish causation."}
+    except ImportError:
+        return {"ok": False, "error": "statsmodels_unavailable"}
+    except (KeyError, TypeError, ValueError, OverflowError, ArithmeticError):
+        return {"ok": False, "error": "invalid_linear_regression_inputs"}
 
 class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
@@ -113,6 +144,9 @@ class StatisticsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "frequency_table", "Ungrouped frequency distribution",
             lambda: _frequency, ("values",), version="1.1.0"))
+        self.declare_capability(CapabilitySpec(
+            "linear_regression", "Fit OLS regression with diagnostics",
+            lambda: _linear_regression, ("x", "y"), version="1.0.0"))
         self.declare_capability(CapabilitySpec(
             "pearson_correlation", "Pearson correlation and covariance",
             lambda: _correlation, ("x", "y"), version="1.1.0"))

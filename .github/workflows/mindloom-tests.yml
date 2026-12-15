@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "work/**", "vercel-native-migration"]
+    branches: [main, "work/**", "vercel-native-migration", "fix/global-engine-routing-clarification"]
 
 jobs:
   unit-tests:
@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install symbolic math test dependency
-        run: python -m pip install sympy numpy Pint pymunk pypdf fastapi pydantic groq python-dotenv httpx
+        run: python -m pip install sympy numpy scipy lingua-language-detector Pint pymunk pypdf fastapi pydantic groq python-dotenv httpx edge-tts biopython statsmodels
       - name: Run standard-library unit tests
         run: python -m unittest discover -s tests -v
 
@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install runtime dependencies
-        run: python -m pip install groq python-dotenv sympy numpy Pint pymunk pypdf python-docx
+        run: python -m pip install groq python-dotenv sympy numpy scipy lingua-language-detector Pint pymunk pypdf python-docx edge-tts biopython statsmodels
       - name: Run 10 sequential topic tests per subject (80 total)
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -52,6 +52,6 @@ jobs:
         with:
           node-version: "22"
       - name: Install frontend dependencies
-        run: npm install
+        run: npm ci
       - name: Build Next.js frontend
         run: npm run build

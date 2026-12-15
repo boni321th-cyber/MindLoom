@@ -27,14 +27,14 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(self.engine.prepare_text("  বিয়োগ  "), "বিয়োগ")
 
     def test_cache_key_uses_sha256_and_returns_cached_audio(self):
-        fake = Path(self.temp.name) / "fake.mp3"
-        fake.write_bytes(b"ID3-fake-audio")
-        with patch.object(self.engine, "_generate", side_effect=lambda text, voice, path: path.write_bytes(b"ID3-fake-audio")) as generate:
+        valid_mp3 = bytes.fromhex("FF FB 90 64") + bytes(413)
+        with patch.object(self.engine, "_generate", side_effect=lambda text, voice, path: path.write_bytes(valid_mp3)) as generate:
             first = self.engine.generate_voice("Hello", "english")
             second = self.engine.generate_voice("Hello", "english")
+        self.assertIsNotNone(first)
         self.assertEqual(first, second)
         self.assertEqual(first.suffix, ".mp3")
-        self.assertEqual(first.stat().st_size, len(b"ID3-fake-audio"))
+        self.assertEqual(first.read_bytes(), valid_mp3)
         generate.assert_called_once()
 
     def test_provider_failure_is_reported_and_not_cached(self):
@@ -44,8 +44,10 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(list(Path(self.temp.name).glob("*.mp3")), [])
 
     def test_language_aliases(self):
-        with patch.object(self.engine, "_generate", side_effect=lambda text, voice, path: path.write_bytes(b"audio")) as generate:
-            self.engine.generate_voice("হ্যালো", "বাংলা")
+        valid_mp3 = bytes.fromhex("FF FB 90 64") + bytes(413)
+        with patch.object(self.engine, "_generate", side_effect=lambda text, voice, path: path.write_bytes(valid_mp3)) as generate:
+            generated = self.engine.generate_voice("হ্যালো", "বাংলা")
+        self.assertIsNotNone(generated)
         self.assertEqual(generate.call_args.args[1], "bn-IN-TanishaaNeural")
 
 

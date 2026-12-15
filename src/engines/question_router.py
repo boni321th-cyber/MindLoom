@@ -3,27 +3,33 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "biology": {
-        "domain_query": ({"query"}, set()),"dna_sequence_analysis": ({"sequence"}, set())},
-    "geography": {
+    "mathematics": {
         "domain_query": ({"query"}, set()),
-        "great_circle_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
-        "spherical_polygon_area": ({"coordinates"}, set()),
-    },
-    "chemistry": {
-        "domain_query": ({"query"}, set()),
-        "molecule_analysis": ({"smiles"}, set()),
-        "reaction_balance": ({"reactants", "products"}, set()),
-        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
+        "linear_equation": ({"equation"}, set()),
     },
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
         "linear_kinematics": ({"initial_velocity_m_s", "acceleration_m_s2", "time_s"}, set()),
         "work_and_energy": ({"force_n", "displacement_m", "mass_kg", "speed_m_s"}, {"angle_deg"}),
+        "unit_conversion": ({"value", "from_unit", "to_unit"}, set()),
     },
-    "mathematics": {
-        "domain_query": ({"query"}, set()),"linear_equation": ({"equation"}, set())},
+    "chemistry": {
+        "domain_query": ({"query"}, set()),
+        "reaction_balance": ({"reactants", "products"}, set()),
+        "molecule_analysis": ({"smiles"}, set()),
+        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
+    },
+    "biology": {
+        "domain_query": ({"query"}, set()),
+        "dna_sequence_analysis": ({"sequence"}, set()),
+        "dna_translation": ({"sequence"}, set()),
+    },
+    "geography": {
+        "domain_query": ({"query"}, set()),
+        "great_circle_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
+        "spherical_polygon_area": ({"coordinates"}, set()),
+    },
     "ict": {
         "domain_query": ({"query"}, set()),
         "base_conversion": ({"value", "source_base", "target_base"}, set()),
@@ -41,13 +47,31 @@ _ENGINE_CONTRACTS = {
         "market_equilibrium": ({"demand_intercept", "demand_slope", "supply_intercept", "supply_slope"}, set()),
         "price_elasticity": ({"quantity_initial", "quantity_final", "price_initial", "price_final"}, set()),
     },
+    "bangla": {
+        "domain_query": ({"query"}, set()),
+    },
+    "english": {
+        "domain_query": ({"query"}, set()),
+    },
+    "electronics": {
+        "domain_query": ({"query"}, set()),
+        "series_resistance": ({"resistances_ohm", "voltage_v"}, set()),
+    },
+    "astronomy": {
+        "domain_query": ({"query"}, set()),
+        "distance_to_meters": ({"value"}, {"unit"}),
+    },
+    "music": {
+        "domain_query": ({"query"}, set()),
+    },
 }
 
 
 _ALLOWED_SUBJECTS = {
     "math", "mathematics", "physics", "chemistry", "biology", "geography",
-    "ict", "economics", "statistics", "history", "bangla",
-    "english", "science", "general",
+    "ict", "economics", "statistics", "history", "bangla", "bengali",
+    "english", "electronics", "electronic", "astronomy", "music", "song",
+    "science", "general",
 }
 
 
@@ -84,8 +108,7 @@ class QuestionRouter:
             "graph_expression must be a single-variable function expression copied verbatim, otherwise empty. "
             "expression must be a plain numeric arithmetic expression copied from the student's question "
             "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
-            "subject must be one of math, physics, chemistry, biology, geography, ict, economics, "
-            "statistics, history, bangla, english, science, general. "
+            "subject must be one of mathematics, physics, chemistry, biology, geography, ict, statistics, economics, bangla, english, electronics, astronomy, music, or general. "
             "intent must be one of explain, solve, calculate, prove, compare, analyze, summarize, "
             "translate, create, or other. "
             "level must be beginner, intermediate, or advanced; infer only when evidence exists, "
@@ -126,6 +149,18 @@ class QuestionRouter:
                 engine_payload = data.get("engine_payload")
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
+                if subject == "math":
+                    subject = "mathematics"
+                elif subject == "geo":
+                    subject = "geography"
+                elif subject == "bengali":
+                    subject = "bangla"
+                elif subject == "electronic":
+                    subject = "electronics"
+                elif subject == "song":
+                    subject = "music"
+                if subject not in _ENGINE_CONTRACTS and subject != "general":
+                    subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
                     level = "beginner"
                 if intent not in {
@@ -133,14 +168,6 @@ class QuestionRouter:
                     "analyze", "summarize", "translate", "create", "other"
                 }:
                     intent = "explain"
-                if data.get("clarification_needed"):
-                    return {
-                        "ok": False,
-                        "needs_clarification": True,
-                        "error": str(data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?"),
-                        "subject": subject,
-                        "intent": intent,
-                    }
                 if not topic:
                     topic = question
                 if expression:
@@ -235,6 +262,8 @@ class QuestionRouter:
                     "engine_capability": engine_capability,
                     "engine_payload": engine_payload if engine_capability else {},
                     "router_model": model,
+                    "clarification_suggested": bool(data.get("clarification_needed")),
+                    "clarification": str(data.get("clarification") or "").strip(),
                 }
             except Exception as exc:
                 last_error = exc
