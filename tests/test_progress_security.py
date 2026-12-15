@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from api.index import _db_request, _verified_student
+from api.index import AttemptCreate, _db_request, _record_assessment, _verified_student
 
 
 class ProgressSecurityBoundaryTests(unittest.TestCase):
@@ -51,6 +51,22 @@ class ProgressSecurityBoundaryTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as caught:
                 _verified_student("Bearer accepted-token")
             self.assertEqual(caught.exception.status_code, 401)
+
+    def test_attempt_cannot_be_attached_to_another_students_session(self):
+        payload = AttemptCreate(
+            session_id="foreign-session",
+            subject="mathematics",
+            topic_key="linear-equations",
+            skill_key="linear-equations",
+            is_correct=False,
+            error_code="other",
+        )
+        with patch("api.index._db_request", return_value=[]) as db:
+            with self.assertRaises(HTTPException) as caught:
+                _record_assessment(payload, "verified-student-a")
+        self.assertEqual(caught.exception.status_code, 404)
+        self.assertEqual(db.call_count, 1)
+        self.assertEqual(db.call_args.kwargs["params"]["student_id"], "eq.verified-student-a")
 
     def test_database_secret_is_sent_only_as_apikey_not_bearer(self):
         fake = SimpleNamespace(status_code=200, content=b"[]", json=lambda: [])
