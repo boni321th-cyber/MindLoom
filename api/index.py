@@ -252,9 +252,15 @@ def _create_learning_session(payload: SessionCreate, student_id: str):
 def _record_assessment(payload: AttemptCreate, student_id: str):
     if payload.session_id:
         owned = _db_request("GET", "learning_sessions",
-            params={"id": f"eq.{payload.session_id}", "student_id": f"eq.{student_id}", "select": "id", "limit": "1"})
+            params={"id": f"eq.{payload.session_id}", "student_id": f"eq.{student_id}",
+                    "select": "id,subject,topic_key", "limit": "1"})
         if not owned:
             raise HTTPException(status_code=404, detail="Learning session was not found.")
+        # Keep assessment metadata bound to the session that the student actually started.
+        # This prevents attempts being silently attributed to another subject or topic.
+        session = owned[0]
+        if session.get("subject") != payload.subject or session.get("topic_key") != payload.topic_key.strip():
+            raise HTTPException(status_code=409, detail="Assessment subject or topic does not match the learning session.")
     base = {
         "student_id": student_id, "session_id": payload.session_id,
         "subject": payload.subject, "topic_key": payload.topic_key.strip(),
