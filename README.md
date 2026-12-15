@@ -71,7 +71,7 @@ Scoring includes lesson structure, required-concept coverage, spoken explanation
 
 ## Student data, progress roadmap, and deployment foundation
 
-The student-data foundation uses Supabase PostgreSQL in project `qegzcuofhstbywalmvxw`. The additive schema is versioned in `supabase/migrations/` and contains:
+The student-data foundation uses Supabase PostgreSQL in project `qegzcuofhstbywalmvxw`. The additive schema is versioned in `supabase/migrations/` and contains 13 supported subject labels for progress tracking (Mathematics, Physics, Chemistry, Biology, Geography, ICT, Statistics, Economics, Bangla, English, Electronics, Astronomy, and Music). These are learning categories routed through the single Global Learning Engine except for the three explicit Mathematics, Physics, and Chemistry lesson adapters. The 2026-12-15 migration widens subject constraints without creating additional engines. The schema contains:
 
 - `student_profiles`: minimal profile preferences and grade band.
 - `learning_sessions`: subject/topic/level and lesson completion.
@@ -88,7 +88,7 @@ All six tables have Row Level Security enabled. Student-facing policies only per
 - `POST /api/progress/sessions/{session_id}/complete` — mark only the signed-in student's own session as completed.
 - `GET /api/progress/roadmap` — retrieve the signed-in student's sessions, mastery, recurring errors, and pending recommendations.
 
-Every endpoint requires a Supabase access token in the `Authorization: Bearer` header. The API verifies it against Supabase Auth's `/auth/v1/user` endpoint and derives the student ID from that verified identity; clients cannot choose another student's ID. The API uses the server-only legacy `service_role` key for database writes, so it must only exist in Render's secret environment and must never be sent to a browser. Mastery uses a rolling window of the 50 most recent attempts for that skill; the system does not label a student weak until at least three attempts exist and the rolling score is below 60%.
+Every endpoint requires a Supabase access token in the `Authorization: Bearer` header. The API verifies it against Supabase Auth's `/auth/v1/user` endpoint and derives the student ID from that verified identity; clients cannot choose another student's ID. The API uses the server-only Supabase secret key for database writes, so it must only exist in Render's secret environment and must never be sent to a browser. Mastery uses a rolling window of the 50 most recent attempts for that skill; the system does not label a student weak until at least three attempts exist and the rolling score is below 60%.
 
 **Frontend progress experience:** the authenticated `/progress` page now displays lesson counts, skills and recorded answers, a same-grade comparative position when evidence thresholds are met, and per-skill diagnostic summaries. Students can save their grade through the authenticated backend. Position is not shown as a fabricated rank: a student needs at least 10 recorded attempts across at least 3 skills, and a comparison cohort needs at least 10 eligible students from the same grade. The API exposes only aggregate cohort size and the student's own rank/percentile; it does not expose classmates' names or scores.
 
@@ -103,7 +103,7 @@ Every endpoint requires a Supabase access token in the `Authorization: Bearer` h
 - `GROQ_API_KEY`
 - `SUPABASE_URL`
 - `SUPABASE_PUBLISHABLE_KEY` (or legacy anon key for Auth user verification)
-- `SUPABASE_SERVICE_ROLE_KEY` (legacy server-only service_role JWT for PostgREST writes)
+- `SUPABASE_SECRET_KEY` (server-only `sb_secret_...` key for PostgREST writes; never expose to clients)
 - `MINDLOOM_ALLOWED_ORIGINS` (comma-separated exact frontend origins)
 
 The Render service has not been provisioned or deployed by this repository change. Confirm the Blueprint's service name, plan, region, and expected cost in Render before creating it.
@@ -114,7 +114,7 @@ The Render service has not been provisioned or deployed by this repository chang
 - Render: FastAPI service; `uvicorn[standard]` is included for the ASGI runtime.
 - Supabase: Auth and PostgreSQL with RLS.
 
-Render service provisioning and deployment are not claimed complete. Configure server-only values in Render (at minimum `GROQ_API_KEY`, `SUPABASE_URL`, and a server-side Supabase secret key after JWT verification is implemented). Configure `MINDLOOM_ALLOWED_ORIGINS` to the exact deployed Vercel origin. Do not put secrets in GitHub, client bundles, screenshots, or chat messages.
+Render service provisioning and deployment are not claimed complete. Configure server-only values in Render (at minimum `GROQ_API_KEY`, `SUPABASE_URL`, and a server-side Supabase secret key after Auth token verification is implemented). Configure `MINDLOOM_ALLOWED_ORIGINS` to the exact deployed Vercel origin. Do not put secrets in GitHub, client bundles, screenshots, or chat messages.
 
 ## Frontend and teaching board
 
