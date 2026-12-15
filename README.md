@@ -98,7 +98,7 @@ Every endpoint requires a Supabase access token in the `Authorization: Bearer` h
 
 ### Render Blueprint and server configuration
 
-`render.yaml` defines a Python web service using `uvicorn api.index:app`. To provision it, connect the repository in Render and review the Blueprint before applying it. Supply these environment values in Render's secret/configuration UI; do not commit them:
+`render.yaml` defines a Python web service using `uvicorn api.index:app`. The connected Render service is configured to deploy branch `fix/global-engine-routing-clarification` from this repository, with build command `pip install -r requirements.txt` and start command `uvicorn api.index:app --host 0.0.0.0 --port $PORT`. The configured service URL is `https://mindloom-6uy2.onrender.com`. Keep environment values in Render's secret/configuration UI; do not commit them:
 
 - `GROQ_API_KEY`
 - `SUPABASE_URL`
@@ -114,7 +114,7 @@ The Render service has not been provisioned or deployed by this repository chang
 - Render: FastAPI service; `uvicorn[standard]` is included for the ASGI runtime.
 - Supabase: Auth and PostgreSQL with RLS.
 
-Render service provisioning and deployment are not claimed complete. Configure server-only values in Render (at minimum `GROQ_API_KEY`, `SUPABASE_URL`, and a server-side Supabase secret key after Auth token verification is implemented). Configure `MINDLOOM_ALLOWED_ORIGINS` to the exact deployed Vercel origin. Do not put secrets in GitHub, client bundles, screenshots, or chat messages.
+The Render service configuration and Supabase project are provisioned. The latest checked Render environment contained the Supabase URL, publishable key, and server secret key names; `GROQ_API_KEY` was not present at that check, so AI lesson generation remains unconfigured until the owner adds it directly in Render. The live deploy and browser-based student signup flow still require separate verification. Configure `MINDLOOM_ALLOWED_ORIGINS` to the exact deployed Vercel origin. Do not put secrets in GitHub, client bundles, screenshots, or chat messages.
 
 ## Frontend and teaching board
 
@@ -191,3 +191,12 @@ The progress proxy is implemented. The workspace creates a learning session when
 - `GET /api/progress/roadmap` includes per-skill weakness diagnostics, recent accuracy movement, median response time when present, repeated error type, confidence level, and a next action.
 - The Mathematics, Physics and Chemistry adapters share one `AIEngine` but now select different domain-specific quality rubrics for proof/calculation checking, SI units/dimensional reasoning, and chemical formula/reaction conservation.
 - Automatic assessment generation, marking, and submission from the lesson UI remain unfinished. An empty diagnostic panel is not proof of strong performance.
+
+
+### Student progress security tests
+
+`tests/test_progress_security.py` adds regression coverage for the student-data trust boundary:
+- Missing, malformed, oversized, expired, and identity-less bearer tokens are rejected.
+- Auth verification uses the Supabase publishable key and asks Supabase Auth to validate the supplied access token.
+- The server-side database secret is sent only as the PostgREST `apikey` header, never as a bearer token.
+- These are mocked boundary tests; they do not replace a real two-account isolation test against Supabase.
