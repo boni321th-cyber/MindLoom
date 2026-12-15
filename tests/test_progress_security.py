@@ -68,6 +68,21 @@ class ProgressSecurityBoundaryTests(unittest.TestCase):
         self.assertEqual(db.call_count, 1)
         self.assertEqual(db.call_args.kwargs["params"]["student_id"], "eq.verified-student-a")
 
+    def test_attempt_subject_and_topic_must_match_owned_session(self):
+        payload = AttemptCreate(
+            session_id="owned-session",
+            subject="physics",
+            topic_key="wrong-topic",
+            skill_key="newtons-second-law",
+            is_correct=True,
+        )
+        owned_session = [{"id": "owned-session", "subject": "physics", "topic_key": "motion"}]
+        with patch("api.index._db_request", return_value=owned_session) as db:
+            with self.assertRaises(HTTPException) as caught:
+                _record_assessment(payload, "verified-student-a")
+        self.assertEqual(caught.exception.status_code, 409)
+        self.assertEqual(db.call_count, 1)
+
     def test_database_secret_is_sent_only_as_apikey_not_bearer(self):
         fake = SimpleNamespace(status_code=200, content=b"[]", json=lambda: [])
         with patch.dict(os.environ, {
