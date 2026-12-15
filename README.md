@@ -208,3 +208,6 @@ The progress security suite also verifies that an assessment attempt cannot be a
 
 
 Assessment integrity is additionally enforced server-side: when an attempt references a learning session, the backend checks that the session belongs to the verified student and that the submitted subject and topic key exactly match the session metadata. A mismatch is rejected with HTTP 409 before an assessment row is inserted. Regression tests cover both cross-student session attachment and same-student subject/topic mismatches.
+
+
+Practice completion recovery: after the final answer is saved, the UI now treats answer persistence and session completion as separate steps. If the completion request fails, the saved answer is not submitted again; the student can retry only the session-completion request. This avoids duplicate assessment attempts caused by retrying the final answer after a transient completion failure.
