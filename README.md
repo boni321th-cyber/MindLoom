@@ -94,7 +94,7 @@ Every endpoint requires a Supabase access token in the `Authorization: Bearer` h
 
 **Weakness-analysis rules:** the roadmap combines mastery, recent answer history, recent-vs-previous accuracy, median response time when available, and recurring error categories (concept, formula, calculation, unit, reasoning, careless). It includes evidence-confidence labels and does not label a skill weak before 3 attempts. This is a diagnostic layer over recorded assessment data, not proof of a student's ability.
 
-**Still not complete:** the chat lesson UI does not yet present a verified interactive quiz or automatically submit marked answers to `/api/progress/attempts`. Until that assessment flow is built and tested, the dashboard can only analyze attempts already recorded through an integrated client/API; new students may correctly see an empty-state message. Email-confirmation UX and full end-to-end security testing also remain outstanding.
+**Assessment flow status:** the authenticated `/practice` page now provides a two-question MCQ practice session for all 13 supported subject categories. It creates a learning session, submits each selected answer to `/api/progress/attempts`, displays the answer explanation, records response time, and marks the session complete after the final answer. The answer bank is currently a small static starter set (two questions per subject), not a curriculum-complete or AI-generated assessment bank. The main chat lesson UI still does not automatically generate and mark diagnostic questions. Live two-account isolation, email-confirmation UX, and full end-to-end browser testing remain outstanding.
 
 ### Render Blueprint and server configuration
 
@@ -200,3 +200,8 @@ The progress proxy is implemented. The workspace creates a learning session when
 - Auth verification uses the Supabase publishable key and asks Supabase Auth to validate the supplied access token.
 - The server-side database secret is sent only as the PostgREST `apikey` header, never as a bearer token.
 - These are mocked boundary tests; they do not replace a real two-account isolation test against Supabase.
+
+
+### Assessment API ownership regression
+
+The progress security suite also verifies that an assessment attempt cannot be attached to a learning session owned by another student. The backend performs an explicit session lookup scoped by both the session ID and the verified student's ID before inserting the attempt. This is a mocked regression test; production account-to-account isolation still needs an end-to-end test.
