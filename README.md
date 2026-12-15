@@ -205,3 +205,6 @@ The progress proxy is implemented. The workspace creates a learning session when
 ### Assessment API ownership regression
 
 The progress security suite also verifies that an assessment attempt cannot be attached to a learning session owned by another student. The backend performs an explicit session lookup scoped by both the session ID and the verified student's ID before inserting the attempt. This is a mocked regression test; production account-to-account isolation still needs an end-to-end test.
+
+
+Assessment integrity is additionally enforced server-side: when an attempt references a learning session, the backend checks that the session belongs to the verified student and that the submitted subject and topic key exactly match the session metadata. A mismatch is rejected with HTTP 409 before an assessment row is inserted. Regression tests cover both cross-student session attachment and same-student subject/topic mismatches.
