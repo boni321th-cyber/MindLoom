@@ -5,7 +5,10 @@ from src.engines.geography_engine import GeographyEngine
 
 class GeographyEngineTests(unittest.TestCase):
     def setUp(self):
-        self.engine = GeographyEngine()
+        self.engine = GeographyEngine(
+            reviewer_authorizer=lambda reviewer, passage_id, decision, rationale:
+                reviewer == "test reviewer" and passage_id == "p1"
+        )
 
     def test_no_chapter_or_topic_seed_data_exists(self):
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
