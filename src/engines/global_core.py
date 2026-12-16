@@ -96,8 +96,8 @@ class GlobalCore:
                 "registered_subject_engines": list(self.subjects),
                 "global_ai_subjects": list(self.global_ai_subjects),
                 "shared_global_capabilities": ["safe_arithmetic", "symbolic_math",
-                                               "graph_engine", "diagram_tools",
-                                               "document_ocr"],
+                                               "graph_engine", "diagram_lesson",
+                                               "pdf_knowledge_ingestion"],
                 "instantiated_subjects": sorted(self._instances),
             }
 
