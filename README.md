@@ -271,3 +271,19 @@ The visible subject names contain no engine or implementation labels. The select
 subject is submitted to the FastAPI lesson endpoint and takes precedence over automatic
 subject detection. Mathematics, Physics and Chemistry retain their dedicated processing;
 all other subjects use the shared global AI system.
+
+
+## Supabase API key header compatibility
+
+The browser uses the publishable key as its `apikey` value and sends the
+signed-in student's Auth access token as `Authorization: Bearer <user-jwt>`.
+The FastAPI backend uses the server-only `SUPABASE_SECRET_KEY` only in the
+`apikey` header for privileged PostgREST requests. A modern `sb_secret_...`
+key is not a JWT and must never be sent as a Bearer token. This keeps the
+student JWT and server privilege boundary separate.
+
+The current Supabase project URL has a public build-time fallback in
+`next.config.ts`; `NEXT_PUBLIC_SUPABASE_URL` can still override it. The
+publishable key remains configured using the existing
+`NEXT_SUPABASE_PUBLISHABLE_KEY` variable name. Never put the secret key in a
+`NEXT_PUBLIC_*` variable.
