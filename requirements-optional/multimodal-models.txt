@@ -1,0 +1,9 @@
+# Isolated model worker only. Install a compatible PyTorch build separately for the target CPU/GPU.
+# Model weights and datasets must be selected, reviewed, and licensed independently.
+transformers>=4.45,<6
+datasets>=3,<5
+evaluate>=0.4,<1
+accelerate>=1,<2
+timm>=1,<2
+safetensors>=0.4,<1
+huggingface-hub>=0.26,<2
