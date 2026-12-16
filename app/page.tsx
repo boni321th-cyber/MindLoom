@@ -24,7 +24,7 @@ type Progress = {
 type QuizQuestion = { id: string; question: string; options: string[] };
 type QuizFeedback = { is_correct: boolean; explanation: string; mastery?: { mastery_score: number } };
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\\/+$/, "");
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/+$/, "");
 function apiUrl(path: string) {
   return `${API_BASE_URL}${path}`;
 }
