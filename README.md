@@ -794,3 +794,16 @@ executed or achieved expert-level factual accuracy. See
 `tests/subject_topic_benchmark.py`,
 `tests/test_subject_topic_quality.py`, and
 `docs/LEARNING_LIBRARY_CATALOG.md`.
+
+
+### Shared engine contract hardening across all 25 subjects (2026-12-16)
+
+Hardened the source-grounded base inherited by every subject engine: source
+passage ingestion now rejects non-text/coerced fields and oversized batches,
+PDF page ingestion rejects booleans and malformed page text, and original
+filename provenance is preserved. The shared demand-driven capability layer
+now validates declarations and rejects non-text capability identifiers.
+New tests exercise the common contracts across all 25 registered engines.
+These changes improve safety and consistency; they do not falsely add domain
+expertise to source-only engines. See
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`.
