@@ -45,6 +45,7 @@ def _orchestrator() -> ExecutionOrchestrator:
 
 class LessonRequest(BaseModel):
     question: str = Field(min_length=1, max_length=6000)
+    subject: str = Field(default="general", pattern="^(general|mathematics|physics|chemistry|biology|english|bangla|geography|ict|electronics|astronomy|statistics|economics|history|science|music)$")
     level: str | None = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
 
 
@@ -147,6 +148,17 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
         return {"ok": False, "stage": "question_routing",
                 "error": route.get("error", "প্রশ্নটি বোঝা যায়নি।"),
                 "needs_clarification": bool(route.get("needs_clarification"))}
+
+    # A deliberate UI selection takes precedence over automatic subject detection.
+    selected_subject = payload.subject.strip().lower()
+    if selected_subject != "general":
+        route["subject"] = selected_subject
+        if selected_subject in {"mathematics", "physics", "chemistry"}:
+            route["engine_capability"] = "domain_query"
+            route["engine_payload"] = {"query": payload.question}
+        else:
+            route["engine_capability"] = ""
+            route["engine_payload"] = {}
 
     level = payload.level or route.get("level") or "beginner"
     route["level"] = level
