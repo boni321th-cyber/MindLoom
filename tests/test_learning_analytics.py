@@ -6,6 +6,7 @@ from unittest.mock import patch
 from src.engines.learning_analytics import (
     LearningAnalyticsInputError,
     LearningAnalyticsUnavailable,
+    OnlineResponseDriftMonitor,
     estimate_cohort_mastery,
 )
 
@@ -25,28 +26,35 @@ class FakeFrame:
 
     def to_dict(self, orient):
         assert orient == "records"
-        return [
-            {
-                "user_id": row["learner_id"],
-                "skill_name": row["skill_token"],
-                "order_id": row["event_order"],
-                "correct_predictions": 0.75,
-                "state_predictions": 0.8 if row["is_correct"] else 0.4,
-            }
-            for row in self.rows
-        ]
+        return [{
+            "user_id": row["learner_id"],
+            "skill_name": row["skill_token"],
+            "order_id": row["event_order"],
+            "correct_predictions": 0.75,
+            "state_predictions": 0.8 if row["is_correct"] else 0.4,
+        } for row in self.rows]
 
 
 class FakeModel:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
-        self.fitted = None
 
     def fit(self, *, data, defaults):
-        self.fitted = (data, defaults)
+        self.defaults = defaults
 
     def predict(self, *, data):
         return data
+
+
+class FakeADWIN:
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.drift_detected = False
+        self.values = []
+
+    def update(self, value):
+        self.values.append(value)
+        self.drift_detected = len(self.values) == 3
 
 
 class LearningAnalyticsTests(unittest.TestCase):
@@ -61,14 +69,20 @@ class LearningAnalyticsTests(unittest.TestCase):
             "pandas": pandas, "pyBKT": pybkt, "pyBKT.models": models
         })
 
-    def test_requires_explicit_consent(self):
+    def _install_fake_river(self):
+        river = types.ModuleType("river")
+        drift = types.ModuleType("river.drift")
+        drift.ADWIN = FakeADWIN
+        river.drift = drift
+        return patch.dict(sys.modules, {"river": river, "river.drift": drift})
+
+    def test_requires_explicit_consent_for_cohort_fit(self):
         with self.assertRaises(LearningAnalyticsInputError):
             estimate_cohort_mastery(cohort_events(), consent_confirmed=False)
 
     def test_rejects_single_learner_or_short_sequence(self):
-        events = cohort_events()[:2]
         with self.assertRaises(LearningAnalyticsInputError):
-            estimate_cohort_mastery(events, consent_confirmed=True)
+            estimate_cohort_mastery(cohort_events()[:2], consent_confirmed=True)
 
     def test_rejects_duplicate_sequence_and_invalid_correctness(self):
         events = cohort_events()
@@ -92,7 +106,7 @@ class LearningAnalyticsTests(unittest.TestCase):
         self.assertEqual(result["estimates"][0]["observed_attempts"], 2)
         self.assertIn("not a diagnosis", result["limitations"])
 
-    def test_optional_dependency_failure_is_explicit(self):
+    def test_missing_pybkt_is_explicit(self):
         with patch.dict(sys.modules, {"pandas": None, "pyBKT": None, "pyBKT.models": None}):
             with self.assertRaises(LearningAnalyticsUnavailable):
                 estimate_cohort_mastery(cohort_events(), consent_confirmed=True)
@@ -100,6 +114,52 @@ class LearningAnalyticsTests(unittest.TestCase):
     def test_record_limit_is_enforced(self):
         with self.assertRaises(LearningAnalyticsInputError):
             estimate_cohort_mastery(cohort_events(), consent_confirmed=True, max_records=2)
+
+    def test_online_monitor_requires_consent_and_valid_identity(self):
+        with self.assertRaises(LearningAnalyticsInputError):
+            OnlineResponseDriftMonitor(
+                learner_id="pseudonym", skill_id="skill",
+                consent_confirmed=False,
+            )
+        with self.assertRaises(LearningAnalyticsInputError):
+            OnlineResponseDriftMonitor(
+                learner_id="", skill_id="skill", consent_confirmed=True,
+            )
+
+    def test_online_monitor_tracks_accuracy_and_drift_signal(self):
+        with self._install_fake_river():
+            monitor = OnlineResponseDriftMonitor(
+                learner_id="pseudonym", skill_id="opaque-skill",
+                consent_confirmed=True, grace_period=10,
+            )
+            first = monitor.update(True, consent_confirmed=True)
+            second = monitor.update(False, consent_confirmed=True)
+            third = monitor.update(True, consent_confirmed=True)
+        self.assertEqual(first["observations"], 1)
+        self.assertEqual(second["observed_accuracy"], 0.5)
+        self.assertTrue(third["drift_detected"])
+        self.assertEqual(third["status"], "drift_detected")
+        self.assertFalse(third["detector_ready"])
+        self.assertEqual(third["signal_scope"], "response_error_distribution")
+
+    def test_online_monitor_rejects_non_boolean_and_missing_consent(self):
+        with self._install_fake_river():
+            monitor = OnlineResponseDriftMonitor(
+                learner_id="pseudonym", skill_id="opaque-skill",
+                consent_confirmed=True,
+            )
+            with self.assertRaises(LearningAnalyticsInputError):
+                monitor.update(1, consent_confirmed=True)
+            with self.assertRaises(LearningAnalyticsInputError):
+                monitor.update(True, consent_confirmed=False)
+
+    def test_river_dependency_failure_is_explicit(self):
+        with patch.dict(sys.modules, {"river": None, "river.drift": None}):
+            with self.assertRaises(LearningAnalyticsUnavailable):
+                OnlineResponseDriftMonitor(
+                    learner_id="pseudonym", skill_id="opaque-skill",
+                    consent_confirmed=True,
+                )
 
 
 if __name__ == "__main__":
