@@ -1,29 +1,355 @@
 "use client";
-import {FormEvent,useEffect,useState} from "react";
-import type {Session} from "@supabase/supabase-js";
-import {getSupabase} from "../lib/supabase";
-type Progress={stats:{sessions:number;completed:number;completion_rate:number;skills_tracked:number};sessions:{id:string;subject:string;topic_title:string;status:string}[];mastery:{subject:string;skill_key:string;mastery_score:number}[];weaknesses:{subject:string;skill_key:string;error_code:string;occurrences:number}[];recommendations:{subject:string;skill_key:string;recommendation_type:string;reason_code:string}[]};
-type Lesson={ok:boolean;error?:string;detail?:string;lesson?:{title?:string;steps:{say:string;draw?:{content?:string;expression?:string}}[]};route?:{subject?:string;level?:string};session?:{id:string;status:string};saved?:boolean};
-type QuizQuestion={id:string;question:string;options:string[]};
-type QuizFeedback={is_correct:boolean;explanation:string;mastery?:{mastery_score:number;attempts_total:number;correct_total:number}};
-export default function Home(){
- const sb=getSupabase();const [session,setSession]=useState<Session|null>(null);const [ready,setReady]=useState(false);
- const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [mode,setMode]=useState<"login"|"signup">("login");const [authMsg,setAuthMsg]=useState("");
- const [progress,setProgress]=useState<Progress|null>(null);const [question,setQuestion]=useState("");const [lesson,setLesson]=useState<Lesson|null>(null);const [step,setStep]=useState(0);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
- const [quiz,setQuiz]=useState<QuizQuestion[]>([]);const [quizIndex,setQuizIndex]=useState(0);const [selected,setSelected]=useState("");const [feedback,setFeedback]=useState<QuizFeedback|null>(null);const [quizScore,setQuizScore]=useState(0);const [quizError,setQuizError]=useState("");const [quizBusy,setQuizBusy]=useState(false);
- async function load(token:string){const r=await fetch("/api/progress",{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.detail||"অগ্রগতি লোড করা যায়নি");setProgress(d);}
- useEffect(()=>{if(!sb){setReady(true);return;}sb.auth.getSession().then(({data})=>{setSession(data.session);if(data.session)load(data.session.access_token).catch(e=>setError(e.message));setReady(true);});const {data:{subscription}}=sb.auth.onAuthStateChange((_e,s)=>{setSession(s);if(s)load(s.access_token).catch(e=>setError(e.message));else setProgress(null);});return()=>subscription.unsubscribe();},[sb]);
- async function auth(e:FormEvent){e.preventDefault();if(!sb)return;setBusy(true);setAuthMsg("");try{if(mode==="signup"){const {data,error}=await sb.auth.signUp({email,password});if(error)throw error;if(!data.session){setAuthMsg("ইমেইল verification সম্পন্ন করে তারপর sign in করো।");}else{const profile=await sb.from("student_profiles").select("user_id").eq("user_id",data.user!.id).maybeSingle();if(!profile.data)await sb.from("student_profiles").insert({user_id:data.user!.id,display_name:email.split("@")[0],preferred_language:"bn"});}}else{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;const profile=await sb.from("student_profiles").select("user_id").eq("user_id",data.user.id).maybeSingle();if(!profile.data)await sb.from("student_profiles").insert({user_id:data.user.id,display_name:email.split("@")[0],preferred_language:"bn"});}}catch(e){setAuthMsg(e instanceof Error?e.message:"Sign in ব্যর্থ।");}finally{setBusy(false);}}
- async function ask(e:FormEvent){e.preventDefault();if(!question.trim())return;setBusy(true);setError("");setLesson(null);setStep(0);try{const token=session?.access_token;const r=await fetch("/api/lesson",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({question})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.detail||d.error||"পাঠ তৈরি করা যায়নি");setLesson(d);if(token)await load(token);}catch(e){setError(e instanceof Error?e.message:"সংযোগ সমস্যা");}finally{setBusy(false);}}
- async function complete(){if(!lesson?.session||!session)return;const r=await fetch(`/api/sessions/${lesson.session.id}/complete`,{method:"PATCH",headers:{Authorization:`Bearer ${session.access_token}`}});const d=await r.json();if(!r.ok){setError(d.detail||"আপডেট ব্যর্থ");return;}await load(session.access_token);setLesson({...lesson,session:{...lesson.session,status:"completed"}});}
- async function generateQuiz(){if(!lesson?.session||!session)return;setQuizBusy(true);setQuizError("");setFeedback(null);setQuiz([]);try{const r=await fetch("/api/assessment/generate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({session_id:lesson.session.id})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"অনুশীলনী তৈরি হয়নি");setQuiz(d.questions);setQuizIndex(0);setSelected("");setQuizScore(0);}catch(e){setQuizError(e instanceof Error?e.message:"অনুশীলনী তৈরি হয়নি");}finally{setQuizBusy(false);}}
- async function submitQuizAnswer(){const item=quiz[quizIndex];if(!item||!selected||!session)return;setQuizBusy(true);setQuizError("");try{const r=await fetch("/api/assessment/submit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({question_id:item.id,selected_option:selected})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"উত্তর জমা হয়নি");setFeedback(d);if(d.is_correct)setQuizScore(v=>v+1);await load(session.access_token);}catch(e){setQuizError(e instanceof Error?e.message:"উত্তর জমা হয়নি");}finally{setQuizBusy(false);}}
- function nextQuizQuestion(){setQuizIndex(v=>v+1);setSelected("");setFeedback(null);}
- const current=lesson?.lesson?.steps?.[step];const total=lesson?.lesson?.steps?.length||0;
- return <main className="shell"><div className="brand">MindLoom</div><section className="hero"><h1>যেকোনো প্রশ্ন থেকে শেখা শুরু করো।</h1><p>তোমার প্রশ্ন বুঝে বিষয়, শেখার স্তর ও ব্যাখ্যার ধাপ তৈরি করবে MindLoom।</p></section>
- {!ready?<p className="muted">অ্যাকাউন্ট যাচাই হচ্ছে…</p>:!session?<section className="panel"><h2>শিক্ষার্থী অ্যাকাউন্ট</h2><p className="muted">পাঠের ইতিহাস ও অগ্রগতি সংরক্ষণ করতে sign in করো।</p>{!sb?<p className="error">NEXT_PUBLIC_SUPABASE_URL এবং NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY সেট করা নেই।</p>:<form onSubmit={auth}><label>ইমেইল</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/><label>পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/><div className="actions"><button className="primary" disabled={busy}>{mode==="login"?"Sign in":"অ্যাকাউন্ট তৈরি"}</button><button type="button" className="secondary" onClick={()=>setMode(mode==="login"?"signup":"login")}>{mode==="login"?"নতুন অ্যাকাউন্ট":"Sign in"}</button></div>{authMsg&&<p className="muted">{authMsg}</p>}</form>}</section>:<section className="panel"><div className="row-between"><div><h2>শেখার অগ্রগতি</h2><p className="muted">{session.user.email}</p></div><div className="actions"><button className="secondary" onClick={()=>sb?.auth.signOut()}>Sign out</button>{session.user.app_metadata?.role==="admin"&&<a href="/admin">Admin panel</a>}</div></div>{progress&&<><div className="stats"><div><strong>{progress.stats.sessions}</strong><span>মোট পাঠ</span></div><div><strong>{progress.stats.completed}</strong><span>সম্পন্ন</span></div><div><strong>{progress.stats.completion_rate}%</strong><span>সম্পন্নের হার</span></div><div><strong>{progress.stats.skills_tracked}</strong><span>দক্ষতা</span></div></div><h3>দক্ষতার মানচিত্র</h3>{progress.mastery.length?progress.mastery.slice(0,8).map((m,i)=><div className="mastery" key={m.subject+m.skill_key+i}><div className="row-between"><span>{m.subject} · {m.skill_key}</span><b>{Math.round(Number(m.mastery_score))}%</b></div><div className="meter"><i style={{width:`${Math.max(0,Math.min(100,Number(m.mastery_score)||0))}%`}}/></div></div>):<p className="muted">অনুশীলনের ফলাফল যুক্ত হলে দক্ষতার মানচিত্র তৈরি হবে।</p>}<h3>আরও অনুশীলন দরকার</h3>{progress.weaknesses.length?<ul>{progress.weaknesses.slice(0,6).map((w,i)=><li key={i}>{w.subject} · {w.skill_key} — {w.error_code} ({w.occurrences})</li>)}</ul>:<p className="muted">এখনো দুর্বলতার প্যাটার্ন নেই।</p>}<h3>পরবর্তী শেখার পরামর্শ</h3>{progress.recommendations?.length?<ul>{progress.recommendations.slice(0,6).map((r,i)=><li key={i}>{r.subject} · {r.skill_key} — {r.recommendation_type} ({r.reason_code})</li>)}</ul>:<p className="muted">অনুশীলনের ফল অনুযায়ী পরামর্শ তৈরি হবে।</p>}<h3>সাম্প্রতিক পাঠ</h3><ul>{progress.sessions.slice(0,8).map(s=><li key={s.id}>{s.topic_title} · {s.subject} · {s.status}</li>)}</ul></>}</section>}
- <form className="panel" onSubmit={ask}><label htmlFor="question">তোমার প্রশ্ন</label><p className="muted">Sign in করলে পাঠের ইতিহাস সংরক্ষিত হবে।</p><textarea id="question" maxLength={6000} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="যেমন: সালোকসংশ্লেষণ কীভাবে ঘটে?"/><div className="actions"><button className="primary" disabled={busy||!question.trim()}>{busy?"বিশ্লেষণ হচ্ছে…":"শেখা শুরু করো"}</button></div>{error&&<p className="error">{error}</p>}</form>
- {lesson?.lesson&&current&&<section className="lesson"><p className="muted">{lesson.route?.subject} · {step+1}/{total}{lesson.saved?" · সংরক্ষিত":""}</p><h2>{lesson.lesson.title||"তোমার পাঠ"}</h2><div className="step"><p>{current.say}</p><div className="board">{current.draw?.content||current.draw?.expression||""}</div></div><div className="stepnav"><button className="secondary" disabled={step===0} onClick={()=>setStep(step-1)}>আগের ধাপ</button><span>{Math.round((step+1)/total*100)}%</span><button className="secondary" disabled={step>=total-1} onClick={()=>setStep(step+1)}>পরের ধাপ</button></div><div className="actions"><button className="secondary" onClick={()=>{const u=new SpeechSynthesisUtterance(current.say);u.lang=/[\u0980-\u09FF]/.test(current.say)?"bn-BD":"en-US";u.rate=.88;speechSynthesis.cancel();speechSynthesis.speak(u);}}>শুনুন</button>{lesson.session&&<button className="secondary" disabled={quizBusy} onClick={()=>void generateQuiz()}>{quizBusy?"তৈরি হচ্ছে…":"এই পাঠের অনুশীলনী"}</button>}{lesson.session?.status!=="completed"&&lesson.session&&<button className="primary" onClick={()=>void complete()}>পাঠ সম্পন্ন</button>}</div></section>}
- {quiz.length>0&&<section className="panel"><h2>পাঠভিত্তিক অনুশীলন</h2><p className="muted">প্রশ্ন {Math.min(quizIndex+1,quiz.length)} / {quiz.length} · সঠিক {quizScore}</p>{quizIndex<quiz.length?<><h3>{quiz[quizIndex].question}</h3><div className="quiz-options">{quiz[quizIndex].options.map((option,i)=><label className="quiz-option" key={i}><input type="radio" name="quiz-answer" value={String.fromCharCode(65+i)} checked={selected===String.fromCharCode(65+i)} disabled={!!feedback} onChange={e=>setSelected(e.target.value)}/><span>{String.fromCharCode(65+i)}. {option}</span></label>)}</div>{feedback&&<div className="quiz-feedback"><strong>{feedback.is_correct?"সঠিক উত্তর!":"এবার ভুল হয়েছে।"}</strong><p>{feedback.explanation}</p>{feedback.mastery&&<p>এই দক্ষতার mastery: {Math.round(Number(feedback.mastery.mastery_score))}%</p>}</div>}<div className="actions">{!feedback?<button className="primary" disabled={!selected||quizBusy} onClick={()=>void submitQuizAnswer()}>উত্তর জমা দাও</button>:<button className="primary" onClick={nextQuizQuestion}>{quizIndex===quiz.length-1?"ফলাফল দেখুন":"পরের প্রশ্ন"}</button>}</div></>:<div className="quiz-feedback"><h3>অনুশীলন শেষ</h3><p>{quiz.length}টির মধ্যে {quizScore}টি সঠিক।</p><button className="secondary" onClick={()=>void generateQuiz()}>আবার অনুশীলন</button></div>}{quizError&&<p className="error">{quizError}</p>}</section>}
- </main>;
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { getSupabase } from "../lib/supabase";
+
+type LessonStep = { say: string; draw?: { content?: string; expression?: string } };
+type Lesson = {
+  ok: boolean;
+  error?: string;
+  detail?: string;
+  lesson?: { title?: string; steps: LessonStep[] };
+  route?: { subject?: string; level?: string; language?: string };
+  session?: { id: string; status: string };
+  saved?: boolean;
+};
+type Progress = {
+  stats: { sessions: number; completed: number; completion_rate: number; skills_tracked: number };
+  sessions: { id: string; subject: string; topic_title: string; status: string }[];
+  mastery: { subject: string; skill_key: string; mastery_score: number }[];
+  weaknesses: { subject: string; skill_key: string; error_code: string; occurrences: number }[];
+  recommendations: { subject: string; skill_key: string; recommendation_type: string; reason_code: string }[];
+};
+type QuizQuestion = { id: string; question: string; options: string[] };
+type QuizFeedback = { is_correct: boolean; explanation: string; mastery?: { mastery_score: number } };
+
+export default function Home() {
+  const sb = getSupabase();
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [authMsg, setAuthMsg] = useState("");
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [question, setQuestion] = useState("");
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(2.2);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [quiz, setQuiz] = useState<QuizQuestion[]>([]);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [selected, setSelected] = useState("");
+  const [feedback, setFeedback] = useState<QuizFeedback | null>(null);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizError, setQuizError] = useState("");
+  const [quizBusy, setQuizBusy] = useState(false);
+
+  const steps = lesson?.lesson?.steps ?? [];
+  const current = steps[step];
+  const total = steps.length;
+  const progressPercent = total ? Math.round(((step + 1) / total) * 100) : 0;
+  const supabaseReady = Boolean(sb);
+
+  async function load(token: string) {
+    const response = await fetch("/api/progress", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "অগ্রগতি লোড করা যায়নি");
+    setProgress(data);
+  }
+
+  useEffect(() => {
+    if (!sb) { setReady(true); return; }
+    let active = true;
+    sb.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      if (data.session) load(data.session.access_token).catch((e) => setError(e.message));
+      setReady(true);
+    });
+    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      if (next) load(next.access_token).catch((e) => setError(e.message));
+      else setProgress(null);
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [sb]);
+
+  useEffect(() => {
+    if (!playing || !total || step >= total - 1) {
+      if (playing && total && step >= total - 1) setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setStep((value) => Math.min(value + 1, total - 1)), speed * 1000);
+    return () => window.clearTimeout(timer);
+  }, [playing, step, total, speed]);
+
+  useEffect(() => {
+    if (!playing || !current?.say || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(current.say);
+    utterance.lang = /[\u0980-\u09FF]/.test(current.say) ? "bn-BD" : "en-US";
+    utterance.rate = 0.82;
+    window.speechSynthesis.speak(utterance);
+    return () => window.speechSynthesis.cancel();
+  }, [step, playing, current?.say]);
+
+  async function auth(event: FormEvent) {
+    event.preventDefault();
+    if (!sb) return;
+    setBusy(true); setAuthMsg("");
+    try {
+      let userId: string | undefined;
+      if (mode === "signup") {
+        const { data, error: authError } = await sb.auth.signUp({ email, password });
+        if (authError) throw authError;
+        userId = data.user?.id;
+        if (!data.session) setAuthMsg("ইমেইল verification সম্পন্ন করে তারপর sign in করো।");
+      } else {
+        const { data, error: authError } = await sb.auth.signInWithPassword({ email, password });
+        if (authError) throw authError;
+        userId = data.user.id;
+      }
+      if (userId) {
+        const { data: profile, error: profileError } = await sb.from("student_profiles")
+          .select("user_id").eq("user_id", userId).maybeSingle();
+        if (profileError) throw profileError;
+        if (!profile) {
+          const { error: insertError } = await sb.from("student_profiles").insert({
+            user_id: userId, display_name: email.split("@")[0], preferred_language: "bn",
+          });
+          if (insertError) throw insertError;
+        }
+      }
+    } catch (e) {
+      setAuthMsg(e instanceof Error ? e.message : "অ্যাকাউন্ট যাচাই করা যায়নি।");
+    } finally { setBusy(false); }
+  }
+
+  async function ask(event: FormEvent) {
+    event.preventDefault();
+    if (!question.trim()) return;
+    setBusy(true); setError(""); setLesson(null); setStep(0); setPlaying(false);
+    setQuiz([]); setFeedback(null);
+    try {
+      const token = session?.access_token;
+      const response = await fetch("/api/lesson", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ question: question.trim() }),
+      });
+      const data: Lesson = await response.json();
+      if (!response.ok || !data.ok || !data.lesson?.steps?.length)
+        throw new Error(data.detail || data.error || "পাঠ তৈরি করা যায়নি");
+      setLesson(data); setPlaying(true);
+      if (token) await load(token);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "সংযোগ সমস্যা");
+    } finally { setBusy(false); }
+  }
+
+  async function complete() {
+    if (!lesson?.session || !session) return;
+    const response = await fetch(`/api/sessions/${lesson.session.id}/complete`, {
+      method: "PATCH", headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    const data = await response.json();
+    if (!response.ok) { setError(data.detail || "আপডেট ব্যর্থ"); return; }
+    await load(session.access_token);
+    setLesson({ ...lesson, session: { ...lesson.session, status: "completed" } });
+  }
+
+  async function generateQuiz() {
+    if (!lesson?.session || !session) return;
+    setQuizBusy(true); setQuizError(""); setFeedback(null); setQuiz([]);
+    try {
+      const response = await fetch("/api/assessment/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ session_id: lesson.session.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "অনুশীলনী তৈরি হয়নি");
+      setQuiz(data.questions); setQuizIndex(0); setSelected(""); setQuizScore(0);
+    } catch (e) { setQuizError(e instanceof Error ? e.message : "অনুশীলনী তৈরি হয়নি"); }
+    finally { setQuizBusy(false); }
+  }
+
+  async function submitQuizAnswer() {
+    const item = quiz[quizIndex];
+    if (!item || !selected || !session) return;
+    setQuizBusy(true); setQuizError("");
+    try {
+      const response = await fetch("/api/assessment/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ question_id: item.id, selected_option: selected }),
+      });
+      const data: QuizFeedback = await response.json();
+      if (!response.ok) throw new Error((data as unknown as { detail?: string }).detail || "উত্তর জমা হয়নি");
+      setFeedback(data);
+      if (data.is_correct) setQuizScore((value) => value + 1);
+      await load(session.access_token);
+    } catch (e) { setQuizError(e instanceof Error ? e.message : "উত্তর জমা হয়নি"); }
+    finally { setQuizBusy(false); }
+  }
+
+  function togglePlayback() {
+    if (playing) { setPlaying(false); window.speechSynthesis?.cancel(); }
+    else { if (step >= total - 1) setStep(0); setPlaying(true); }
+  }
+
+  const boardLines = useMemo(() => steps.slice(0, step + 1), [steps, step]);
+
+  return (
+    <main className="workspace">
+      <aside className="chat-sidebar">
+        <header className="workspace-brand">
+          <div className="brand-mark">M</div>
+          <div><strong>MindLoom</strong><span>AI Learning Workspace</span></div>
+        </header>
+
+        <section className="chat-intro">
+          <p className="eyebrow">PERSONAL AI TEACHER</p>
+          <h1>আজ কী শিখবে?</h1>
+          <p>প্রশ্ন করো। MindLoom বিষয় বুঝে ধাপে ধাপে বোর্ডে শেখাবে।</p>
+        </section>
+
+        <form className="composer" onSubmit={ask}>
+          <label htmlFor="question">তোমার প্রশ্ন</label>
+          <textarea id="question" maxLength={6000} value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            placeholder="যেমন: x² − 6x + 30 সমাধান করো…"
+          />
+          <button className="send-button" disabled={busy || !question.trim()}>
+            {busy ? "প্রস্তুত হচ্ছে…" : "পাঠ শুরু করো"} <span aria-hidden="true">↗</span>
+          </button>
+          {error && <p className="inline-error" role="alert">{error}</p>}
+        </form>
+
+        <div className="sidebar-scroll">
+          {!ready ? <p className="subtle">অ্যাকাউন্ট যাচাই হচ্ছে…</p> : !session ? (
+            <section className="account-card">
+              <div className="section-heading"><strong>শিক্ষার্থী অ্যাকাউন্ট</strong><span>ঐচ্ছিক</span></div>
+              {!supabaseReady ? <p className="inline-error">Supabase environment configuration প্রয়োজন।</p> : (
+                <form onSubmit={auth}>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
+                  <input type="password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="পাসওয়ার্ড" aria-label="পাসওয়ার্ড" />
+                  <div className="account-actions">
+                    <button className="small-primary" disabled={busy}>{mode === "login" ? "Sign in" : "অ্যাকাউন্ট তৈরি"}</button>
+                    <button type="button" className="text-button" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "নতুন অ্যাকাউন্ট" : "Sign in"}</button>
+                  </div>
+                  {authMsg && <p className="subtle">{authMsg}</p>}
+                </form>
+              )}
+            </section>
+          ) : (
+            <section className="account-card">
+              <div className="section-heading"><strong>তোমার শেখার অগ্রগতি</strong><button className="text-button" onClick={() => sb?.auth.signOut()}>Sign out</button></div>
+              <p className="subtle account-email">{session.user.email}</p>
+              {progress && <>
+                <div className="mini-stats">
+                  <div><strong>{progress.stats.sessions}</strong><span>পাঠ</span></div>
+                  <div><strong>{progress.stats.completed}</strong><span>সম্পন্ন</span></div>
+                  <div><strong>{progress.stats.skills_tracked}</strong><span>দক্ষতা</span></div>
+                </div>
+                <h3>দক্ষতার অগ্রগতি</h3>
+                {progress.mastery.slice(0, 5).map((item, index) => (
+                  <div className="mastery-item" key={item.subject + item.skill_key + index}>
+                    <div><span>{item.skill_key}</span><b>{Math.round(Number(item.mastery_score))}%</b></div>
+                    <div className="mastery-track"><i style={{ width: `${Math.max(0, Math.min(100, Number(item.mastery_score) || 0))}%` }} /></div>
+                  </div>
+                ))}
+                <h3>যেসব বিষয়ে অনুশীলন দরকার</h3>
+                {progress.weaknesses.slice(0, 4).map((item, index) => <p className="subtle list-line" key={index}>{item.subject} · {item.skill_key} ({item.occurrences})</p>)}
+                <h3>পরবর্তী পরামর্শ</h3>
+                {progress.recommendations.slice(0, 4).map((item, index) => <p className="subtle list-line" key={index}>{item.skill_key} · {item.recommendation_type}</p>)}
+              </>}
+              {session.user.app_metadata?.role === "admin" && <a className="admin-link" href="/admin">Admin panel</a>}
+            </section>
+          )}
+          <div className="privacy-note"><span>●</span> তোমার শেখার অগ্রগতি ব্যক্তিগতভাবে সংরক্ষিত থাকে।</div>
+        </div>
+      </aside>
+
+      <section className="teaching-stage" aria-label="Teaching board">
+        <header className="board-toolbar">
+          <div><span className="live-dot" /> TEACHING BOARD <span className="toolbar-divider">/</span> {lesson?.route?.subject || "READY TO LEARN"}</div>
+          <div className="board-toolbar-right">
+            {lesson?.saved && <span className="saved-label">পাঠ সংরক্ষিত</span>}
+            {lesson && <span className="step-counter">{Math.min(step + 1, total)} / {total} ধাপ</span>}
+          </div>
+        </header>
+
+        {!lesson?.lesson ? (
+          <div className="board-empty">
+            <div className="empty-symbol">∑</div>
+            <p className="eyebrow">YOUR LEARNING SPACE</p>
+            <h2>বোর্ড প্রস্তুত।</h2>
+            <p>বাম পাশের Chat-এ প্রশ্ন লিখলে এখানে ধাপে ধাপে পাঠ তৈরি হবে।</p>
+            <div className="example-prompts">
+              <button onClick={() => setQuestion("দুই চলকবিশিষ্ট সরল সমীকরণ কীভাবে সমাধান করতে হয়?")}>দুই চলকের সমীকরণ <span>↗</span></button>
+              <button onClick={() => setQuestion("সালোকসংশ্লেষণ প্রক্রিয়াটি ধাপে ধাপে বুঝিয়ে দাও।")}>সালোকসংশ্লেষণ <span>↗</span></button>
+              <button onClick={() => setQuestion("নিউটনের গতির দ্বিতীয় সূত্র উদাহরণসহ বুঝিয়ে দাও।")}>নিউটনের দ্বিতীয় সূত্র <span>↗</span></button>
+            </div>
+          </div>
+        ) : (
+          <div className="board-content">
+            <div className="lesson-heading">
+              <p className="eyebrow">{lesson.route?.subject || "LESSON"} · {lesson.route?.level || "BEGINNER"}</p>
+              <h2>{lesson.lesson.title || "তোমার পাঠ"}</h2>
+              <div className="lesson-progress"><i style={{ width: `${progressPercent}%` }} /></div>
+            </div>
+            <div className="chalkboard" aria-live="polite">
+              {boardLines.map((item, index) => (
+                <article className={index === step ? "board-line active-line" : "board-line"} key={index}>
+                  <span className="line-number">{String(index + 1).padStart(2, "0")}</span>
+                  <div className="line-body">
+                    <p>{item.say}</p>
+                    {(item.draw?.content || item.draw?.expression) && <pre>{item.draw.content || item.draw.expression}</pre>}
+                  </div>
+                </article>
+              ))}
+              {playing && <span className="writing-cursor" aria-label="লেখা চলছে" />}
+            </div>
+            <div className="board-controls">
+              <div className="playback-controls">
+                <button className="control-button play-control" onClick={togglePlayback}>{playing ? "বিরতি" : step >= total - 1 ? "আবার চালাও" : "চালু করো"}</button>
+                <button className="control-button" disabled={step === 0} onClick={() => { setPlaying(false); setStep((v) => Math.max(0, v - 1)); }}>আগের ধাপ</button>
+                <button className="control-button" disabled={step >= total - 1} onClick={() => { setPlaying(false); setStep((v) => Math.min(total - 1, v + 1)); }}>পরের ধাপ</button>
+                <label className="speed-control">লেখার গতি
+                  <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+                    <option value={3.2}>ধীর</option><option value={2.2}>স্বাভাবিক</option><option value={1.4}>দ্রুত</option>
+                  </select>
+                </label>
+              </div>
+              <div className="lesson-actions">
+                {lesson.session?.status !== "completed" && lesson.session && <button className="control-button finish-control" onClick={() => void complete()}>পাঠ সম্পন্ন</button>}
+                {lesson.session && session && <button className="control-button" disabled={quizBusy} onClick={() => void generateQuiz()}>{quizBusy ? "তৈরি হচ্ছে…" : "অনুশীলনী"}</button>}
+              </div>
+            </div>
+            {quiz.length > 0 && <section className="quiz-panel">
+              <div className="section-heading"><strong>পাঠভিত্তিক অনুশীলন</strong><span>{quizIndex < quiz.length ? `প্রশ্ন ${quizIndex + 1}/${quiz.length}` : "সম্পন্ন"} · সঠিক {quizScore}</span></div>
+              {quizIndex < quiz.length ? <>
+                <h3>{quiz[quizIndex].question}</h3>
+                <div className="quiz-options">{quiz[quizIndex].options.map((option, index) => {
+                  const letter = String.fromCharCode(65 + index);
+                  return <label className="quiz-option" key={index}><input type="radio" name="quiz-answer" value={letter} checked={selected === letter} disabled={!!feedback} onChange={() => setSelected(letter)} /><span>{letter}. {option}</span></label>;
+                })}</div>
+                {feedback && <div className="quiz-feedback"><strong>{feedback.is_correct ? "সঠিক উত্তর!" : "আবার চেষ্টা করো।"}</strong><p>{feedback.explanation}</p></div>}
+                {!feedback ? <button className="small-primary" disabled={!selected || quizBusy} onClick={() => void submitQuizAnswer()}>উত্তর জমা দাও</button> : <button className="small-primary" onClick={() => { setQuizIndex((v) => v + 1); setSelected(""); setFeedback(null); }}>পরের প্রশ্ন</button>}
+              </> : <p>অনুশীলন শেষ: {quiz.length}টির মধ্যে {quizScore}টি সঠিক।</p>}
+              {quizError && <p className="inline-error">{quizError}</p>}
+            </section>}
+          </div>
+        )}
+      </section>
+    </main>
+  );
 }

@@ -7,7 +7,8 @@ MindLoom User is deployed as a Next.js frontend with a FastAPI serverless API.
 - **Frontend:** Next.js 15 / React 19, rooted at `app/`.
 - **Backend:** FastAPI entry point at `api/index.py`.
 - **API routing:** Vercel rewrites `/api/*` to the FastAPI function.
-- **Legacy interface:** The previous Streamlit entry point is retained as `streamlit_app.py` for optional separate hosting. It is not the Vercel frontend.
+- **Student workspace:** A full-screen Next.js teaching workspace provides the left-side chat/composer and a large step-by-step teaching board.
+- **Legacy runtime:** Streamlit entry points, UI modules and the separate Streamlit dependency file have been removed. Next.js is the only supported frontend.
 - **Deployment source:** `main` is now the Next.js + FastAPI deployment branch.
 
 ## Vercel project configuration
@@ -22,7 +23,7 @@ Use these settings for this repository:
 - Build command: `npm run build`
 - Output directory: leave the Next.js default.
 
-The root `app.py` entry point has been removed from the deployment tree to prevent Vercel from mis-detecting the legacy Streamlit application as a Python Function.
+The deployment uses the explicit Next.js framework preset and the FastAPI function rewrite. No Streamlit entry point or runtime dependency is included.
 
 ## Environment variables
 
@@ -46,17 +47,6 @@ Run the FastAPI application separately when developing the backend:
 pip install -r requirements.txt
 uvicorn api.index:app --host 0.0.0.0 --port 8000
 ```
-
-## Optional legacy Streamlit run
-
-The legacy interface can be hosted separately if needed:
-
-```bash
-pip install -r requirements.txt
-streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
-```
-
-Do not use the Streamlit start command for the Vercel Next.js deployment.
 
 ## Migration safety
 
@@ -208,3 +198,20 @@ account currently has no visible project for this repository; project creation
 was denied by the connected Vercel account's permissions. Do not mark production
 deployment complete until a Vercel deployment reaches READY and the live
 `/api/health` endpoint confirms the configured AI and Supabase services.
+
+
+## Teaching workspace
+
+The production frontend is a responsive, full-screen learning workspace. The left
+sidebar contains the student question composer, Supabase authentication and
+learning progress. The remaining screen is the teaching board. Lesson steps are
+revealed progressively from top to bottom; playback can be paused, resumed,
+stepped manually or adjusted for writing speed. Browser speech synthesis reads
+the current step when playback is active. Lesson generation continues to use
+the authenticated FastAPI `/api/lesson` route, and the existing progress,
+completion and assessment APIs remain connected.
+
+The Streamlit runtime has been removed from the active repository: there is no
+`streamlit_app.py`, `requirements-streamlit.txt` or `src/ui/` Streamlit
+adapter. Install only `requirements.txt` for the Python API. Do not add a
+second frontend runtime to the Vercel deployment.
