@@ -852,3 +852,14 @@ text and finite financial-ratio outputs.
 The integration matrix now contains 44 deterministic capability calls
 across all 25 subject engines. This measures implemented paths, not complete
 expert coverage or actual student learning gains.
+
+
+## Health, History and Law capability expansion (2026-12-17)
+
+Added three bounded input-driven tools: seven-day session-load monotony and
+strain summary (descriptive only, not injury prediction), calendar interval
+arithmetic for supplied timeline dates (not historical verification), and
+IRAC section completeness/word-count checks (not legal analysis or advice).
+The cross-subject execution matrix now includes 47 calls across all 25
+registered engines. Dedicated tests cover leap-day arithmetic, constant-load
+undefined monotony, missing IRAC sections and explicit scope limitations.
