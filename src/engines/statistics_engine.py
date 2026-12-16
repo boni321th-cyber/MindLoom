@@ -7,6 +7,7 @@ from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.library_registry import load_library
 
 
 def _numeric_list(raw: Any, *, minimum: int = 1, maximum: int = 100000) -> list[float]:
@@ -95,11 +96,28 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
         # Floating-point rounding can put a mathematically bounded coefficient
         # a few ulps outside [-1, 1].
         coefficient = min(1.0, max(-1.0, coefficient))
-        return {
+        result = {
             "ok": True, "n": len(x), "pearson_r": coefficient,
             "population_covariance": covariance,
             "interpretation_limit": "Correlation measures linear association; it does not establish causation.",
+            "significance": {"available": False, "reason": "scipy_unavailable"},
         }
+        # Optional inferential extension; the core coefficient remains available
+        # through the standard-library implementation if SciPy is missing.
+        try:
+            scipy_stats = load_library("scipy.stats")
+            test = scipy_stats.pearsonr(x, y)
+            p_value = float(test.pvalue)
+            if isfinite(p_value) and 0.0 <= p_value <= 1.0:
+                result["significance"] = {
+                    "available": True, "p_value": p_value,
+                    "method": "scipy.stats.pearsonr",
+                    "warning": "A p-value does not establish causation or practical importance.",
+                }
+        except Exception as exc:
+            result["significance"] = {"available": False,
+                "reason": "optional_library_unavailable", "detail": type(exc).__name__}
+        return result
     except (KeyError, TypeError, ValueError, OverflowError):
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
 
