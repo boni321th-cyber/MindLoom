@@ -45,5 +45,21 @@ class TeachingQualityPromptTests(unittest.TestCase):
             self.assertTrue(prompt)
 
 
+    def test_direct_problem_solving_does_not_force_an_unrequested_quiz(self):
+        solve_rules = self.engine._level_rules("beginner", "solve")
+        teach_rules = self.engine._level_rules("beginner", "explain")
+        self.assertNotIn("final step must give one practice question", solve_rules)
+        self.assertIn("final step must give one practice question", teach_rules)
+
+    def test_explanation_structure_adapts_to_requested_intent(self):
+        _, solve_prompt = self.engine._build_prompt(
+            "physics", "calculate the requested result", "English", "intermediate", intent="solve"
+        )
+        _, explain_prompt = self.engine._build_prompt(
+            "physics", "explain the requested principle", "English", "intermediate", intent="explain"
+        )
+        self.assertIn("omit for other task types", solve_prompt)
+        self.assertIn("one practice question", explain_prompt)
+
 if __name__ == "__main__":
     unittest.main()
