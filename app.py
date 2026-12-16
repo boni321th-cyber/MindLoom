@@ -180,7 +180,7 @@ def _add_audio(item):
 
     path = managers["voice"].generate_voice(
         item["say"],
-        lang="bengali"
+        lang="auto"
     )
 
     if (
@@ -198,7 +198,7 @@ def _add_audio(item):
 
         mp = managers["voice"].generate_voice(
             more["say"],
-            lang="bengali"
+            lang="auto"
         )
 
         mb = ""
