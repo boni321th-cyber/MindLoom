@@ -70,6 +70,11 @@ the service/worker that needs them.
 | `requirements-optional/geospatial.txt` | GeoPandas, Shapely, Rasterio, Cartopy, xarray | GIS, raster and Earth-science analysis |
 | `requirements-optional/computer-vision.txt` | OpenCV, scikit-image, EasyOCR | Image processing and OCR worker |
 | `requirements-optional/accessible-content.txt` | markdown-it-py, Bleach, Beautiful Soup | Structured lesson rendering and safe HTML processing |
+| `requirements-optional/learning-science.txt` | pyBKT, River | Knowledge tracing and incremental learning analytics from real learner events |
+| `requirements-optional/multimodal-models.txt` | Transformers, Datasets, Evaluate, Accelerate, timm, Safetensors, Hugging Face Hub | Isolated language/vision/audio model experimentation and evaluation |
+| `requirements-optional/animation-rendering.txt` | Manim, CairoSVG, svgwrite | Programmatic mathematical/scientific animation and vector diagrams |
+| `requirements-optional/notebook-sandbox.txt` | JupyterLab, ipykernel, nbformat, jupyter-client | Ephemeral interactive coding notebooks in an isolated sandbox |
+| `requirements-optional/readability-accessibility.txt` | textstat, regex, python-bidi, Unidecode | Reading complexity heuristics and multilingual text rendering support |
 
 Install an optional group from the repository root, for example:
 
@@ -270,3 +275,42 @@ The goal is not to install every library. It is to give each student a clear,
 accurate, accessible explanation with the right visual, computational and
 practice tool for the question—without turning optional packages into fragile
 dependencies of the main API.
+
+
+## Advanced learning and multimodal tooling (2026-12-16)
+
+Five additional isolated dependency groups have been added:
+
+- **Learning science:** pyBKT provides Bayesian Knowledge Tracing models for
+  estimating latent skill mastery from ordered student response histories;
+  River supports incremental/online machine learning. These tools require
+  consented, correctly attributed learner events and must be evaluated for
+  calibration, fairness, cold-start behavior and drift. They must not convert
+  sparse activity into fixed labels about a student.
+- **Multimodal models:** Hugging Face Transformers, Datasets, Evaluate,
+  Accelerate, timm, Safetensors and Hub client support controlled model
+  exploration, evaluation and multimodal pipelines. PyTorch is intentionally
+  not pinned here: install a compatible CPU/GPU build separately in the
+  isolated model worker, never the Render API by default. Review model cards,
+  dataset terms, weight provenance and licenses before use.
+- **Animation rendering:** Manim, CairoSVG and svgwrite support authored
+  mathematical/scientific animations and vector assets. Manim needs a
+  compatible system image and FFmpeg; use a resource-limited render worker.
+- **Notebook sandbox:** JupyterLab, ipykernel, nbformat and jupyter-client
+  support interactive programming lessons. A notebook kernel executes
+  arbitrary code: isolate each session, disable access to secrets/metadata
+  endpoints, enforce CPU/memory/time/disk/network limits, and destroy
+  ephemeral workspaces after use.
+- **Readability/accessibility:** textstat, regex, python-bidi and Unidecode
+  help with readability estimates, Unicode-aware text handling and bidirectional
+  display. Readability scores are heuristics and must not be used as a diagnosis
+  or a measure of intelligence.
+
+The API now exposes `GET /api/health/libraries` and accepts an optional
+canonical `subject` query parameter, for example
+`/api/health/libraries?subject=chemistry`. This reports module discoverability
+only; it does not import packages or claim adapter integration. The existing
+`/api/health` summary remains available.
+
+No third-party learning data, pretrained model weights, curriculum topics or
+dummy student histories are bundled.
