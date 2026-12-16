@@ -91,7 +91,6 @@ class VoiceEngine:
         clean = clean.strip()
         if clean and re.search(r"[\w\u0980-\u09ff]$", clean):
             clean += "।" if spoken_language == "bengali" else "."
-        return clean
 
     @contextmanager
     def _key_lock(self, key):
@@ -185,9 +184,7 @@ class VoiceEngine:
                             temporary.unlink(missing_ok=True)
                     except OSError:
                         pass
-, clean):
             clean += "।" if spoken_language == "bengali" else "."
-        return clean
 
     @contextmanager
     def _key_lock(self, key):
