@@ -1,6 +1,9 @@
 import unittest
 
-from tests.subject_topic_benchmark import assess_lesson_structure, human_review_template
+from src.engines.global_core import GlobalCore
+from tests.subject_topic_benchmark import (
+    ADDITIONAL_SUBJECT_CASES, TOPIC_CASES, assess_lesson_structure, human_review_template,
+)
 
 
 def lesson(step_count, final_question=True):
@@ -31,6 +34,31 @@ class LearningBenchmarkRubricTests(unittest.TestCase):
         result = assess_lesson_structure(sample, "intermediate")
         self.assertFalse(result["checks"]["board_content_each_step"])
         self.assertFalse(result["checks"]["final_step_is_question"])
+
+    def test_prompt_coverage_matches_all_registered_subject_engines(self):
+        core = GlobalCore()
+        all_cases = {**TOPIC_CASES, **ADDITIONAL_SUBJECT_CASES}
+        self.assertEqual(set(all_cases), set(core.subjects))
+        self.assertEqual(len(all_cases), 25)
+        self.assertEqual(sum(map(len, all_cases.values())), 145)
+        self.assertEqual(set(TOPIC_CASES).intersection(ADDITIONAL_SUBJECT_CASES), set())
+        self.assertTrue(all(len(cases) == 10 for cases in TOPIC_CASES.values()))
+        self.assertTrue(all(len(cases) == 3 for cases in ADDITIONAL_SUBJECT_CASES.values()))
+
+    def test_malformed_lesson_shapes_fail_checks_without_crashing(self):
+        malformed_lessons = (
+            None, {}, {"title": "x", "steps": "not-a-list"},
+            {"title": "x", "steps": [None]},
+            {"title": "x", "steps": [{"say": "x", "draw": "bad"}]},
+        )
+        for malformed in malformed_lessons:
+            result = assess_lesson_structure(malformed, "intermediate")
+            self.assertEqual(result["max_score"], 5)
+            self.assertIsInstance(result["checks"], dict)
+
+    def test_unknown_level_is_rejected_explicitly(self):
+        with self.assertRaisesRegex(ValueError, "unsupported_level"):
+            assess_lesson_structure(lesson(6), "expert")
 
     def test_human_rubric_has_ten_unscored_dimensions(self):
         rubric = human_review_template()
