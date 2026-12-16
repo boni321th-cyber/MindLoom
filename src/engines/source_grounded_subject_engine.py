@@ -58,32 +58,48 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
             self._reviewer_authorizer = authorizer
 
     def ingest_source_passages(self, passages: list[dict[str, Any]]) -> dict[str, Any]:
-        if not isinstance(passages, list):
-            return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": len(self._knowledge)}
+        """Store bounded, typed source records as pending review; never coerce input."""
+        if not isinstance(passages, list) or len(passages) > 1000:
+            with self._knowledge_lock:
+                stored = len(self._knowledge)
+            return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": stored}
         accepted = rejected = duplicates = 0
         with self._knowledge_lock:
             for item in passages:
                 if not isinstance(item, dict):
                     rejected += 1
                     continue
-                passage_id = str(item.get("id", "")).strip()
-                passage_text = str(item.get("text", "")).strip()
+                passage_id = item.get("id")
+                passage_text = item.get("text")
                 source = item.get("source")
-                if (not passage_id or not passage_text or not isinstance(source, dict)
-                    or not str(source.get("title", "")).strip()
-                    or not str(source.get("locator", "")).strip()):
+                if (not isinstance(passage_id, str) or not passage_id.strip()
+                    or len(passage_id) > 256
+                    or not isinstance(passage_text, str) or not passage_text.strip()
+                    or len(passage_text) > 200_000
+                    or not isinstance(source, dict)):
                     rejected += 1
                     continue
-                # Never accept an imported approval flag or caller-supplied digest.
+                title = source.get("title")
+                locator = source.get("locator")
+                if (not isinstance(title, str) or not title.strip() or len(title) > 240
+                    or not isinstance(locator, str) or not locator.strip() or len(locator) > 240):
+                    rejected += 1
+                    continue
+                optional_fields = ("url", "edition", "publisher", "published_at",
+                                   "document_sha256", "filename")
+                optional_values = {key: source.get(key) for key in optional_fields}
+                if any(value is not None and
+                       (not isinstance(value, str) or len(value) > 1000)
+                       for value in optional_values.values()):
+                    rejected += 1
+                    continue
+                passage_id = passage_id.strip()
+                passage_text = passage_text.strip()
                 digest = hashlib.sha256(passage_text.encode("utf-8")).hexdigest()
-                source_record = {
-                    "title": str(source["title"]).strip()[:240],
-                    "locator": str(source["locator"]).strip()[:240],
-                }
-                for optional in ("url", "edition", "publisher", "published_at", "document_sha256"):
-                    value = source.get(optional)
-                    if value is not None and str(value).strip():
-                        source_record[optional] = str(value).strip()[:1000]
+                source_record = {"title": title.strip(), "locator": locator.strip()}
+                for key, value in optional_values.items():
+                    if value is not None and value.strip():
+                        source_record[key] = value.strip()
                 existing = self._knowledge.get(passage_id)
                 if existing:
                     if existing["content_sha256"] == digest and existing["source"] == source_record:
@@ -92,35 +108,51 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                         rejected += 1
                     continue
                 self._knowledge[passage_id] = {
-                    "id": passage_id,
-                    "text": passage_text,
-                    "source": source_record,
-                    "content_sha256": digest,
-                    "review": None,
+                    "id": passage_id, "text": passage_text, "source": source_record,
+                    "content_sha256": digest, "review": None,
                 }
                 accepted += 1
+            stored = len(self._knowledge)
         return {"accepted": accepted, "rejected": rejected, "duplicates": duplicates,
-                "stored": len(self._knowledge)}
+                "stored": stored}
 
     def ingest_document_result(self, ingestion_result: dict[str, Any]) -> dict[str, Any]:
-        """Ingest extracted PDF pages without auto-approving factual content."""
+        """Ingest extracted PDF pages without coercing fields or auto-approving facts."""
         if not isinstance(ingestion_result, dict) or ingestion_result.get("ok") is not True:
+            with self._knowledge_lock:
+                stored = len(self._knowledge)
             return {"accepted": 0, "rejected": 1, "duplicates": 0,
-                    "stored": len(self._knowledge), "status": "invalid_ingestion_result"}
+                    "stored": stored, "status": "invalid_ingestion_result"}
         source = ingestion_result.get("source")
         pages = ingestion_result.get("pages")
-        if not isinstance(source, dict) or not isinstance(pages, list):
+        if not isinstance(source, dict) or not isinstance(pages, list) or len(pages) > 1000:
+            with self._knowledge_lock:
+                stored = len(self._knowledge)
             return {"accepted": 0, "rejected": 1, "duplicates": 0,
-                    "stored": len(self._knowledge), "status": "missing_source_or_pages"}
-        source_subject = str(source.get("subject") or "").strip().lower()
+                    "stored": stored, "status": "missing_or_invalid_source_or_pages"}
+        source_subject = source.get("subject", "")
+        if not isinstance(source_subject, str):
+            with self._knowledge_lock:
+                stored = len(self._knowledge)
+            return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
+                    "stored": stored, "status": "invalid_source_subject"}
+        source_subject = source_subject.strip().lower()
         if source_subject and source_subject != self.subject_id:
+            with self._knowledge_lock:
+                stored = len(self._knowledge)
             return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
-                    "stored": len(self._knowledge), "status": "subject_mismatch"}
-        title = str(source.get("title") or "").strip()
-        document_digest = str(source.get("sha256") or "").strip().lower()
-        if not title or not re.fullmatch(r"[a-f0-9]{64}", document_digest):
+                    "stored": stored, "status": "subject_mismatch"}
+        title = source.get("title")
+        document_digest = source.get("sha256")
+        filename = source.get("filename", "")
+        if (not isinstance(title, str) or not title.strip() or len(title) > 240
+            or not isinstance(document_digest, str)
+            or not re.fullmatch(r"[a-fA-F0-9]{64}", document_digest)
+            or not isinstance(filename, str) or len(filename) > 240):
+            with self._knowledge_lock:
+                stored = len(self._knowledge)
             return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
-                    "stored": len(self._knowledge), "status": "invalid_source_provenance"}
+                    "stored": stored, "status": "invalid_source_provenance"}
         passages = []
         rejected_pages = 0
         for page in pages:
@@ -128,18 +160,17 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 rejected_pages += 1
                 continue
             page_number = page.get("page")
-            if not isinstance(page_number, int) or page_number < 1:
+            page_text = page.get("text")
+            if (isinstance(page_number, bool) or not isinstance(page_number, int)
+                or page_number < 1 or not isinstance(page_text, str)
+                or not page_text.strip() or len(page_text) > 200_000):
                 rejected_pages += 1
                 continue
             passages.append({
-                "id": f"{document_digest}:page:{page_number}",
-                "text": str(page.get("text") or ""),
-                "source": {
-                    "title": title,
-                    "locator": f"page {page_number}",
-                    "document_sha256": document_digest,
-                    "filename": str(source.get("filename") or "")[:240],
-                },
+                "id": f"{document_digest.lower()}:page:{page_number}",
+                "text": page_text,
+                "source": {"title": title, "locator": f"page {page_number}",
+                           "document_sha256": document_digest.lower(), "filename": filename},
             })
         result = self.ingest_source_passages(passages)
         result["rejected"] += rejected_pages
