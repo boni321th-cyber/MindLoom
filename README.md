@@ -52,6 +52,16 @@ The optional live topic benchmark is a separate manual GitHub Actions workflow a
 
 ## Development log
 
+### 2026-12-16 — Demand-driven Biology, Physics, and Geography library adapters
+
+- Biology DNA sequence analysis now attempts Biopython's sequence implementation only when that capability executes; the validated standard-library path remains the fallback.
+- Physics now exposes a general Pint-backed unit conversion capability. It validates finite numeric measurements and bounded unit strings, reports dimensionality, and returns an explicit optional-dependency error rather than silently guessing conversions when Pint is unavailable.
+- Geography now exposes WGS84 ellipsoidal geodesic distance through PyProj, alongside the existing spherical great-circle calculation. Missing PyProj is reported explicitly; the spherical capability remains available as a separately named model.
+- The library registry now lists these three adapters only because their matching capabilities are actually wired. No optional package is imported at engine startup and no package is auto-installed.
+- Added mocked adapter tests for successful selection, missing-library behaviour, correct API calls, and registry declarations. These tests prove routing/fallback contracts, not that every deployment has these optional packages installed.
+- Optional packages are intentionally not added to the mandatory requirements list; install Biopython, Pint, or PyProj only in environments that need those capabilities.
+- GitHub Actions verification for this batch is pending.
+
 ### 2026-12-16 — Lazy scientific-library routing and diagnostics
 
 - Added an explicit per-subject library registry. It reports only adapters wired into current capabilities; it does not claim every installed package is integrated.
