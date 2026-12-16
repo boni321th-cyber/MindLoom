@@ -1,0 +1,67 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from api.index import _sb_request
+
+
+class _FakeResponse:
+    headers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+    def read(self):
+        return b"[]"
+
+
+class SupabaseApiKeyHeaderTests(unittest.TestCase):
+    def test_secret_key_is_never_sent_as_bearer_jwt(self):
+        captured = {}
+
+        def fake_urlopen(request, timeout):
+            captured["request"] = request
+            return _FakeResponse()
+
+        with patch.dict(
+            os.environ,
+            {
+                "SUPABASE_URL": "https://example.supabase.co",
+                "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test",
+                "SUPABASE_SECRET_KEY": "sb_secret_test",
+            },
+            clear=True,
+        ), patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            _sb_request("/rest/v1/admin_audit_log?select=id", "", service=True)
+
+        request = captured["request"]
+        self.assertEqual(request.get_header("Apikey"), "sb_secret_test")
+        self.assertIsNone(request.get_header("Authorization"))
+
+    def test_student_jwt_is_bearer_and_publishable_key_is_apikey(self):
+        captured = {}
+
+        def fake_urlopen(request, timeout):
+            captured["request"] = request
+            return _FakeResponse()
+
+        with patch.dict(
+            os.environ,
+            {
+                "SUPABASE_URL": "https://example.supabase.co",
+                "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test",
+            },
+            clear=True,
+        ), patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            _sb_request("/rest/v1/learning_sessions?select=id", "student.jwt")
+
+        request = captured["request"]
+        self.assertEqual(request.get_header("Apikey"), "sb_publishable_test")
+        self.assertEqual(request.get_header("Authorization"), "Bearer student.jwt")
+
+
+if __name__ == "__main__":
+    unittest.main()
