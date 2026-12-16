@@ -1,0 +1,7 @@
+# Optional scientific computation adapters.
+# Install only in a worker/service that needs them; not part of Render's base API.
+sympy>=1.13,<2
+numpy>=2.0,<3
+scipy>=1.14,<2
+pint>=0.24,<1
+pymunk>=6.9,<8
