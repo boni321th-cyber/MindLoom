@@ -373,3 +373,23 @@ work such as document processing, offline TTS or scientific simulations to
 separate background workers when measured workload requires it. Keep secrets
 in environment variables and install optional scientific packages only in the
 runtime or worker image that needs them.
+
+
+## Render FastAPI deployment
+
+A Render Blueprint is provided in `render.yaml`. It creates one Python 3.12
+FastAPI web service, installs the API requirements, starts Uvicorn on Render's
+assigned `PORT`, and checks `/api/health`. Configure `GROQ_API_KEY`,
+`SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (only if admin
+operations are needed), and `MINDLOOM_ALLOWED_ORIGINS` as Render environment
+variables. Never commit their values.
+
+After the Render service is deployed, set
+`NEXT_PUBLIC_API_BASE_URL=https://YOUR-RENDER-SERVICE.onrender.com` in the
+frontend's build environment and set `MINDLOOM_ALLOWED_ORIGINS` on Render to
+the exact deployed frontend origin(s), then redeploy both services. The
+frontend keeps relative API routing when this variable is empty, preserving
+the existing Vercel API fallback. Render's free web service can sleep when
+idle, so expect cold-start delay; use an always-on plan for production latency
+requirements. Background workers are intentionally not provisioned until
+there are measured long-running jobs and a queue contract.
