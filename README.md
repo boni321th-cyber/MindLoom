@@ -58,11 +58,17 @@ This backup is retained for recovery and historical reference.
 
 ## Engine architecture policy
 
-MindLoom uses exactly three dedicated subject engines: Mathematics, Physics,
-and Chemistry. Every other subject is handled by one shared Global AI Engine.
-Subject selectors choose context and reusable libraries; they do not create
-additional subject engines. Shared calculators, graphing, diagrams, OCR and
-document tools are reusable capabilities, not subject engines.
+MindLoom has thirteen dedicated subject engines: Mathematics, Physics,
+Chemistry, Biology, Geography/Environment, Computer/ICT, Economics, Statistics,
+Electronics, Astronomy, English, Bangla and Music. History, general science and
+open-ended cross-domain requests can use the shared Global AI Engine.
+
+Each subject engine owns its domain-specific capabilities and reviewed source
+knowledge lifecycle. Shared arithmetic, symbolic mathematics, graphing,
+diagrams, document parsing and OCR remain global reusable capabilities; a
+diagram or visualization tool is never a separate subject engine. Engines are
+loaded lazily, and optional scientific packages must not be imported or
+installed during API startup.
 
 ## Student data and security
 
@@ -305,3 +311,46 @@ Regression tests cover unauthenticated access, non-Bearer credentials,
 case-insensitive Bearer handling, and passing the verified student identity to
 the lesson handler. This aligns the API implementation with the existing
 authenticated-workspace and student-data security policy.
+
+
+## Subject engines and optional scientific toolchain
+
+The thirteen subject engines are registered in `src/engines/global_core.py`.
+The original eight engine implementations remain intact; Electronics,
+Astronomy, English, Bangla and Music are added as independent domain engines.
+The selected subject in the workspace is dispatched to its matching engine
+instead of silently bypassing it for the shared AI path.
+
+The following integrations are optional and must be enabled only behind lazy,
+capability-specific adapters after platform, version, licence and runtime tests:
+- Mathematics: SymPy, mathjs, Z3, NumPy, SciPy; Matplotlib, Plotly, JSXGraph,
+  GeoGebra and Manim.
+- Physics: Pint, Pymunk; Matter.js, PhET and VPython.
+- Electronics: PySpice and Schemdraw.
+- Chemistry: RDKit, ChemPy and Cantera; 3Dmol.js and PubChem API.
+- Biology: Biopython and scikit-bio; Mol* and Three.js.
+- Geography/Environment: GeoPandas, Cartopy and Open-Meteo API; Folium,
+  Leaflet and OpenStreetMap.
+- Astronomy: Astropy and Skyfield; Stellarium Web.
+- English: spaCy, NLTK and LanguageTool; CMUdict and espeak-ng.
+- Bangla: BNLP and Bangla Academy resources; Bengali Tesseract/EasyOCR,
+  MMS-TTS and Whisper.
+- Economics: pandas, statsmodels and World Bank API; Plotly and Vega-Lite.
+- Statistics: SciPy.stats and scikit-learn; Altair and Seaborn.
+- Computer/ICT: Pyodide/JupyterLite sandbox; Python Tutor and Blockly.
+- Music: music21 and pretty_midi; Tone.js.
+
+A library name in this catalogue is an integration target, not a claim that the
+package is installed, licensed for every use, or already used in production.
+Browser JavaScript tools, external APIs and local Python packages need separate
+adapters and runtime policies. Diagrams are global shared tools.
+
+### Voice provider direction
+
+Edge TTS remains the current voice provider. Piper is a candidate optional
+self-hosted/local provider for lower-latency or offline narration, not an
+automatic replacement. Piper's engine is GPL-3.0-or-later; each voice model
+has its own training-data licence and provenance chain. Check the exact
+Bengali/English voice model card, commercial rights, pronunciation quality,
+latency, memory and CPU usage before deployment. A separate worker/service is
+preferred over loading large ONNX voice models inside the Vercel API function.
