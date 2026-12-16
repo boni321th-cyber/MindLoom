@@ -14,6 +14,10 @@ from typing import Any
 from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
 
 _TOKEN = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
+_MAX_INGEST_BATCH = 500
+_MAX_STORED_PASSAGES = 10000
+_MAX_PASSAGE_CHARS = 50000
+_MAX_QUERY_TERMS = 256
 
 
 class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
@@ -41,18 +45,26 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
     def ingest_source_passages(self, passages: list[dict[str, Any]]) -> dict[str, Any]:
         if not isinstance(passages, list):
             return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": len(self._knowledge)}
+        if len(passages) > _MAX_INGEST_BATCH:
+            return {"accepted": 0, "rejected": len(passages), "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "ingest_batch_too_large"}
         accepted = rejected = duplicates = 0
         with self._knowledge_lock:
             for item in passages:
                 if not isinstance(item, dict):
                     rejected += 1
                     continue
-                passage_id = str(item.get("id", "")).strip()
-                passage_text = str(item.get("text", "")).strip()
+                raw_id, raw_text = item.get("id"), item.get("text")
                 source = item.get("source")
-                if (not passage_id or not passage_text or not isinstance(source, dict)
-                    or not str(source.get("title", "")).strip()
-                    or not str(source.get("locator", "")).strip()):
+                if not isinstance(raw_id, str) or not isinstance(raw_text, str) or not isinstance(source, dict):
+                    rejected += 1
+                    continue
+                passage_id, passage_text = raw_id.strip(), raw_text.strip()
+                raw_title, raw_locator = source.get("title"), source.get("locator")
+                if (not passage_id or len(passage_id) > 240 or not passage_text
+                    or len(passage_text) > _MAX_PASSAGE_CHARS
+                    or not isinstance(raw_title, str) or not raw_title.strip() or len(raw_title) > 240
+                    or not isinstance(raw_locator, str) or not raw_locator.strip() or len(raw_locator) > 240):
                     rejected += 1
                     continue
                 # Never accept an imported approval flag or caller-supplied digest.
@@ -71,6 +83,9 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                         duplicates += 1
                     else:
                         rejected += 1
+                    continue
+                if len(self._knowledge) >= _MAX_STORED_PASSAGES:
+                    rejected += 1
                     continue
                 self._knowledge[passage_id] = {
                     "id": passage_id,
@@ -93,6 +108,9 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         if not isinstance(source, dict) or not isinstance(pages, list):
             return {"accepted": 0, "rejected": 1, "duplicates": 0,
                     "stored": len(self._knowledge), "status": "missing_source_or_pages"}
+        if len(pages) > _MAX_INGEST_BATCH:
+            return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "ingest_batch_too_large"}
         source_subject = str(source.get("subject") or "").strip().lower()
         if source_subject and source_subject != self.subject_id:
             return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
@@ -109,12 +127,15 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 rejected_pages += 1
                 continue
             page_number = page.get("page")
-            if not isinstance(page_number, int) or page_number < 1:
+            page_text = page.get("text")
+            if (not isinstance(page_number, int) or isinstance(page_number, bool) or page_number < 1
+                or not isinstance(page_text, str) or not page_text.strip()
+                or len(page_text) > _MAX_PASSAGE_CHARS):
                 rejected_pages += 1
                 continue
             passages.append({
                 "id": f"{document_digest}:page:{page_number}",
-                "text": str(page.get("text") or ""),
+                "text": page_text,
                 "source": {
                     "title": title,
                     "locator": f"page {page_number}",
@@ -132,7 +153,8 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                        rationale: str = "") -> bool:
         reviewer = str(reviewer).strip()
         rationale = str(rationale).strip()
-        if not reviewer or not rationale:
+        if (not isinstance(approved, bool) or not reviewer or not rationale
+            or len(reviewer) > 160 or len(rationale) > 1000):
             return False
         with self._knowledge_lock:
             passage = self._knowledge.get(str(passage_id))
@@ -158,6 +180,8 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         terms = {t.casefold() for t in _TOKEN.findall(query) if len(t) > 1}
         if not terms:
             return {"ok": False, "error": "query_has_no_searchable_terms"}
+        if len(terms) > _MAX_QUERY_TERMS:
+            return {"ok": False, "error": "query_has_too_many_terms", "max_terms": _MAX_QUERY_TERMS}
         with self._knowledge_lock:
             candidates = []
             approved_count = 0
