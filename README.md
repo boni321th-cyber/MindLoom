@@ -157,3 +157,37 @@ For the existing Render backend, the API accepts either
 `SUPABASE_SERVICE_ROLE_KEY` or the existing server-only
 `SUPABASE_SECRET_KEY` name for privileged admin queries. Neither belongs in
 the browser.
+
+## Assessment, mastery and adaptive roadmap
+
+Authenticated students can generate a five-question multiple-choice assessment
+from the lesson they just completed. Questions are derived only from that saved
+lesson. Correct answers and explanations stay in the server-only
+`assessment_questions` table and are never sent to the browser before
+submission. The API checks question ownership, expiry and one-time submission.
+
+The `record_assessment_result` database function runs as SECURITY INVOKER and
+is executable only by `service_role`. In one transaction it records the
+attempt, updates cumulative skill mastery, increments categorized error
+patterns for incorrect answers, and creates a pending practice/next-topic
+recommendation based on mastery thresholds. Students cannot call this function
+or read the answer-key table directly. A generated AI quiz is still subject to
+human subject review; a correct format is not a guarantee of factual accuracy.
+
+Migration: `supabase/migrations/20261216050000_mindloom_assessment_mastery_pipeline.sql`.
+
+## Granting the first administrator
+
+After the intended account has completed Supabase email verification, an
+operator can grant the role using the local-only script:
+
+```bash
+SUPABASE_URL="https://<project-ref>.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="<server-only-secret>" \
+python scripts/grant_admin.py "the-admin-account@example.com"
+```
+
+The script updates server-managed `app_metadata.role`, matches the exact
+email, and never exposes the key to the browser. Sign out and sign in again
+after the role change so the JWT includes the refreshed claim. Do not commit
+the secret or run this script in a public web endpoint.
