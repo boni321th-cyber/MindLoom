@@ -1,4 +1,4 @@
-﻿
+
 """
 MindLoom - Live Teaching Platform (Text + Voice Sync)
 Strict Rules Compliance:
