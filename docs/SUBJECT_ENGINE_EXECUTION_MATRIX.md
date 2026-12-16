@@ -8,21 +8,21 @@ are not stored as curriculum, source passages, or learner records.
 
 ## Implemented capability execution
 
-The integration matrix now exercises 36 deterministic capability calls across
+The integration matrix now exercises 44 deterministic capability calls across
 all 25 registered subject engines. The calls include the previous 24
-capabilities plus 12 calls across the eleven previously source-only engines:
+capabilities plus 20 calls across the eleven previously source-only engines:
 
-- Accounting & Finance: financial ratios (liquidity, leverage, margins).
-- Arts & Design: WCAG relative-luminance colour contrast.
-- Business & Management: single-product break-even and simplified unit economics.
-- Engineering: linear-elastic axial stress, strain, extension and yield safety factor.
+- Accounting & Finance: financial ratios and straight-line depreciation.
+- Arts & Design: WCAG contrast and HSL colour harmonies.
+- Business & Management: break-even, simplified unit economics and discounted cash flow (NPV).
+- Engineering: axial-member mechanics and simply supported beam response under a central point load.
 - Health & Sports Science: session-RPE training-load summary.
 - History: source-attributed event chronology sorting and date validation.
 - Law: minimum legal-citation field completeness checks.
-- Philosophy & Ethics: argument structure (premises, conclusion, inferential link).
-- Political Science: D'Hondt highest-averages seat allocation.
-- Psychology: Likert item scoring with reverse-keying and missing responses.
-- Sociology & Anthropology: categorical cross-tabulation and row percentages.
+- Philosophy & Ethics: argument structure and bounded propositional truth tables.
+- Political Science: D'Hondt and Hamilton largest-remainder seat allocation.
+- Psychology: Likert scoring and Cronbach's alpha from supplied response matrices.
+- Sociology & Anthropology: categorical cross-tabulation and Shannon diversity.
 
 The additional domain handlers are implemented in
 `src/engines/cross_discipline_capabilities.py` and registered by the relevant
@@ -134,3 +134,19 @@ Anthropology. The new test module checks reference values, boundaries,
 malformed inputs, scope warnings, lazy registration and fail-closed unknown
 capabilities. The full matrix now covers all 25 engines. These tools are
 bounded computational aids, not claims of sector-wide expert coverage.
+
+
+## Expanded domain capability batch (2026-12-17)
+
+Eight additional deterministic capabilities were added:
+straight-line depreciation, HSL colour harmony generation, discounted cash
+flow (NPV), simply supported beam central-load response, propositional logic
+truth tables, Hamilton largest-remainder seat allocation, Cronbach's alpha,
+and Shannon diversity. Dedicated tests cover reference values, invalid
+inputs, parser rejection of executable-looking strings, degenerate
+psychometric matrices, and allocation boundaries.
+
+Additional numerical hardening includes explicit zero-churn LTV status,
+integer vote-count validation, WCAG AAA large-text threshold reporting and
+finite-result checks for financial ratios. These remain bounded tools rather
+than complete domain expertise.
