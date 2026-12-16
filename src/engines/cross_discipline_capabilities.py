@@ -938,17 +938,10 @@ def propositional_argument_validity(p: dict[str, Any]) -> dict[str, Any]:
         variables = sorted({v for table in tables for v in table["variables"]})
         if not 1 <= len(variables) <= 8:
             raise ValueError("combined_argument_requires_1_to_8_variables")
-        lookup = []
-        for table in tables:
-            lookup.append({tuple(row.get(v, False) for v in variables): row["result"]
-                           for row in table["rows"]})
         counterexamples = []
         for mask in range(1 << len(variables)):
             env = tuple(bool((mask >> (len(variables) - i - 1)) & 1)
                         for i in range(len(variables)))
-            if all(table[tuple(env[variables.index(v)] for v in variables if v in table_vars)]
-                   for table, table_vars in []):
-                pass
             values = []
             for table, source_variables in zip(tables, [t["variables"] for t in tables]):
                 key = tuple(env[variables.index(v)] for v in source_variables)
