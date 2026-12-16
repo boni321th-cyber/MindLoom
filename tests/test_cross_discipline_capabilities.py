@@ -382,5 +382,103 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
 
 
+    def test_cash_conversion_cycle_reference_and_invalid_denominators(self):
+        result = self.run_tool("accounting_finance", "cash_conversion_cycle", {
+            "net_credit_sales": 3650, "cost_of_goods_sold": 3650,
+            "average_receivables": 365, "average_inventory": 730,
+            "average_payables": 365, "period_days": 365,
+        })
+        self.assertEqual(result["days_sales_outstanding"], 36.5)
+        self.assertEqual(result["days_inventory_outstanding"], 73)
+        self.assertEqual(result["days_payables_outstanding"], 36.5)
+        self.assertEqual(result["cash_conversion_cycle_days"], 73)
+        self.fail_tool("accounting_finance", "cash_conversion_cycle", {
+            "net_credit_sales": 0, "cost_of_goods_sold": 1,
+            "average_receivables": 0, "average_inventory": 0, "average_payables": 0,
+        })
+
+    def test_palette_contrast_audit_checks_each_foreground(self):
+        result = self.run_tool("arts_design", "palette_contrast_audit", {
+            "foregrounds": ["#000000", "#767676", "#FFFFFF"], "background": "#FFFFFF",
+        })
+        self.assertEqual(result["passing_aa_normal_text"], 2)
+        self.assertEqual(len(result["results"]), 3)
+        self.fail_tool("arts_design", "palette_contrast_audit", {
+            "foregrounds": ["black"], "background": "#FFFFFF",
+        })
+
+    def test_inventory_turnover_reference_and_zero_average_boundary(self):
+        result = self.run_tool("business_management", "inventory_turnover", {
+            "cost_of_goods_sold": 1200, "opening_inventory": 100, "closing_inventory": 300,
+        })
+        self.assertEqual(result["average_inventory"], 200)
+        self.assertEqual(result["inventory_turnover"], 6)
+        self.assertAlmostEqual(result["days_inventory_outstanding"], 365 / 6)
+        self.fail_tool("business_management", "inventory_turnover", {
+            "cost_of_goods_sold": 100, "opening_inventory": 0, "closing_inventory": 0,
+        })
+
+    def test_thermal_expansion_reference_and_contraction(self):
+        result = self.run_tool("engineering", "thermal_expansion", {
+            "original_length_m": 10, "linear_expansion_per_c": 0.000012,
+            "temperature_change_c": 50,
+        })
+        self.assertAlmostEqual(result["length_change_mm"], 6)
+        self.assertAlmostEqual(result["final_length_m"], 10.006)
+        contraction = self.run_tool("engineering", "thermal_expansion", {
+            "original_length_m": 1, "linear_expansion_per_c": 0.01,
+            "temperature_change_c": -20,
+        })
+        self.assertAlmostEqual(contraction["final_length_m"], 0.8)
+        self.fail_tool("engineering", "thermal_expansion", {
+            "original_length_m": 1, "linear_expansion_per_c": 0.1,
+            "temperature_change_c": -20,
+        })
+
+    def test_propositional_argument_validity_returns_counterexample(self):
+        valid = self.run_tool("philosophy_ethics", "propositional_argument_validity", {
+            "premises": ["A -> B", "A"], "conclusion": "B",
+        })
+        self.assertTrue(valid["valid"])
+        invalid = self.run_tool("philosophy_ethics", "propositional_argument_validity", {
+            "premises": ["A -> B"], "conclusion": "A",
+        })
+        self.assertFalse(invalid["valid"])
+        self.assertEqual(invalid["counterexamples"], [
+            {"A": False, "B": True, "premises": [True], "conclusion": False}
+        ])
+
+    def test_voter_turnout_counts_and_inconsistent_boundaries(self):
+        result = self.run_tool("political_science", "voter_turnout", {
+            "eligible_voters": 1000, "ballots_cast": 800, "invalid_ballots": 20,
+        })
+        self.assertEqual(result["turnout_percent"], 80)
+        self.assertEqual(result["valid_ballots"], 780)
+        self.assertEqual(result["valid_ballot_percent_of_cast"], 97.5)
+        self.fail_tool("political_science", "voter_turnout", {
+            "eligible_voters": 100, "ballots_cast": 101,
+        })
+
+    def test_z_score_standardization_reference_and_constant_boundary(self):
+        result = self.run_tool("psychology", "z_score_standardization", {
+            "values": [1, 2, 3],
+        })
+        self.assertEqual(result["mean"], 2)
+        self.assertAlmostEqual(result["population_standard_deviation"], (2 / 3) ** 0.5)
+        self.assertAlmostEqual(result["z_scores"][0], -1.22474487139)
+        self.fail_tool("psychology", "z_score_standardization", {"values": [4, 4]})
+
+    def test_gini_coefficient_reference_and_zero_total_boundary(self):
+        result = self.run_tool("sociology_anthropology", "gini_coefficient", {
+            "values": [0, 0, 10, 10],
+        })
+        self.assertAlmostEqual(result["gini_coefficient"], 0.5)
+        equal = self.run_tool("sociology_anthropology", "gini_coefficient", {
+            "values": [5, 5, 5, 5],
+        })
+        self.assertEqual(equal["gini_coefficient"], 0)
+        self.fail_tool("sociology_anthropology", "gini_coefficient", {"values": [0, 0]})
+
+
 if __name__ == "__main__":
     unittest.main()
