@@ -25,7 +25,7 @@ _ENGINE_CONTRACTS = {
 _ALLOWED_SUBJECTS = {
     "math", "mathematics", "physics", "chemistry", "biology", "geography",
     "ict", "economics", "statistics", "history", "bangla",
-    "english", "science", "general",
+    "english", "science", "electronics", "astronomy", "music", "general",
 }
 
 
@@ -63,7 +63,7 @@ class QuestionRouter:
             "expression must be a plain numeric arithmetic expression copied from the student's question "
             "only when it can be evaluated without variables or missing values; otherwise return an empty string. "
             "subject must be one of math, physics, chemistry, biology, geography, ict, economics, "
-            "statistics, history, bangla, english, science, general. "
+            "statistics, history, bangla, english, science, electronics, astronomy, music, general. "
             "intent must be one of explain, solve, calculate, prove, compare, analyze, summarize, "
             "translate, create, or other. "
             "level must be beginner, intermediate, or advanced; infer only when evidence exists, "

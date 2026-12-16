@@ -250,3 +250,16 @@ Supabase authentication logic remains in place. The sign-in/sign-up controls are
 shown only when Supabase is configured, avoiding a broken setup-warning panel
 when deployment environment variables are absent. Configure the Supabase public
 URL and publishable key in the deployment environment to expose account access.
+
+
+## Subject selector and anchored chat
+
+The chat sidebar keeps its header, subject selector and message composer anchored at
+the top; only the account and learning-progress area scrolls. On small screens the
+sidebar retains the same anchored controls while its lower content remains independently
+scrollable. The subject selector offers General plus Mathematics, Physics, Chemistry,
+Biology, English, Bangla, Geography, ICT, Electronics, Astronomy, Statistics, Economics,
+History, Science and Music. Mathematics, Physics and Chemistry are the only dedicated
+subject engines. Every other selection is routed to the shared Global AI Engine.
+The selected subject is submitted to the FastAPI lesson endpoint and takes precedence
+over automatic subject detection. The API validates the supported subject identifiers.
