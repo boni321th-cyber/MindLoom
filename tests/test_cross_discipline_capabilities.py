@@ -26,17 +26,17 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
 
     def test_all_eleven_source_only_engines_now_have_domain_capability(self):
         expected = {
-            "accounting_finance": {"financial_ratios"},
-            "arts_design": {"color_contrast"},
-            "business_management": {"break_even_analysis", "unit_economics"},
-            "engineering": {"axial_member_analysis"},
+            "accounting_finance": {"financial_ratios", "straight_line_depreciation"},
+            "arts_design": {"color_contrast", "hsl_color_harmony"},
+            "business_management": {"break_even_analysis", "unit_economics", "discounted_cash_flow"},
+            "engineering": {"axial_member_analysis", "simply_supported_beam_center_load"},
             "health_sports_science": {"session_training_load"},
             "history": {"chronology_audit"},
             "law": {"legal_citation_completeness"},
-            "philosophy_ethics": {"argument_structure"},
-            "political_science": {"dhondt_seat_allocation"},
-            "psychology": {"likert_scale_score"},
-            "sociology_anthropology": {"categorical_crosstab"},
+            "philosophy_ethics": {"argument_structure", "propositional_truth_table"},
+            "political_science": {"dhondt_seat_allocation", "largest_remainder_allocation"},
+            "psychology": {"likert_scale_score", "cronbach_alpha"},
+            "sociology_anthropology": {"categorical_crosstab", "shannon_diversity"},
         }
         for subject, expected_ids in expected.items():
             with self.subTest(subject=subject):
@@ -203,6 +203,110 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         unknown = core.route("history", "invented_historical_oracle", {})
         self.assertFalse(unknown["ok"])
         self.assertEqual(unknown["status"], "build_required")
+
+
+    def test_straight_line_depreciation_reference_and_boundaries(self):
+        result = self.run_tool("accounting_finance", "straight_line_depreciation", {
+            "asset_cost": 10000, "salvage_value": 1000, "useful_life_years": 3,
+        })
+        self.assertEqual(result["annual_depreciation"], 3000)
+        self.assertEqual(result["monthly_depreciation"], 250)
+        self.fail_tool("accounting_finance", "straight_line_depreciation", {
+            "asset_cost": 1000, "salvage_value": 1001, "useful_life_years": 5,
+        })
+
+    def test_hsl_harmony_reference_and_wcag_large_text(self):
+        result = self.run_tool("arts_design", "hsl_color_harmony", {"color": "#FF0000"})
+        self.assertEqual(result["harmonies"]["complementary"], ["#00FFFF"])
+        self.assertEqual(result["harmonies"]["triadic"], ["#00FF00", "#0000FF"])
+        contrast = self.run_tool("arts_design", "color_contrast", {
+            "foreground": "#767676", "background": "#FFFFFF",
+        })
+        self.assertTrue(contrast["wcag_aa_normal_text"])
+        self.assertTrue(contrast["wcag_aaa_large_text"])
+        self.fail_tool("arts_design", "hsl_color_harmony", {"color": "red"})
+
+    def test_discounted_cash_flow_reference_and_zero_rate(self):
+        result = self.run_tool("business_management", "discounted_cash_flow", {
+            "initial_investment": 100, "cash_flows": [60, 60], "discount_rate": 0.1,
+        })
+        self.assertAlmostEqual(result["net_present_value"], 4.1322314049)
+        zero = self.run_tool("business_management", "discounted_cash_flow", {
+            "initial_investment": 100, "cash_flows": [50, 50], "discount_rate": 0,
+        })
+        self.assertEqual(zero["net_present_value"], 0)
+        self.fail_tool("business_management", "discounted_cash_flow", {
+            "initial_investment": 100, "cash_flows": [], "discount_rate": 0.1,
+        })
+
+    def test_zero_churn_unit_economics_is_explicitly_unbounded(self):
+        result = self.run_tool("business_management", "unit_economics", {
+            "acquisition_spend": 100, "new_customers": 10,
+            "monthly_revenue_per_customer": 20,
+            "monthly_variable_cost_per_customer": 8,
+            "monthly_customer_churn_rate": 0,
+        })
+        self.assertIsNone(result["simple_steady_state_ltv"])
+        self.assertEqual(result["ltv_status"], "unbounded_when_churn_is_zero")
+
+    def test_simply_supported_beam_reference_and_invalid_geometry(self):
+        result = self.run_tool("engineering", "simply_supported_beam_center_load", {
+            "point_load_n": 1000, "span_m": 2,
+            "youngs_modulus_gpa": 200, "second_moment_mm4": 1_000_000,
+        })
+        self.assertEqual(result["support_reaction_each_n"], 500)
+        self.assertEqual(result["maximum_bending_moment_n_m"], 500)
+        self.assertAlmostEqual(result["maximum_midspan_deflection_mm"], 0.8333333333)
+        self.fail_tool("engineering", "simply_supported_beam_center_load", {
+            "point_load_n": 1000, "span_m": 2,
+            "youngs_modulus_gpa": 0, "second_moment_mm4": 1_000_000,
+        })
+
+    def test_propositional_logic_truth_table_and_code_rejection(self):
+        result = self.run_tool("philosophy_ethics", "propositional_truth_table", {
+            "expression": "(A AND B) -> A",
+        })
+        self.assertEqual(result["classification"], "tautology")
+        self.assertEqual(len(result["rows"]), 4)
+        self.fail_tool("philosophy_ethics", "propositional_truth_table", {
+            "expression": "__import__('os').system('whoami')",
+        })
+        self.fail_tool("philosophy_ethics", "propositional_truth_table", {
+            "expression": "AAND B",
+        })
+
+    def test_largest_remainder_allocation_reference_and_integer_votes(self):
+        result = self.run_tool("political_science", "largest_remainder_allocation", {
+            "parties": [{"name": "A", "votes": 100}, {"name": "B", "votes": 80},
+                        {"name": "C", "votes": 30}], "seats": 5,
+        })
+        self.assertEqual({row["name"]: row["seats"] for row in result["results"]},
+                         {"A": 2, "B": 2, "C": 1})
+        self.fail_tool("political_science", "largest_remainder_allocation", {
+            "parties": [{"name": "A", "votes": 10.5}], "seats": 2,
+        })
+
+    def test_cronbach_alpha_perfect_consistency_and_degenerate_matrix(self):
+        result = self.run_tool("psychology", "cronbach_alpha", {
+            "responses": [[1, 1], [2, 2], [3, 3], [4, 4]],
+        })
+        self.assertAlmostEqual(result["cronbach_alpha"], 1.0)
+        self.assertEqual(result["respondent_count"], 4)
+        self.fail_tool("psychology", "cronbach_alpha", {
+            "responses": [[1, 1], [1, 1], [1, 1]],
+        })
+
+    def test_shannon_diversity_balanced_and_single_category(self):
+        result = self.run_tool("sociology_anthropology", "shannon_diversity", {
+            "counts": {"A": 1, "B": 1},
+        })
+        self.assertAlmostEqual(result["shannon_entropy_nats"], 0.69314718056)
+        self.assertAlmostEqual(result["effective_number_of_categories"], 2)
+        single = self.run_tool("sociology_anthropology", "shannon_diversity", {
+            "counts": {"A": 10, "B": 0},
+        })
+        self.assertEqual(single["shannon_entropy_nats"], 0)
+        self.assertEqual(single["effective_number_of_categories"], 1)
 
 
 if __name__ == "__main__":
