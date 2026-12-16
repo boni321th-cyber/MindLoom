@@ -111,7 +111,7 @@ export default function Home() {
         const { data, error: authError } = await sb.auth.signUp({ email, password });
         if (authError) throw authError;
         userId = data.user?.id;
-        if (!data.session) setAuthMsg("ইমেইল verification সম্পন্ন করে তারপর sign in করো।");
+        if (!data.session) { setAuthMsg("ইমেইল verification সম্পন্ন করে তারপর sign in করো।"); return; }
       } else {
         const { data, error: authError } = await sb.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
