@@ -291,7 +291,7 @@ export default function Home() {
           </div></>}
         </header>
 
-        {lesson?.lesson ? (
+        {lesson?.lesson && (
           <div className="board-content">
             <div className="lesson-heading">
               <p className="eyebrow">{lesson.route?.subject || "LESSON"} · {lesson.route?.level || "BEGINNER"}</p>
