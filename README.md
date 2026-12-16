@@ -52,6 +52,16 @@ The optional live topic benchmark is a separate manual GitHub Actions workflow a
 
 ## Development log
 
+### 2026-12-16 — Lazy scientific-library routing and diagnostics
+
+- Added an explicit per-subject library registry. It reports only adapters wired into current capabilities; it does not claim every installed package is integrated.
+- Added `library_status()` to all eight subject engines. Availability/version checks do not import optional packages at engine startup and never install dependencies.
+- Routed Chemistry's RDKit, ChemPy, and Cantera adapters through a common lazy-import helper. ChemPy retains its SymPy stoichiometric fallback.
+- Extended Statistics Pearson correlation with an optional SciPy significance test. The deterministic coefficient remains available when SciPy is missing or fails.
+- Added tests for all eight engine diagnostics, lazy imports, unknown subjects, and SciPy success/fallback.
+- Current integration gap: Biology, Geography, Physics, ICT, and Economics have no third-party library adapters wired yet. Pint, Pymunk, NumPy, and Pandas may be installed but are not currently used by those engines. This distinction is intentional and visible in diagnostics.
+- CI verification for this batch is pending.
+
 ### 2026-12-16 — Cross-engine provenance and shared retrieval resilience
 
 - Preserved the uploaded document filename in each source-grounded passage so downstream citations can identify the original file.
