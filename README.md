@@ -234,3 +234,19 @@ The API receives the user's access token for protected progress, completion and
 assessment operations. Configure `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the hosting environment, and configure
 email confirmation plus the production redirect URL in Supabase Auth settings.
+
+
+## Minimal chat sidebar
+
+The chat panel uses a minimal, Google-inspired layout: the decorative “M” tile,
+workspace subtitle, onboarding headline/instructions, question label, example
+prompt, long send-button copy, Supabase setup warning and privacy footer have
+been removed from the visible workspace. The composer is a compact rounded
+message field with a send-arrow control. Sidebar visibility is controlled by a
+hamburger menu in the sidebar header and by the same hamburger control on the
+board when the sidebar is closed; no cross-shaped close icon is used.
+
+Supabase authentication logic remains in place. The sign-in/sign-up controls are
+shown only when Supabase is configured, avoiding a broken setup-warning panel
+when deployment environment variables are absent. Configure the Supabase public
+URL and publishable key in the deployment environment to expose account access.
