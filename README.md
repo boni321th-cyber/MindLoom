@@ -252,14 +252,13 @@ when deployment environment variables are absent. Configure the Supabase public
 URL and publishable key in the deployment environment to expose account access.
 
 
-## Subject selector and anchored chat
+## Footer chat composer and compact subject menu
 
-The chat sidebar keeps its header, subject selector and message composer anchored at
-the top; only the account and learning-progress area scrolls. On small screens the
-sidebar retains the same anchored controls while its lower content remains independently
-scrollable. The subject selector offers General plus Mathematics, Physics, Chemistry,
-Biology, English, Bangla, Geography, ICT, Electronics, Astronomy, Statistics, Economics,
-History, Science and Music. Mathematics, Physics and Chemistry are the only dedicated
-subject engines. Every other selection is routed to the shared Global AI Engine.
-The selected subject is submitted to the FastAPI lesson endpoint and takes precedence
-over automatic subject detection. The API validates the supported subject identifiers.
+The chat sidebar header contains only the MindLoom brand and menu control. The message
+composer is anchored at the bottom of the sidebar, while the account and learning-progress
+area scrolls independently between the header and footer. A small subject dropdown sits
+below the composer at the bottom-left; clicking it opens the complete subject list.
+The visible subject names contain no engine or implementation labels. The selected
+subject is submitted to the FastAPI lesson endpoint and takes precedence over automatic
+subject detection. Mathematics, Physics and Chemistry retain their dedicated processing;
+all other subjects use the shared global AI system.

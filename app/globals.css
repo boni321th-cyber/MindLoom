@@ -19,8 +19,11 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .eyebrow{font-size:10px;letter-spacing:.16em;font-weight:700;color:#819087;margin:0 0 9px}
 .chat-intro h1{font-size:26px;line-height:1.25;margin:0 0 8px;letter-spacing:-.04em}
 .chat-intro>p:last-child{font-size:13px;line-height:1.65;color:var(--muted);margin:0}
-.subject-picker{flex-shrink:0;margin:12px 14px 0;display:grid;gap:6px}.subject-picker label{font-size:11px;font-weight:600;color:#647269}.subject-picker select{width:100%;min-width:0;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);padding:10px 12px;font-size:12px;outline:none}.subject-picker select:focus{border-color:#a8b9aa;box-shadow:0 0 0 3px rgba(36,92,69,.08)}
-.composer{flex-shrink:0;margin:12px 14px;padding:12px;border:1px solid #e4e8e4;border-radius:22px;background:#f7f8f7;box-shadow:none;display:flex;align-items:flex-end;gap:8px}.composer:focus-within{background:#fff;border-color:#c8d0c9;box-shadow:0 1px 5px rgba(20,40,28,.06)}
+.chat-footer{flex-shrink:0;padding:10px 14px 12px;border-top:1px solid var(--line);background:#fff}
+.subject-picker{display:flex;justify-content:flex-start;margin:5px 0 0;padding-left:2px}
+.subject-picker select{width:auto;max-width:170px;min-width:82px;height:25px;border:0;border-radius:7px;background:#f5f7f5;color:#68756c;padding:2px 22px 2px 8px;font-size:10px;outline:none;cursor:pointer}
+.subject-picker select:focus{box-shadow:0 0 0 2px rgba(36,92,69,.12)}
+.composer{margin:0;padding:9px 10px;border:1px solid #e4e8e4;border-radius:18px;background:#f7f8f7;box-shadow:none;display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.composer:focus-within{background:#fff;border-color:#c8d0c9;box-shadow:0 1px 5px rgba(20,40,28,.06)}
 .composer label{font-size:12px;font-weight:600;display:block;margin:0 0 8px}
 .composer textarea{display:block;flex:1;width:100%;min-height:52px;max-height:180px;resize:vertical;border:0;outline:0;background:transparent;padding:8px;color:var(--ink);line-height:1.6;font-size:14px}
 .composer textarea::placeholder{color:#a0aaa3}
@@ -111,5 +114,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:680px){.workspace{display:flex;flex-direction:column;height:100dvh;min-height:100dvh;overflow:hidden}.workspace.chat-closed{display:flex}.workspace.chat-closed .teaching-stage{flex:1;min-height:0}.chat-sidebar{max-height:55dvh;overflow:hidden;flex:0 0 auto}.board-toolbar-empty .chat-toggle{top:10px;left:10px}.chat-sidebar{border-right:0;border-bottom:1px solid var(--line)}.workspace-brand{height:62px;padding:0 17px}.chat-intro{padding:18px 18px 12px}.chat-intro h1{font-size:22px}.composer{margin:0 14px 12px}.composer textarea{min-height:76px}.sidebar-scroll{padding:0 14px 10px;max-height:none;flex:1;min-height:0}.teaching-stage{min-height:65vh}.board-toolbar{height:48px;padding:0 16px;font-size:9px}.board-content{padding:22px 14px 30px}.chalkboard{padding:16px}.board-line{grid-template-columns:24px minmax(0,1fr);gap:8px}.line-body p{font-size:15px}.writing-cursor{margin-left:32px}.board-controls{align-items:flex-start}.playback-controls{width:100%}.lesson-actions{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 
-/* Keep chat controls anchored while only account and progress content scrolls. */
-.chat-sidebar>.workspace-brand,.chat-sidebar>.subject-picker,.chat-sidebar>.composer{position:relative;flex-shrink:0}
+/* Header and composer stay fixed; only account and progress content scrolls. */
+.chat-sidebar>.workspace-brand,.chat-sidebar>.chat-footer{position:relative;flex-shrink:0}
+.chat-sidebar>.sidebar-scroll{flex:1;min-height:0;overflow:auto}
+@media(max-width:680px){.chat-footer{padding:8px 12px 10px}.composer textarea{min-height:48px}.subject-picker select{height:24px;font-size:10px}}
