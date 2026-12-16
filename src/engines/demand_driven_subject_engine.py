@@ -45,28 +45,47 @@ class DemandDrivenSubjectEngine:
     """One subject-facing engine with lazy, validated internal capabilities."""
 
     def __init__(self, subject_id: str, display_name: str, version: str = "1.0") -> None:
-        normalized = str(subject_id or "").strip().lower().replace(" ", "_")
-        if not normalized or normalized != subject_id:
+        if not isinstance(subject_id, str) or not subject_id.strip():
+            raise ValueError("subject_id must be non-empty text.")
+        normalized = subject_id.strip().lower().replace(" ", "_")
+        if normalized != subject_id:
             raise ValueError("subject_id must be normalized.")
-        if not str(display_name or "").strip():
-            raise ValueError("display_name is required.")
+        if not isinstance(display_name, str) or not display_name.strip():
+            raise ValueError("display_name must be non-empty text.")
+        if not isinstance(version, str) or not version.strip():
+            raise ValueError("version must be non-empty text.")
         self.subject_id = normalized
         self.display_name = display_name.strip()
-        self.version = version
+        self.version = version.strip()
         self._specs: dict[str, CapabilitySpec] = {}
         self._loaded: dict[str, CapabilityHandler] = {}
         self._disabled: set[str] = set()
         self._lock = RLock()
 
     def declare_capability(self, spec: CapabilitySpec) -> None:
-        key = str(spec.capability_id or "").strip().lower()
+        if not isinstance(spec, CapabilitySpec):
+            raise TypeError("spec must be a CapabilitySpec.")
+        if not isinstance(spec.capability_id, str):
+            raise TypeError("capability_id must be text.")
+        key = spec.capability_id.strip().lower()
         if not key or key != spec.capability_id:
             raise ValueError("capability_id must be normalized.")
-        if key in self._specs:
-            raise ValueError(f"Capability already declared: {key}")
+        if not isinstance(spec.description, str) or not spec.description.strip():
+            raise ValueError("description must be non-empty text.")
         if not callable(spec.loader):
             raise TypeError("Capability loader must be callable.")
-        self._specs[key] = spec
+        if (not isinstance(spec.required_fields, tuple)
+            or any(not isinstance(field, str) or not field.strip()
+                   for field in spec.required_fields)):
+            raise TypeError("required_fields must be a tuple of non-empty text fields.")
+        if len(set(spec.required_fields)) != len(spec.required_fields):
+            raise ValueError("required_fields must not contain duplicates.")
+        if not isinstance(spec.version, str) or not spec.version.strip():
+            raise ValueError("version must be non-empty text.")
+        with self._lock:
+            if key in self._specs:
+                raise ValueError(f"Capability already declared: {key}")
+            self._specs[key] = spec
 
     def capability_manifest(self) -> list[dict[str, str]]:
         with self._lock:
@@ -80,7 +99,10 @@ class DemandDrivenSubjectEngine:
             return rows
 
     def plan(self, capability_id: str) -> dict[str, Any]:
-        key = str(capability_id or "").strip().lower()
+        if not isinstance(capability_id, str) or not capability_id.strip():
+            return {"ok": False, "status": "invalid_input",
+                    "error": "capability_id_must_be_text"}
+        key = capability_id.strip().lower()
         with self._lock:
             if key in self._disabled:
                 return {"ok": False, "status": "capability_disabled"}
@@ -100,7 +122,10 @@ class DemandDrivenSubjectEngine:
         }}
 
     def execute(self, capability_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-        key = str(capability_id or "").strip().lower()
+        if not isinstance(capability_id, str) or not capability_id.strip():
+            return {"ok": False, "status": "invalid_input",
+                    "error": "capability_id_must_be_text"}
+        key = capability_id.strip().lower()
         if not isinstance(payload, dict):
             return {"ok": False, "status": "invalid_input",
                     "error": "Capability input must be an object."}
@@ -137,13 +162,17 @@ class DemandDrivenSubjectEngine:
                 "capability": key, "capability_version": spec.version, "result": result}
 
     def disable(self, capability_id: str) -> None:
-        key = str(capability_id or "").strip().lower()
+        if not isinstance(capability_id, str) or not capability_id.strip():
+            raise ValueError("capability_id must be non-empty text.")
+        key = capability_id.strip().lower()
         with self._lock:
             self._disabled.add(key)
             self._loaded.pop(key, None)
 
     def enable(self, capability_id: str) -> None:
-        key = str(capability_id or "").strip().lower()
+        if not isinstance(capability_id, str) or not capability_id.strip():
+            raise ValueError("capability_id must be non-empty text.")
+        key = capability_id.strip().lower()
         with self._lock:
             if key not in self._specs:
                 raise KeyError(f"Unknown declared capability: {key}")
