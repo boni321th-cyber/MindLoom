@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import unicodedata
 
@@ -136,14 +137,24 @@ class QuestionRouter:
                 )
                 raw = response.choices[0].message.content
                 data = json.loads(raw)
-                subject = str(data.get("subject", "general")).strip().lower()
-                intent = str(data.get("intent", "explain")).strip().lower()
-                level = str(data.get("level", "beginner")).strip().lower()
-                topic = str(data.get("topic", "")).strip()
-                expression = str(data.get("expression") or "").strip()
-                equation = str(data.get("equation") or "").strip()
-                graph_expression = str(data.get("graph_expression") or "").strip()
-                engine_capability = str(data.get("engine_capability") or "").strip().lower()
+                if not isinstance(data, dict):
+                    raise ValueError("router_output_must_be_json_object")
+
+                def text_field(name, default="", limit=1200):
+                    value = data.get(name, default)
+                    if not isinstance(value, str):
+                        return default
+                    value = value.strip()
+                    return value if len(value) <= limit else default
+
+                subject = text_field("subject", "general", 40).lower()
+                intent = text_field("intent", "explain", 40).lower()
+                level = text_field("level", "beginner", 40).lower()
+                topic = text_field("topic", "", 1200)
+                expression = text_field("expression", "", 160)
+                equation = text_field("equation", "", 160)
+                graph_expression = text_field("graph_expression", "", 80)
+                engine_capability = text_field("engine_capability", "", 80).lower()
                 engine_payload = data.get("engine_payload")
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
@@ -154,11 +165,12 @@ class QuestionRouter:
                     "analyze", "summarize", "translate", "create", "other"
                 }:
                     intent = "explain"
-                if data.get("clarification_needed"):
+                if data.get("clarification_needed") is True:
+                    clarification = text_field("clarification", "", 500)
                     return {
                         "ok": False,
                         "needs_clarification": True,
-                        "error": str(data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?"),
+                        "error": clarification or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?",
                         "subject": subject,
                         "intent": intent,
                     }
@@ -221,22 +233,38 @@ class QuestionRouter:
                             return True
                         except Exception:
                             return False
-                    def grounded(value):
+                    grounding_budget = [0]
+                    def grounded(value, depth=0):
+                        grounding_budget[0] += 1
+                        if depth > 5 or grounding_budget[0] > 100:
+                            return False
                         if isinstance(value, bool) or value is None:
                             return False
                         if isinstance(value, (int, float)):
-                            return consume_number(value)
+                            return math.isfinite(float(value)) and consume_number(value)
                         if isinstance(value, str):
+                            if len(value) > 1000:
+                                return False
                             candidate = re.sub(r"\s+", "", value).casefold()
                             if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", candidate):
-                                return consume_number(candidate)
+                                try:
+                                    return math.isfinite(float(candidate)) and consume_number(candidate)
+                                except (ValueError, OverflowError):
+                                    return False
                             return bool(candidate) and candidate in normalized_question
                         if isinstance(value, (list, tuple)):
-                            return bool(value) and all(grounded(item) for item in value)
+                            return bool(value) and all(grounded(item, depth + 1) for item in value)
                         if isinstance(value, dict):
-                            return all(grounded(item) for item in value.values())
+                            return bool(value) and all(grounded(item, depth + 1) for item in value.values())
                         return False
-                    valid_payload = valid_payload and all(grounded(value) for value in engine_payload.values())
+                    try:
+                        payload_size_ok = len(json.dumps(engine_payload, ensure_ascii=False)) <= 4000
+                    except (TypeError, ValueError, RecursionError):
+                        payload_size_ok = False
+                    valid_payload = (
+                        valid_payload and payload_size_ok
+                        and all(grounded(value) for value in engine_payload.values())
+                    )
                     if not valid_payload:
                         engine_capability, engine_payload = "", {}
                 else:
@@ -248,7 +276,7 @@ class QuestionRouter:
                     "intent": intent,
                     "topic": topic,
                     "level": level,
-                    "language": str(data.get("language") or "Bengali"),
+                    "language": text_field("language", "Bengali", 40) or "Bengali",
                     "original_question": question,
                     "expression": expression,
                     "equation": equation,
