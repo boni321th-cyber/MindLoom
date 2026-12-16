@@ -55,6 +55,23 @@ class GlobalCoreTests(unittest.TestCase):
         self.assertEqual(result["subject"], "biology")
         self.assertEqual(result["engine_version"], "test-1")
 
+    def test_broken_version_metadata_does_not_break_successful_execution(self):
+        class BrokenVersionEngine:
+            @property
+            def version(self):
+                raise RuntimeError("metadata unavailable")
+
+            def execute(self, capability, payload):
+                return {"ok": True, "answer": 42}
+
+        core = GlobalCore()
+        with patch("src.engines.global_core._ENGINE_FACTORIES",
+                   {"biology": BrokenVersionEngine}):
+            result = core.route("biology", "domain_query", {})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["answer"], 42)
+        self.assertEqual(result["engine_version"], "unknown")
+
     def test_malformed_engine_output_is_rejected(self):
         core = GlobalCore()
         engine = _Engine(["not", "a", "dict"])
