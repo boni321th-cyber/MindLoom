@@ -219,46 +219,6 @@ export default function Home() {
           <strong>MindLoom</strong>
         </header>
 
-        <div className="subject-picker">
-          <label htmlFor="subject-select">বিষয় নির্বাচন</label>
-          <select id="subject-select" value={selectedSubject}
-            onChange={(event) => setSelectedSubject(event.target.value)}
-            aria-label="পাঠের বিষয় নির্বাচন">
-            <option value="general">সাধারণ প্রশ্ন · Global AI Engine</option>
-            <optgroup label="Dedicated Subject Engines">
-              <option value="mathematics">গণিত · Mathematics Engine</option>
-              <option value="physics">পদার্থবিজ্ঞান · Physics Engine</option>
-              <option value="chemistry">রসায়ন · Chemistry Engine</option>
-            </optgroup>
-            <optgroup label="Global AI Engine">
-              <option value="biology">জীববিজ্ঞান · Biology</option>
-              <option value="english">ইংরেজি · English</option>
-              <option value="bangla">বাংলা · Bangla</option>
-              <option value="geography">ভূগোল · Geography</option>
-              <option value="ict">তথ্য ও যোগাযোগ প্রযুক্তি · ICT</option>
-              <option value="electronics">ইলেকট্রনিক্স · Electronics</option>
-              <option value="astronomy">জ্যোতির্বিজ্ঞান · Astronomy</option>
-              <option value="statistics">পরিসংখ্যান · Statistics</option>
-              <option value="economics">অর্থনীতি · Economics</option>
-              <option value="history">ইতিহাস · History</option>
-              <option value="science">সাধারণ বিজ্ঞান · Science</option>
-              <option value="music">সঙ্গীত · Music</option>
-            </optgroup>
-          </select>
-        </div>
-
-        <form className="composer" onSubmit={ask}>
-          <textarea id="question" maxLength={6000} value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="এখানে বার্তা লিখুন…"
-            aria-label="বার্তা লিখুন"
-          />
-          <button className="send-button" aria-label="পাঠান" title="পাঠান" disabled={busy || !question.trim()}>
-            {busy ? "…" : "↑"}
-          </button>
-          {error && <p className="inline-error" role="alert">{error}</p>}
-        </form>
-
         <div className="sidebar-scroll">
           {!ready ? null : !session ? (
             <section className="account-card">
@@ -300,6 +260,42 @@ export default function Home() {
             </section>
           )}
         </div>
+
+        <footer className="chat-footer">
+          <form className="composer" onSubmit={ask}>
+            <textarea id="question" maxLength={6000} value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="এখানে বার্তা লিখুন…"
+              aria-label="বার্তা লিখুন"
+            />
+            <button className="send-button" aria-label="পাঠান" title="পাঠান" disabled={busy || !question.trim()}>
+              {busy ? "…" : "↑"}
+            </button>
+            {error && <p className="inline-error" role="alert">{error}</p>}
+          </form>
+          <div className="subject-picker">
+            <select id="subject-select" value={selectedSubject}
+              onChange={(event) => setSelectedSubject(event.target.value)}
+              aria-label="বিষয় নির্বাচন">
+              <option value="general">সাধারণ</option>
+              <option value="mathematics">গণিত</option>
+              <option value="physics">পদার্থবিজ্ঞান</option>
+              <option value="chemistry">রসায়ন</option>
+              <option value="biology">জীববিজ্ঞান</option>
+              <option value="english">ইংরেজি</option>
+              <option value="bangla">বাংলা</option>
+              <option value="geography">ভূগোল</option>
+              <option value="ict">তথ্য ও যোগাযোগ প্রযুক্তি</option>
+              <option value="electronics">ইলেকট্রনিক্স</option>
+              <option value="astronomy">জ্যোতির্বিজ্ঞান</option>
+              <option value="statistics">পরিসংখ্যান</option>
+              <option value="economics">অর্থনীতি</option>
+              <option value="history">ইতিহাস</option>
+              <option value="science">সাধারণ বিজ্ঞান</option>
+              <option value="music">সঙ্গীত</option>
+            </select>
+          </div>
+        </footer>
       </aside>}
 
       <section className="teaching-stage" aria-label="Teaching board">
