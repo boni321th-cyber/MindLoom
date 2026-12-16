@@ -277,8 +277,7 @@ area scrolls independently between the header and footer. A small subject dropdo
 below the composer at the bottom-left; clicking it opens the complete subject list.
 The visible subject names contain no engine or implementation labels. The selected
 subject is submitted to the FastAPI lesson endpoint and takes precedence over automatic
-subject detection. Mathematics, Physics and Chemistry retain their dedicated processing;
-all other subjects use the shared global AI system.
+subject detection. All registered dedicated subjects are dispatched to their matching engines; the shared Global AI handles general and cross-domain science questions.
 
 
 ## Supabase API key header compatibility
