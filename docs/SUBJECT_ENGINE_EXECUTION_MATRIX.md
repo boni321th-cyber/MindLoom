@@ -174,3 +174,20 @@ The eight previously expanded disciplines now include one more bounded tool each
 Each capability is deterministic and input-driven. Tests include reference values, malformed values and degenerate boundaries. Outputs remain descriptive or mathematical: they do not verify election data, establish legal/clinical conclusions, certify engineering designs, or explain social causes. No sample curriculum or learner records are stored.
 
 The 2026-12-17 expansion adds eight more calls to this executable matrix, bringing its total to 55 across all 25 engines.
+
+
+## 200-case engine regression suite (2026-12-17)
+
+Added `tests/test_engine_regression_200.py` with exactly 200 independently
+discovered unittest methods (25 cases per capability) across eight deterministic
+tools: cash-conversion-cycle calculations, palette contrast audit, inventory
+turnover, thermal expansion, propositional argument validity, voter turnout,
+z-score standardization and Gini coefficient.
+
+Coverage uses independently calculated expected values, a single-colour
+contrast oracle, formal-validity/counterexample assertions, zero-ballot
+handling, and statistical centering/unit-variance invariants. Each case is a
+separate test method, so CI reports failures individually. All inputs are
+generated in memory; no chapters, sample curriculum, learner records or
+persistent test datasets are created. These tests validate the covered
+implementations and do not establish professional or sector-wide expertise.
