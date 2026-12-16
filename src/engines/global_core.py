@@ -1,4 +1,4 @@
-"""Global Core: thirteen dedicated subject engines plus shared cross-domain AI/tools."""
+"""Global Core: twenty-five dedicated subject engines plus shared cross-domain AI/tools."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -19,16 +19,40 @@ _ENGINE_MODULES = {
     "music": "music_engine",
     "physics": "physics_engine",
     "statistics": "statistics_engine",
+    "history": "history_engine",
+    "computer_science": "computer_science_engine",
+    "business_management": "business_management_engine",
+    "accounting_finance": "accounting_finance_engine",
+    "psychology": "psychology_engine",
+    "sociology_anthropology": "sociology_anthropology_engine",
+    "political_science": "political_science_engine",
+    "philosophy_ethics": "philosophy_ethics_engine",
+    "law": "law_engine",
+    "engineering": "engineering_engine",
+    "health_sports_science": "health_sports_science_engine",
+    "arts_design": "arts_design_engine"
 }
-_GLOBAL_AI_SUBJECTS = ("general", "history", "science")
+_GLOBAL_AI_SUBJECTS = ("general", "science")
 _ALIASES = {
     "math": "mathematics",
     "geo": "geography",
     "environment": "geography",
-    "computer science": "ict",
     "computer/ict": "ict",
     "song": "music",
     "songs": "music",
+    "business": "business_management",
+    "management": "business_management",
+    "accounting": "accounting_finance",
+    "finance": "accounting_finance",
+    "sociology": "sociology_anthropology",
+    "anthropology": "sociology_anthropology",
+    "politics": "political_science",
+    "philosophy": "philosophy_ethics",
+    "ethics": "philosophy_ethics",
+    "health": "health_sports_science",
+    "sports science": "health_sports_science",
+    "arts": "arts_design",
+    "design": "arts_design",
 }
 
 
@@ -64,16 +88,12 @@ class GlobalCore:
         key = _ALIASES.get(raw, raw)
         if key not in _CORE_ENGINE_FACTORIES:
             if key in _GLOBAL_AI_SUBJECTS:
-                return {
-                    "ok": False, "status": "global_ai_required", "subject": key,
-                    "engine": "global_ai_engine",
-                    "message": "This subject is served by the shared global AI engine.",
-                }
-            return {
-                "ok": False, "status": "unknown_subject",
-                "supported_subject_engines": list(self.subjects),
-                "global_ai_subjects": list(self.global_ai_subjects),
-            }
+                return {"ok": False, "status": "global_ai_required", "subject": key,
+                        "engine": "global_ai_engine",
+                        "message": "This subject is served by the shared global AI engine."}
+            return {"ok": False, "status": "unknown_subject",
+                    "supported_subject_engines": list(self.subjects),
+                    "global_ai_subjects": list(self.global_ai_subjects)}
         if not isinstance(payload, dict):
             return {"ok": False, "status": "invalid_input", "subject": key}
         with self._lock:
@@ -92,12 +112,13 @@ class GlobalCore:
         with self._lock:
             return {
                 "status": "ready",
-                "architecture": "thirteen_subject_engines_plus_shared_global_ai_and_tools",
+                "architecture": "twenty_five_subject_engines_plus_shared_global_ai_and_tools",
                 "registered_subject_engines": list(self.subjects),
                 "global_ai_subjects": list(self.global_ai_subjects),
                 "shared_global_capabilities": ["safe_arithmetic", "symbolic_math",
                                                "graph_engine", "diagram_lesson",
-                                               "pdf_knowledge_ingestion"],
+                                               "pdf_knowledge_ingestion", "voice",
+                                               "ocr", "translation"],
                 "instantiated_subjects": sorted(self._instances),
             }
 
