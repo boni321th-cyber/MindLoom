@@ -52,18 +52,18 @@ class VoiceEngine:
             return "bengali"
         if any(token in language for token in ("en", "english")):
             return "english"
-        bengali_chars = sum(1 for ch in str(text or "") if "\\u0980" <= ch <= "\\u09ff")
+        bengali_chars = sum(1 for ch in str(text or "") if "\u0980" <= ch <= "\u09ff")
         latin_chars = sum(1 for ch in str(text or "") if "a" <= ch.lower() <= "z")
         return "bengali" if bengali_chars and bengali_chars >= latin_chars else "english"
 
     def prepare_text(self, text):
-        clean = str(text or "").replace("\\u00a0", " ").strip()
-        clean = re.sub(r"(?m)^\\s{0,3}#{1,6}\\s+", "", clean)
+        clean = str(text or "").replace("\u00a0", " ").strip()
+        clean = re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", clean)
         clean = clean.replace("**", "").replace("__", "")
         clean = clean.replace(chr(96), "")
-        clean = re.sub(r"(?m)^\\s*[-•]\\s+", "", clean)
-        clean = re.sub(r"[ \\t]+", " ", clean)
-        clean = re.sub(r" *\\n *", "\\n", clean)
+        clean = re.sub(r"(?m)^\s*[-•]\s+", "", clean)
+        clean = re.sub(r"[ \t]+", " ", clean)
+        clean = re.sub(r" *\n *", "\n", clean)
         for symbol, spoken in self.SYMBOLS.items():
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
