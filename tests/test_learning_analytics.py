@@ -163,10 +163,6 @@ class LearningAnalyticsTests(unittest.TestCase):
                 )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_calibration_metrics_for_perfect_predictions(self):
         records = [
             {"predicted_probability": 0.0, "actual": False},
@@ -225,3 +221,6 @@ if __name__ == "__main__":
             evaluate_prediction_calibration(
                 record, consent_confirmed=True, out_of_sample_confirmed=True, max_records=0
             )
+
+if __name__ == "__main__":
+    unittest.main()
