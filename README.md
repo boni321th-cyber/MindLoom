@@ -725,3 +725,23 @@ student pre/post assessment (ideally with a comparison group), not only a
 successful model response. Run with
 `python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json`
 and `GROQ_API_KEY`; the workflow uploads the JSON report as an artifact.
+
+
+### How to interpret learning quality (do not overclaim)
+
+The five-point automated score is a structural compliance indicator only. It
+must never be reported as a percentage of teaching quality or learning gain.
+For expert review, two independent subject-qualified reviewers should score
+the ten dimensions (0–4 each, 40 points maximum) while blind to the model
+identity. Record critical factual errors separately; a critical error blocks
+a high-quality designation regardless of the average. Resolve large reviewer
+disagreements and report per-dimension agreement, not only a single mean.
+
+A claim that MindLoom improves learning requires a separate consented learner
+study: baseline assessment, lesson exposure, an equivalent but non-identical
+post-assessment, a delayed retention assessment (for example, after seven
+days), and a transfer task. Prefer randomized assignment to an appropriate
+comparison condition, preregister outcome measures, report uncertainty,
+attrition and subgroup results, and use pseudonymous identifiers. Do not
+infer learning from response length, user satisfaction, model output validity
+or a high structural score. No learner cohort has been tested by this code.
