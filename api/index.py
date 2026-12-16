@@ -156,7 +156,7 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
         subject_value = subject if subject in {
             "mathematics", "physics", "chemistry", "biology", "geography", "ict",
             "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"
-        } else "biology"
+        } else "general"
         saved, _ = _sb_request(
             "/rest/v1/learning_sessions",
             token, method="POST",
