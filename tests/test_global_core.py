@@ -1,0 +1,67 @@
+import unittest
+from unittest.mock import patch
+
+from src.engines.global_core import GlobalCore
+
+
+class _Engine:
+    version = "test-1"
+
+    def __init__(self, result=None, error=None):
+        self.result = result
+        self.error = error
+        self.calls = 0
+
+    def execute(self, capability, payload):
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return self.result
+
+
+class GlobalCoreTests(unittest.TestCase):
+    def test_engines_are_created_lazily_and_reused(self):
+        core = GlobalCore()
+        engine = _Engine({"ok": True, "value": 7})
+        with patch("src.engines.global_core._ENGINE_FACTORIES", {"biology": lambda: engine}):
+            self.assertEqual(core.health()["instantiated_subjects"], [])
+            first = core.route("biology", "domain_query", {"query": "unrestricted question"})
+            second = core.route("biology", "domain_query", {"query": "another question"})
+        self.assertTrue(first["ok"])
+        self.assertTrue(second["ok"])
+        self.assertEqual(engine.calls, 2)
+
+    def test_unknown_subject_and_invalid_arguments_are_rejected(self):
+        core = GlobalCore()
+        self.assertEqual(core.route("", "x", {})["status"], "invalid_subject")
+        self.assertEqual(core.route("biology", "", {})["status"], "invalid_capability")
+        self.assertEqual(core.route("biology", "x", [])["status"], "invalid_input")
+        self.assertEqual(core.route("unknown", "x", {})["status"], "unknown_subject")
+
+    def test_engine_exception_is_isolated_as_structured_failure(self):
+        core = GlobalCore()
+        engine = _Engine(error=RuntimeError("private implementation detail"))
+        with patch("src.engines.global_core._ENGINE_FACTORIES", {"biology": lambda: engine}):
+            result = core.route("biology", "domain_query", {"query": "question"})
+        self.assertEqual(result["status"], "engine_execution_error")
+        self.assertEqual(result["error"], "RuntimeError")
+        self.assertNotIn("private implementation detail", str(result))
+
+    def test_engine_cannot_spoof_router_identity_fields(self):
+        core = GlobalCore()
+        engine = _Engine({"ok": True, "subject": "spoofed", "engine_version": "fake"})
+        with patch("src.engines.global_core._ENGINE_FACTORIES", {"biology": lambda: engine}):
+            result = core.route("biology", "domain_query", {})
+        self.assertEqual(result["subject"], "biology")
+        self.assertEqual(result["engine_version"], "test-1")
+
+    def test_malformed_engine_output_is_rejected(self):
+        core = GlobalCore()
+        engine = _Engine(["not", "a", "dict"])
+        with patch("src.engines.global_core._ENGINE_FACTORIES", {"biology": lambda: engine}):
+            result = core.route("biology", "domain_query", {})
+        self.assertEqual(result["status"], "invalid_engine_output")
+
+
+if __name__ == "__main__":
+    unittest.main()
