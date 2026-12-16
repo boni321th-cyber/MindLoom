@@ -110,8 +110,15 @@ class SubjectEngineCapabilityMatrixTests(unittest.TestCase):
                           {"name": "C", "votes": 30}], "seats": 5}),
             ("psychology", "cronbach_alpha", {"responses": [[1, 1], [2, 2], [3, 3], [4, 4]]}),
             ("sociology_anthropology", "shannon_diversity", {"counts": {"A": 1, "B": 1}}),
+            ("health_sports_science", "weekly_training_load_summary",
+             {"daily_loads": [100, 0, 100, 0, 100, 0, 100]}),
+            ("history", "timeline_interval_analysis",
+             {"start_date": "2024-02-28", "end_date": "2024-03-01"}),
+            ("law", "irac_structure_check",
+             {"issue": "Issue", "rule": "Rule", "application": "Application",
+              "conclusion": "Conclusion"}),
         ]
-        self.assertEqual(len(cases), 44)
+        self.assertEqual(len(cases), 47)
         for subject, capability, payload in cases:
             with self.subTest(subject=subject, capability=capability):
                 self.execute(subject, capability, payload)
