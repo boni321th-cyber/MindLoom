@@ -71,7 +71,14 @@ _CORE_ENGINE_FACTORIES: dict[str, Callable[[], Any]] = {
 class GlobalCore:
     """Lazy per-domain engines; shared tools remain independently reusable."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        reviewer_authorizer: Callable[[str, str, str, bool, str], bool] | None = None,
+    ) -> None:
+        if reviewer_authorizer is not None and not callable(reviewer_authorizer):
+            raise TypeError("reviewer_authorizer must be callable or None")
+        self._reviewer_authorizer = reviewer_authorizer
         self._instances: dict[str, Any] = {}
         self._lock = RLock()
 
@@ -101,6 +108,16 @@ class GlobalCore:
             if engine is None:
                 try:
                     engine = _CORE_ENGINE_FACTORIES[key]()
+                    if self._reviewer_authorizer is not None:
+                        configure = getattr(engine, "configure_reviewer_authorizer", None)
+                        if not callable(configure):
+                            raise TypeError("subject_engine_missing_reviewer_configuration")
+                        configure(
+                            lambda reviewer, passage_id, approved, rationale:
+                                self._reviewer_authorizer(
+                                    key, reviewer, passage_id, approved, rationale
+                                )
+                        )
                     self._instances[key] = engine
                 except Exception as exc:
                     return {"ok": False, "status": "engine_load_failed",
