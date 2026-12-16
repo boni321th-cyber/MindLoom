@@ -1,5 +1,6 @@
 """Business & Management domain engine; no fixed curriculum or seeded topic knowledge."""
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.cross_discipline_capabilities import register_discipline_capabilities
 
 
 class BusinessManagementEngine(SourceGroundedSubjectEngine):
@@ -7,6 +8,7 @@ class BusinessManagementEngine(SourceGroundedSubjectEngine):
 
     def __init__(self):
         super().__init__("business_management", "Business & Management", version="0.1.0")
+        register_discipline_capabilities(self)
 
 
 def create_engine():
