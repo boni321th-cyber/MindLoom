@@ -66,11 +66,18 @@ class GlobalCore:
         if not isinstance(result, dict) or not isinstance(result.get("ok"), bool):
             return {"ok": False, "status": "invalid_engine_output", "subject": key}
 
+        # A faulty version property must not turn a successful engine call into a crash.
+        try:
+            raw_version = getattr(engine, "version", "unknown")
+            engine_version = str(raw_version)[:80] if raw_version is not None else "unknown"
+        except Exception:
+            engine_version = "unknown"
+
         # Keep router-owned identity fields authoritative; engine payload cannot spoof them.
         return {
             **result,
             "subject": key,
-            "engine_version": str(getattr(engine, "version", "unknown")),
+            "engine_version": engine_version,
         }
 
     def health(self) -> dict[str, Any]:
