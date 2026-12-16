@@ -6,10 +6,13 @@ from __future__ import annotations
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.library_registry import load_library
 
 
 def _normalise_sequence(value: object) -> str:
-    sequence = "".join(str(value or "").upper().split()).replace("U", "T")
+    if not isinstance(value, str):
+        raise ValueError("sequence_must_be_text")
+    sequence = "".join(value.upper().split()).replace("U", "T")
     if not sequence:
         raise ValueError("sequence_required")
     if len(sequence) > 2_000_000:
@@ -29,14 +32,23 @@ def _sequence_analysis(payload: dict) -> dict:
     counts = {base: counts.get(base, 0) for base in "ACGTN"}
     known = len(sequence) - counts["N"]
     gc = ((counts["G"] + counts["C"]) / known * 100) if known else None
-    complement = str.maketrans("ACGTN", "TGCAN")
+    tool = "MindLoom standard-library implementation"
+    try:
+        bio_seq = load_library("Bio.Seq")
+        seq = bio_seq.Seq(sequence)
+        complement = str(seq.complement())
+        reverse_complement = str(seq.reverse_complement())
+        tool = "Biopython"
+    except Exception:
+        # The validated standard-library implementation remains a deterministic fallback.
+        complement = sequence.translate(str.maketrans("ACGTN", "TGCAN"))
+        reverse_complement = complement[::-1]
     return {
         "ok": True, "length_bases": len(sequence), "base_counts": counts,
         "known_bases": known, "ambiguous_bases": counts["N"],
         "gc_percent_of_known_bases": round(gc, 6) if gc is not None else None,
-        "complement": sequence.translate(complement),
-        "reverse_complement": sequence.translate(complement)[::-1],
-        "rna_transcript": sequence.replace("T", "U"),
+        "complement": complement, "reverse_complement": reverse_complement,
+        "rna_transcript": sequence.replace("T", "U"), "tool": tool,
         "assumptions": ["Input is treated as a DNA sequence; U is normalized to T.",
                         "N denotes an unknown/ambiguous nucleotide and is excluded from GC percentage."],
     }
@@ -46,10 +58,10 @@ class BiologyEngine(SourceGroundedSubjectEngine):
     """One Biology engine; evidence-based knowledge plus reusable biological computation."""
 
     def __init__(self) -> None:
-        super().__init__("biology", "Biology", version="1.1.0")
+        super().__init__("biology", "Biology", version="1.2.0")
         self.declare_capability(CapabilitySpec(
             "dna_sequence_analysis", "Validate and analyze a supplied DNA sequence",
-            lambda: _sequence_analysis, ("sequence",), version="1.0.0"))
+            lambda: _sequence_analysis, ("sequence",), version="1.1.0"))
 
 
 def create_engine() -> BiologyEngine:
