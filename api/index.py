@@ -112,10 +112,11 @@ def _service_key() -> str:
 
 
 def _authenticated_user(authorization: str | None) -> tuple[dict[str, Any], str]:
-    if not authorization or not authorization.startswith("Bearer "):
+    scheme, separator, credentials = (authorization or "").partition(" ")
+    if not separator or scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail="Sign in to continue.")
-    token = authorization[7:].strip()
-    if not token or len(token) > 8192:
+    token = credentials.strip()
+    if not token or len(token) > 8192 or any(char.isspace() for char in token):
         raise HTTPException(status_code=401, detail="Invalid session.")
     user, _ = _sb_request("/auth/v1/user", token)
     if not isinstance(user, dict) or not user.get("id"):
@@ -222,9 +223,9 @@ async def create_lesson(payload: LessonRequest,
                         authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
-    user = token = None
-    if authorization:
-        user, token = await run_in_threadpool(_authenticated_user, authorization)
+    # Keep the API boundary authoritative: browser-side sign-in checks are not
+    # a substitute for validating the student's Supabase access token here.
+    user, token = await run_in_threadpool(_authenticated_user, authorization)
     try:
         return await run_in_threadpool(_create_lesson, payload, token, user)
     except HTTPException:
