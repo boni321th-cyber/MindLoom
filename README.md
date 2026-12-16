@@ -834,3 +834,21 @@ Verification:
   through `GlobalCore.route` across all 25 registered engines.
 - `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`: exact capability inventory
   and scope limitations.
+
+
+## Expanded domain tools (2026-12-17)
+
+Eight more deterministic, caller-input-only capabilities were added across
+Accounting & Finance, Arts & Design, Business & Management, Engineering,
+Philosophy & Ethics, Political Science, Psychology and Sociology &
+Anthropology: straight-line depreciation, HSL colour harmony, discounted
+cash-flow NPV, simply supported beam central-load response, propositional
+truth tables, Hamilton largest-remainder allocation, Cronbach's alpha and
+Shannon diversity. Their tests use temporary numeric fixtures only. The
+propositional parser builds a bounded AST and never executes caller code.
+Additional guards cover zero-churn LTV, integer vote counts, WCAG AAA large
+text and finite financial-ratio outputs.
+
+The integration matrix now contains 44 deterministic capability calls
+across all 25 subject engines. This measures implemented paths, not complete
+expert coverage or actual student learning gains.
