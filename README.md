@@ -315,11 +315,9 @@ authenticated-workspace and student-data security policy.
 
 ## Subject engines and optional scientific toolchain
 
-The thirteen subject engines are registered in `src/engines/global_core.py`.
-The original eight engine implementations remain intact; Electronics,
-Astronomy, English, Bangla and Music are added as independent domain engines.
-The selected subject in the workspace is dispatched to its matching engine
-instead of silently bypassing it for the shared AI path.
+The twenty-five subject engines are registered in `src/engines/global_core.py`.
+The original thirteen engine implementations remain intact; twelve broad academic domains are added as independent source-gated domain engines.
+The selected subject in the workspace is dispatched to its matching engine. The shared Global AI remains available for general and cross-domain science questions.
 
 The following integrations are optional and must be enabled only behind lazy,
 capability-specific adapters after platform, version, licence and runtime tests:
@@ -354,3 +352,25 @@ has its own training-data licence and provenance chain. Check the exact
 Bengali/English voice model card, commercial rights, pronunciation quality,
 latency, memory and CPU usage before deployment. A separate worker/service is
 preferred over loading large ONNX voice models inside the Vercel API function.
+
+
+## Twenty-five subject engines and Render backend
+
+Twelve new broad academic engines have been added while preserving the original
+thirteen: History, Computer Science, Business & Management, Accounting & Finance,
+Psychology, Sociology & Anthropology, Political Science, Philosophy & Ethics,
+Law & Legal Studies, Engineering, Health & Sports Science, and Arts & Design.
+
+All 25 engines are registered lazily and exposed through the FastAPI request
+schema and student-session subject allowlist. Each new engine currently has
+source-gated `domain_query` and `knowledge_search` capabilities. No fixed
+curriculum, chapter list, topic seed or dummy knowledge has been added. New
+source passages remain pending until a reviewer, rationale and approval decision
+are explicitly recorded. This is a foundational routing/retrieval layer, not
+a claim that these twelve domains are already complete expert systems.
+
+For Render, start with one FastAPI web service. Move long-running CPU/memory
+work such as document processing, offline TTS or scientific simulations to
+separate background workers when measured workload requires it. Keep secrets
+in environment variables and install optional scientific packages only in the
+runtime or worker image that needs them.
