@@ -400,5 +400,58 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(result["error"], "invalid_thermodynamic_state")
 
 
+    def test_source_ingestion_rejects_oversized_and_untyped_passages(self):
+        engine = BiologyEngine()
+        base = {"id": "bounded", "text": "A reviewed source passage.", 
+                "source": {"title": "Reference", "locator": "page 1"}}
+        oversized = {**base, "id": "too-large", "text": "x" * 50001}
+        untyped = {**base, "id": "untyped", "text": {"content": "not plain text"}}
+        result = engine.ingest_source_passages([base, oversized, untyped])
+        self.assertEqual(result["accepted"], 1)
+        self.assertEqual(result["rejected"], 2)
+
+    def test_source_ingestion_rejects_oversized_batches(self):
+        engine = BiologyEngine()
+        result = engine.ingest_source_passages([{}] * 501)
+        self.assertEqual(result["status"], "ingest_batch_too_large")
+        self.assertEqual(result["stored"], 0)
+
+    def test_review_requires_explicit_boolean_and_bounded_audit_details(self):
+        engine = BiologyEngine()
+        engine.ingest_source_passages([{
+            "id": "review-test", "text": "A source passage.",
+            "source": {"title": "Reference", "locator": "page 1"},
+        }])
+        self.assertFalse(engine.review_passage("review-test", "true", reviewer="Reviewer",
+                                               rationale="Reason"))
+        self.assertFalse(engine.review_passage("review-test", True, reviewer="R" * 161,
+                                               rationale="Reason"))
+        self.assertTrue(engine.review_passage("review-test", True, reviewer="Reviewer",
+                                              rationale="Reason"))
+
+    def test_document_ingestion_rejects_boolean_page_numbers_and_oversized_text(self):
+        engine = BiologyEngine()
+        digest = "b" * 64
+        result = engine.ingest_document_result({
+            "ok": True,
+            "source": {"title": "Reference", "filename": "notes.pdf",
+                       "subject": "biology", "sha256": digest},
+            "pages": [
+                {"page": True, "text": "Not a real page number.", "status": "extracted"},
+                {"page": 2, "text": "x" * 50001, "status": "extracted"},
+                {"page": 3, "text": "Valid extracted page content.", "status": "extracted"},
+            ],
+        })
+        self.assertEqual(result["accepted"], 1)
+        self.assertEqual(result["rejected"], 2)
+        self.assertFalse(result["auto_approved"])
+
+    def test_domain_query_bounds_search_term_count(self):
+        engine = BiologyEngine()
+        query = " ".join(f"term{index}" for index in range(257))
+        result = engine.execute("domain_query", {"query": query})
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["result"]["error"], "query_has_too_many_terms")
+
 if __name__ == "__main__":
     unittest.main()
