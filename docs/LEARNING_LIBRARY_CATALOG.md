@@ -32,6 +32,7 @@ a large dependency list. MindLoom should use them to enable:
 | Subject routing | 25 lazy-loaded subject engines; shared Global AI for general/science | Registered and routed |
 | Evidence retrieval | SQLite FTS5 with lexical fallback; source provenance and human review gate | Implemented; no semantic embedding retrieval yet |
 | Mathematics | `SymbolicMathExecutor` uses SymPy for bounded polynomial solving | Adapter present; optional package |
+| Statistics | SciPy one-sample t-test with confidence interval, degrees of freedom and effect-size context | Adapter present; exercised in CI via optional science group |
 | Chemistry | RDKit molecule descriptors, ChemPy reaction balancing with SymPy fallback, Cantera equilibrium | Lazy adapters present; optional native packages |
 | Documents | `RAGKnowledgeBase` extracts PDF via pypdf and DOCX via python-docx; TXT/Markdown use standard library | Lazy adapters present; optional packages |
 | Voice | Edge TTS provider in `src/engines/voice_engine.py` | Provider code present; package/model availability must be checked per worker |
