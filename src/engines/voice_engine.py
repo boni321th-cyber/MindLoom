@@ -24,7 +24,7 @@ class VoiceEngine:
         self.timeout = max(1, int(timeout))
         # Voice IDs and delivery controls can be tuned without code edits.
         self.voices = {
-            "bengali": os.getenv("MINDLOOM_TTS_BENGALI_VOICE", "bn-IN-TanishaaNeural"),
+            "bengali": os.getenv("MINDLOOM_TTS_BENGALI_VOICE", "bn-BD-NabanitaNeural"),
             "english": os.getenv("MINDLOOM_TTS_ENGLISH_VOICE", "en-US-AriaNeural"),
         }
         self.rate = os.getenv("MINDLOOM_TTS_RATE", "+0%")
@@ -109,7 +109,7 @@ class VoiceEngine:
             return None
         clean_lang = self.detect_language(clean_text, lang)
         voice = self.voices[clean_lang]
-        identity = "\0".join((clean_text, voice, self.rate, self.pitch, self.volume, "edge-tts-v1"))
+        identity = "\0".join((clean_text, voice, self.rate, self.pitch, self.volume, "edge-tts-v2"))
         key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
         target = self.cache_dir / (key + ".mp3")
 
