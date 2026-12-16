@@ -116,5 +116,14 @@ class VoiceEngineTests(unittest.TestCase):
     def test_prepare_text_removes_markdown_without_losing_spoken_words(self):
         self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\n- x = 2"), "মূল ধারণা\nx  সমান  2")
 
+    def test_generate_voice_auto_selects_english_voice(self):
+        with patch.object(
+            self.engine, "_generate",
+            side_effect=lambda text, voice, destination: destination.write_bytes(b"audio"),
+        ) as generate:
+            result = self.engine.generate_voice("Let us understand photosynthesis.", "auto")
+        self.assertIsNotNone(result)
+        self.assertEqual(generate.call_args.args[1], "en-US-AriaNeural")
+
 if __name__ == "__main__":
     unittest.main()
