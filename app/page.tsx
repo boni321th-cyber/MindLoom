@@ -230,9 +230,15 @@ export default function Home() {
                     <button className="small-primary" disabled={busy}>{mode === "login" ? "Sign in" : "অ্যাকাউন্ট তৈরি"}</button>
                     <button type="button" className="text-button" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "নতুন অ্যাকাউন্ট" : "Sign in"}</button>
                   </div>
-                  {authMsg && <p className="subtle">{authMsg}</p>}
+                  {authMsg && <p className="subtle" role="status">{authMsg}</p>}
                 </form>
-              ) : null}
+              ) : (
+                <div className="auth-config-notice" role="status">
+                  <strong>অ্যাকাউন্ট ব্যবস্থা এখনো সংযুক্ত হয়নি</strong>
+                  <p>Supabase project আছে, কিন্তু এই ওয়েবসাইটে Supabase URL ও publishable key configure করা নেই। তাই নিরাপদ sign-up/sign-in চালু করা যাচ্ছে না।</p>
+                  <p className="subtle">সংযোগ সম্পন্ন হলে এখানে ইমেইল দিয়ে নতুন account তৈরি ও sign in করা যাবে।</p>
+                </div>
+              )}
             </section>
           ) : (
             <section className="account-card">

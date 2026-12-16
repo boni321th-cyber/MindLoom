@@ -246,10 +246,19 @@ message field with a send-arrow control. Sidebar visibility is controlled by a
 hamburger menu in the sidebar header and by the same hamburger control on the
 board when the sidebar is closed; no cross-shaped close icon is used.
 
-Supabase authentication logic remains in place. The sign-in/sign-up controls are
-shown only when Supabase is configured, avoiding a broken setup-warning panel
-when deployment environment variables are absent. Configure the Supabase public
-URL and publishable key in the deployment environment to expose account access.
+Supabase authentication logic remains in place. If the browser-safe Supabase
+URL or publishable key is missing, the sidebar now displays a visible setup
+notice instead of silently hiding the account area. This notice is not a working
+sign-up form: account creation and sign-in become available only after the
+deployment receives NEXT_PUBLIC_SUPABASE_URL and
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and is rebuilt. The connected Supabase
+project exists and is healthy, but the currently connected Vercel team exposes
+no project linked to this repository, so its production environment variables
+could not be configured from the available Vercel connection. Do not claim
+production authentication is live until the correct Vercel project is linked,
+the two public variables are configured, and a real email-verification/sign-in
+test passes. The Supabase service-role key must remain server-side and must
+never be placed in a NEXT_PUBLIC variable.
 
 
 ## Footer chat composer and compact subject menu
