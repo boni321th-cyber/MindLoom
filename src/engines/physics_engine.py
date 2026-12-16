@@ -4,6 +4,7 @@ import math
 from typing import Any
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.library_registry import load_library
 
 def _projectile(p:dict[str,Any])->dict[str,Any]:
     try:
@@ -71,9 +72,38 @@ def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "invalid_work_energy_inputs"}
 
 
+def _unit_conversion(p: dict[str, Any]) -> dict[str, Any]:
+    raw_value = p.get("value")
+    source_unit, target_unit = p.get("from_unit"), p.get("to_unit")
+    if (isinstance(raw_value, bool) or not isinstance(source_unit, str)
+        or not isinstance(target_unit, str) or not source_unit.strip()
+        or not target_unit.strip() or len(source_unit) > 100 or len(target_unit) > 100):
+        return {"ok": False, "error": "invalid_unit_conversion_input"}
+    try:
+        value = float(raw_value)
+        if not math.isfinite(value):
+            raise ValueError("measurement_must_be_finite")
+        pint = load_library("pint")
+        registry = pint.UnitRegistry()
+        converted = registry.Quantity(value, source_unit).to(target_unit)
+        magnitude = float(converted.magnitude)
+        if not math.isfinite(magnitude):
+            raise ValueError("converted_measurement_not_finite")
+        return {"ok": True, "input_value": value, "input_unit": source_unit,
+                "value": magnitude, "unit": str(converted.units),
+                "dimensionality": str(converted.dimensionality), "tool": "Pint"}
+    except ImportError:
+        return {"ok": False, "error": "optional_dependency_unavailable",
+                "library": "Pint", "capability": "unit_conversion"}
+    except Exception as exc:
+        return {"ok": False, "error": "unit_conversion_failed",
+                "detail": type(exc).__name__}
+
+
 class PhysicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("physics","Physics",version="0.2.0")
+        self.declare_capability(CapabilitySpec("unit_conversion", "Convert compatible physical units using Pint", lambda: _unit_conversion, ("value", "from_unit", "to_unit"), version="1.0.0"))
         self.declare_capability(CapabilitySpec("projectile_motion","Ideal projectile motion with explicit assumptions",lambda:_projectile,("speed_m_s","angle_deg")))
         self.declare_capability(CapabilitySpec(
             "linear_kinematics", "One-dimensional constant-acceleration motion",
