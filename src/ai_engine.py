@@ -332,13 +332,13 @@ STRICT RULES:
 6. BOARD CONTENT: write real content on the board (dates, key terms, a formula, a worked line, a mini timeline or
    table). Never write the name of a lesson part, such as "daily example", "main idea", "recap" or "practice
    question", as board text.
-7. WORDS: use the standard Bengali textbook word for every term. If you do not know the standard Bengali term,
-   describe it in plain words. Never invent a word, and never write an English word in Bengali letters unless it is
-   the normal everyday word (like স্কুল or কম্পিউটার).
-8. WHY IT MATTERS: the first step must give the actual reason in one concrete sentence, not only announce that the
-   topic is important. The everyday example must be a situation the student can imagine happening to himself.
-9. PRACTICE QUESTION: it must be answerable using only what this lesson taught, and must not use any term the
-   lesson did not explain.
+7. LANGUAGE AND TERMINOLOGY: use accurate, natural terminology in the requested language. For Bengali, prefer
+   established Bengali technical terms when they are clear; retain a standard English technical term when translating
+   it would confuse the learner. Never invent terminology or transliterate English unnaturally.
+8. WHY IT MATTERS: for explain/teach, the opening should give a concrete reason the idea matters and an accessible
+   example. For solve, calculate, translate, create or other direct tasks, begin with the requested task instead.
+9. PRACTICE QUESTION: include one only for explain/teach or when explicitly requested. It must be answerable using
+   only what this lesson taught, and must not use any term the lesson did not explain.
 {self._level_rules(level, intent)}
 SUBJECT GUIDANCE ({subject}): {guide}
 Subject: {subject}
