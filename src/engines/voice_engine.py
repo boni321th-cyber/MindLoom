@@ -6,6 +6,7 @@ import hashlib
 import os
 import tempfile
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -22,9 +23,19 @@ class VoiceEngine:
         self.timeout = max(1, int(timeout))
         self.voices = {"bengali": "bn-IN-TanishaaNeural", "english": "en-US-AriaNeural"}
         self.rate, self.pitch, self.volume = "+0%", "+3Hz", "+0%"
+        self._local = threading.local()
         self.last_error = None
         self._guard = threading.Lock()
         self._key_locks = {}
+
+    @property
+    def last_error(self):
+        """Return the last error for this caller, not another concurrent request."""
+        return getattr(self._local, "last_error", None)
+
+    @last_error.setter
+    def last_error(self, value):
+        self._local.last_error = value
 
     def prepare_text(self, text):
         clean = str(text or "").strip()
@@ -34,13 +45,24 @@ class VoiceEngine:
             clean = clean.replace(old, new)
         return clean
 
-    def _lock_for(self, key):
+    @contextmanager
+    def _key_lock(self, key):
+        # Reference-count waiters as well as the active writer. Removing a lock
+        # while another caller is waiting would allow duplicate cache writes.
         with self._guard:
-            lock = self._key_locks.get(key)
-            if lock is None:
-                lock = threading.Lock()
-                self._key_locks[key] = lock
-            return lock
+            entry = self._key_locks.get(key)
+            if entry is None:
+                entry = {"lock": threading.Lock(), "users": 0}
+                self._key_locks[key] = entry
+            entry["users"] += 1
+        try:
+            with entry["lock"]:
+                yield
+        finally:
+            with self._guard:
+                entry["users"] -= 1
+                if entry["users"] == 0 and self._key_locks.get(key) is entry:
+                    del self._key_locks[key]
 
     def _generate(self, text, voice, destination):
         # Lazy import keeps the engine testable in minimal CI environments.
@@ -66,7 +88,7 @@ class VoiceEngine:
         key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
         target = self.cache_dir / (key + ".mp3")
 
-        with self._lock_for(key):
+        with self._key_lock(key):
             try:
                 if target.is_file() and target.stat().st_size > 0:
                     self.last_error = None
