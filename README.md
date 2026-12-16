@@ -1,6 +1,6 @@
 # MindLoom User
 
-MindLoom User is deployed as a Next.js frontend with a FastAPI serverless API.
+MindLoom User uses a Next.js frontend and FastAPI backend. The FastAPI entry point remains Vercel-compatible, and a Render web-service Blueprint is provided for a dedicated backend deployment.
 
 ## Application architecture
 
@@ -452,10 +452,10 @@ fully implemented subject expertise.
 
 Added separate optional dependency manifests under `requirements-optional/`:
 
-- `science-core.txt`: SymPy, NumPy, SciPy, Pint, Pymunk.
+- `science-core.txt`: SymPy, NumPy, SciPy, Pint, Pymunk, Z3 Solver.
 - `chemistry.txt`: ChemPy, Cantera, RDKit.
-- `biology.txt`: Biopython, scikit-bio.
-- `data-analytics.txt`: pandas, statsmodels, scikit-learn, NetworkX.
+- `biology.txt`: Biopython, scikit-bio, Biotite.
+- `data-analytics.txt`: pandas, statsmodels, scikit-learn, NetworkX, Pingouin.
 - `language-nlp.txt`: spaCy, NLTK, RapidFuzz, LanguageTool.
 - `documents-ocr.txt`: pypdf, python-docx, python-pptx, openpyxl, Pillow,
   pytesseract.
@@ -465,6 +465,9 @@ Added separate optional dependency manifests under `requirements-optional/`:
 - `music.txt`: music21, pretty_midi.
 - `embedding-worker.txt`: sentence-transformers, qdrant-client, rank-bm25.
 - `engineering.txt`: PySpice, PyBullet.
+- `geospatial.txt`: GeoPandas, Shapely, Rasterio, Cartopy, xarray.
+- `computer-vision.txt`: OpenCV, scikit-image, EasyOCR.
+- `accessible-content.txt`: markdown-it-py, Bleach, Beautiful Soup.
 
 These manifests are optional dependency groups, not automatic installations.
 The base `requirements.txt` remains deliberately small for Render. Native
@@ -491,7 +494,9 @@ python -m pip install -r requirements-optional/documents-ocr.txt
 Do not install every group into the Render API service. After an adapter is
 implemented, add a locked, tested worker image and CI job for that specific
 group. The manifests added in this batch have not been collectively installed
-or runtime-benchmarked, so they are not labelled production-ready.
+or runtime-benchmarked, so they are not labelled production-ready. The CI unit-test
+job installs the science-core group to exercise the new SciPy inferential-statistics
+adapter; the remaining groups still require their own worker-image validation.
 
 ### Render backend preparation
 
@@ -520,7 +525,12 @@ or runtime-benchmarked, so they are not labelled production-ready.
 - Unit tests cover the 25-engine registry, lazy routing, aliases, source-review
   gate, deterministic capabilities in the original engines, and shared RAG
   behavior.
-- The live 100-prompt Groq benchmark is a separate manual workflow requiring
+- The Statistics engine now exposes a lazy SciPy one-sample t-test capability with
+confidence interval, degrees of freedom, Cohen's d context and explicit cautions
+about sampling assumptions and p-value interpretation. Its router contract and
+unit test are included; SciPy is installed only in CI/optional worker environments.
+
+The live 100-prompt Groq benchmark is a separate manual workflow requiring
   `GROQ_API_KEY`. A skipped benchmark is not a pass.
 - Optional package manifests are not installed by the base CI job; each adapter
   must receive tests in its own dependency/runtime environment before it is
