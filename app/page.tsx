@@ -105,13 +105,27 @@ export default function Home() {
     if (!sb) return;
     setBusy(true); setAuthMsg("");
     try {
+      let userId: string | undefined;
       if (mode === "signup") {
         const { data, error: authError } = await sb.auth.signUp({ email, password });
         if (authError) throw authError;
+        userId = data.user?.id;
         if (!data.session) setAuthMsg("ইমেইল verification সম্পন্ন করে তারপর sign in করো।");
       } else {
-        const { error: authError } = await sb.auth.signInWithPassword({ email, password });
+        const { data, error: authError } = await sb.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
+        userId = data.user.id;
+      }
+      if (userId) {
+        const { data: profile, error: profileError } = await sb.from("student_profiles")
+          .select("user_id").eq("user_id", userId).maybeSingle();
+        if (profileError) throw profileError;
+        if (!profile) {
+          const { error: insertError } = await sb.from("student_profiles").insert({
+            user_id: userId, display_name: email.split("@")[0], preferred_language: "bn",
+          });
+          if (insertError) throw insertError;
+        }
       }
     } catch (e) {
       setAuthMsg(e instanceof Error ? e.message : "অ্যাকাউন্ট যাচাই করা যায়নি।");
