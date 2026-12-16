@@ -58,6 +58,37 @@ class DemandDrivenSubjectEngineTests(unittest.TestCase):
         self.engine.enable("concept_explanation")
         self.assertTrue(self.engine.execute("concept_explanation", {"value": 1})["ok"])
 
+
+    def test_capability_ids_and_specs_require_strict_text_contracts(self):
+        with self.assertRaises(TypeError):
+            self.engine.declare_capability({"capability_id": "fake"})
+        with self.assertRaises(TypeError):
+            self.engine.declare_capability(CapabilitySpec(
+                123, "invalid id", lambda: _handler
+            ))
+        with self.assertRaises(TypeError):
+            self.engine.declare_capability(CapabilitySpec(
+                "bad_fields", "invalid fields", lambda: _handler,
+                required_fields=("value", 3)
+            ))
+        self.assertEqual(
+            self.engine.execute({"capability": "concept_explanation"}, {"value": 1})["error"],
+            "capability_id_must_be_text",
+        )
+        self.assertEqual(
+            self.engine.plan(None)["error"], "capability_id_must_be_text"
+        )
+
+    def test_capability_declaration_rejects_duplicate_ids(self):
+        spec = CapabilitySpec("second_tool", "Second tool", lambda: _handler)
+        self.engine.declare_capability(spec)
+        with self.assertRaises(ValueError):
+            self.engine.declare_capability(spec)
+        self.assertEqual(
+            [row["capability_id"] for row in self.engine.capability_manifest()],
+            ["concept_explanation", "second_tool"],
+        )
+
     def test_bad_loader_fails_closed(self):
         broken = DemandDrivenSubjectEngine("geography", "Geography")
         broken.declare_capability(CapabilitySpec(
