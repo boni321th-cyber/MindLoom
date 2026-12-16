@@ -57,7 +57,7 @@ def _supabase_config() -> tuple[str, str]:
 def _sb_request(path: str, token: str, *, method: str = "GET", body: Any = None,
                 service: bool = False, prefer: str | None = None) -> tuple[Any, str | None]:
     url, publishable = _supabase_config()
-    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "") if service else ""
+    service_key = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY", "")) if service else ""
     if service and not service_key:
         raise HTTPException(status_code=503, detail="Admin data access is not configured on the API server.")
     key = service_key or publishable
@@ -112,7 +112,7 @@ async def health() -> dict[str, Any]:
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
         "supabase_configured": bool(os.getenv("SUPABASE_URL") and
             (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY"))),
-        "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY")),
+        "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY")),
         "engine_architecture": core.health(),
     }
 
