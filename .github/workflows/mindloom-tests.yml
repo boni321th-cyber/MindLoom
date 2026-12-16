@@ -18,7 +18,21 @@ jobs:
       - name: Install API and test dependencies
         run: python -m pip install -r requirements.txt sympy numpy Pint pymunk pypdf httpx
       - name: Verify Vercel FastAPI entrypoint and routes
-        run: python -c "from api.index import app; paths={getattr(route, 'path', '') for route in app.routes}; required={'/api/health','/api/lesson','/api/progress','/api/assessment/generate','/api/assessment/submit'}; missing=required-paths; assert not missing, f'Missing API routes: {sorted(missing)}'; print('FastAPI entrypoint import and required routes: OK')"
+        run: |
+          python - <<'PY'
+          from api.index import app
+          paths = {getattr(route, "path", "") for route in app.routes}
+          required = {
+              "/api/health",
+              "/api/lesson",
+              "/api/progress",
+              "/api/assessment/generate",
+              "/api/assessment/submit",
+          }
+          missing = required - paths
+          assert not missing, f"Missing API routes: {sorted(missing)}"
+          print("FastAPI entrypoint import and required routes: OK")
+          PY
       - name: Run standard-library unit tests
         run: python -m unittest discover -s tests -v
 
