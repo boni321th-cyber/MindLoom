@@ -99,3 +99,6 @@ Copy `.env.example` to `.env` for local configuration. Configure production
 values in the hosting provider's environment settings. Never commit real
 provider keys. The browser must never receive a Supabase service-role or secret
 key.
+
+
+A second database migration, `supabase/migrations/20261216041230_mindloom_admin_foreign_key_indexes.sql`, adds indexes to the admin audit and platform-settings foreign keys.
