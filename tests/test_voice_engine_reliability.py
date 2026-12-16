@@ -24,7 +24,7 @@ class VoiceEngineTests(unittest.TestCase):
 
     def test_prepare_text(self):
         self.assertIn("equals", self.engine.prepare_text("x = 2"))
-        self.assertEqual(self.engine.prepare_text("  বিয়োগ  "), "বিয়োগ")
+        self.assertEqual(self.engine.prepare_text("  বিয়োগ  "), "বিয়োগ।")
 
     def test_cache_key_uses_sha256_and_returns_cached_audio(self):
         fake = Path(self.temp.name) / "fake.mp3"
@@ -114,7 +114,7 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(engine.rate, "-5%")
 
     def test_prepare_text_removes_markdown_without_losing_spoken_words(self):
-        self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\n- x = 2"), "মূল ধারণা\nx সমান 2")
+        self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\n- x = 2"), "মূল ধারণা\nx সমান 2।")
 
 
     def test_english_math_is_spoken_in_english(self):
@@ -137,6 +137,21 @@ class VoiceEngineTests(unittest.TestCase):
     def test_auto_math_language_follows_explanation_script(self):
         self.assertIn("equals", self.engine.prepare_text("If x = 2, then x² is 4."))
         self.assertIn("সমান", self.engine.prepare_text("যদি x = ২ হয়, তবে x² = ৪।"))
+
+
+    def test_punctuation_adds_a_natural_sentence_ending(self):
+        self.assertEqual(self.engine.prepare_text("আচ্ছা, এবার দেখি", "bengali"), "আচ্ছা, এবার দেখি।")
+        self.assertEqual(self.engine.prepare_text("Now let us begin", "english"), "Now let us begin.")
+
+    def test_existing_sentence_punctuation_is_preserved(self):
+        self.assertEqual(self.engine.prepare_text("That is correct!", "english"), "That is correct!")
+        self.assertEqual(self.engine.prepare_text("এটাই সঠিক।", "bengali"), "এটাই সঠিক।")
+
+    def test_hyphenated_words_and_slashes_are_not_spoken_as_math(self):
+        english = self.engine.prepare_text("Cause-and-effect / input-output relationship.", "english")
+        self.assertIn("Cause-and-effect / input-output", english)
+        self.assertNotIn("minus", english)
+        self.assertNotIn("divided by", english)
 
     def test_generate_voice_auto_selects_english_voice(self):
         with patch.object(
