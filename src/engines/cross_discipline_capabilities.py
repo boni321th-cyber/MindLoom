@@ -157,7 +157,8 @@ def axial_member_analysis(p: dict[str, Any]) -> dict[str, Any]:
         strain = stress / (modulus * 1000)
         extension = strain * length
         safety_factor = yield_strength / abs(stress) if stress else None
-        if not all(math.isfinite(x) for x in (stress, strain, extension)):
+        if (not all(math.isfinite(x) for x in (stress, strain, extension))
+                or (safety_factor is not None and not math.isfinite(safety_factor))):
             raise ValueError("derived_result_not_finite")
         return {"ok": True, "axial_stress_mpa": stress, "engineering_strain": strain,
                 "axial_extension_mm": extension, "yield_safety_factor": safety_factor,
@@ -293,11 +294,17 @@ def dhondt_seat_allocation(p: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("at_least_one_party_must_have_votes")
         allocations = []
         for seat_no in range(1, seats + 1):
-            winner = max(range(len(rows)),
-                         key=lambda i: (rows[i]["votes"] / (rows[i]["seats"] + 1), -i))
+            winner = 0
+            for candidate in range(1, len(rows)):
+                # Compare exact rational quotients by cross multiplication.
+                left = rows[candidate]["votes"] * (rows[winner]["seats"] + 1)
+                right = rows[winner]["votes"] * (rows[candidate]["seats"] + 1)
+                if left > right:
+                    winner = candidate
             rows[winner]["seats"] += 1
             allocations.append({"seat": seat_no, "party": rows[winner]["name"],
-                                "quotient": rows[winner]["votes"] / rows[winner]["seats"]})
+                                "quotient": {"numerator": rows[winner]["votes"],
+                                             "denominator": rows[winner]["seats"]}})
         return {"ok": True, "method": "D'Hondt highest averages",
                 "results": rows, "allocation_order": allocations,
                 "tie_break": "Input order wins exact quotient ties.",
@@ -681,13 +688,14 @@ def largest_remainder_allocation(p: dict[str, Any]) -> dict[str, Any]:
         total = sum(value for _, value in votes)
         if total <= 0:
             raise ValueError("total_votes_must_be_positive")
-        quotas = [(name, value, value * seats / total) for name, value in votes]
-        allocations = [{"name": name, "votes": value, "seats": math.floor(quota),
-                        "remainder": quota - math.floor(quota)}
-                       for name, value, quota in quotas]
+        quotas = [(name, value, divmod(value * seats, total)) for name, value in votes]
+        allocations = [{"name": name, "votes": value, "seats": quotient,
+                        "remainder_numerator": remainder,
+                        "remainder_denominator": total}
+                       for name, value, (quotient, remainder) in quotas]
         remaining = seats - sum(row["seats"] for row in allocations)
         order = sorted(range(len(allocations)),
-                       key=lambda i: (-allocations[i]["remainder"], i))
+                       key=lambda i: (-allocations[i]["remainder_numerator"], i))
         for index in order[:remaining]:
             allocations[index]["seats"] += 1
         return {"ok": True, "method": "Hamilton largest remainder",
