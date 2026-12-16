@@ -157,3 +157,18 @@ History and Law engines: seven-day training-load monotony/strain, timeline
 interval arithmetic, and IRAC section completeness. Their output is explicitly
 descriptive/structural and does not diagnose, establish historical facts or
 assess legal correctness.
+
+
+## Eight additional quantitative and reasoning capabilities (2026-12-17)
+
+The eight previously expanded disciplines now include one more bounded tool each:
+- Accounting & Finance: cash-conversion-cycle component days from supplied average balances and period totals.
+- Arts & Design: multi-foreground WCAG text-contrast audit against one supplied background.
+- Business & Management: inventory turnover and days inventory outstanding.
+- Engineering: one-dimensional linear thermal expansion/contraction.
+- Philosophy & Ethics: truth-functional argument-validity testing with explicit counterexamples.
+- Political Science: voter turnout and valid-ballot percentages from supplied counts.
+- Psychology: population z-score standardization for a supplied observation set.
+- Sociology & Anthropology: finite-population Gini coefficient for supplied nonnegative observations.
+
+Each capability is deterministic and input-driven. Tests include reference values, malformed values and degenerate boundaries. Outputs remain descriptive or mathematical: they do not verify election data, establish legal/clinical conclusions, certify engineering designs, or explain social causes. No sample curriculum or learner records are stored.
