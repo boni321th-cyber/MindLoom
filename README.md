@@ -80,7 +80,7 @@ authorization must use trusted server-side roles, never user-editable metadata.
 
 ## Benchmarking
 
-The live lesson benchmark covers 145 ephemeral prompts across all 25 registered subject contexts (10 prompts for each of the original ten contexts and 3 for each of the additional fifteen). It requires the GitHub Actions secret `GROQ_API_KEY`. It exercises the shared lesson generator, not each subject engine implementation; a valid structured response is not verified factual accuracy.
+The live lesson benchmark covers 190 ephemeral prompts across all 25 registered subject contexts (10 prompts for each of the original ten contexts and 3 for each of the additional fifteen). It requires the GitHub Actions secret `GROQ_API_KEY`. It exercises the shared lesson generator, not each subject engine implementation; a valid structured response is not verified factual accuracy.
 
 ## Supabase migration and environment
 
@@ -131,7 +131,7 @@ role or server key fails closed.
 
 Configure Auth email confirmation and production redirect URLs in the Supabase
 Auth dashboard. Never commit secrets or expose service-role keys in browser
-code. The 145-prompt live AI lesson benchmark remains a separate manual workflow.
+code. The 190-prompt live AI lesson benchmark remains a separate manual workflow.
 
 A follow-up migration, `supabase/migrations/20261216043000_mindloom_general_subject_sessions.sql`,
 allows the shared Global AI Engine's general-topic lessons to be stored without
@@ -893,3 +893,8 @@ logical counterexample checks, zero-vote handling and mathematical invariants.
 They run through the public `GlobalCore.route` interface. Fixtures exist only
 in memory and do not add curriculum, topics, learner records or dummy knowledge.
 CI is responsible for confirming the final test count and frontend build.
+
+
+## Deterministic engine regression suite
+
+`tests/test_engine_regression_200.py` adds 200 separately discovered deterministic regression cases across eight domain capabilities: accounting cash conversion, design palette contrast, business inventory turnover, engineering thermal expansion, formal argument validity, election turnout, z-score standardization and the Gini coefficient. Expected values are independently calculated in test code; fixtures exist only in memory and are not persisted as curriculum or student data. The suite checks numerical consistency over multiple inputs but does not establish professional validation or real-world learning gain. The latest verified GitHub Actions run executed 476 unit tests successfully and completed the Next.js production build; the live Groq benchmark was skipped because it is a separate manual workflow.
