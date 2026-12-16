@@ -166,7 +166,7 @@ _DISTRIBUTION_REQUIRED = {
     "t": {"df"}, "f": {"dfn", "dfd"},
 }
 _INTEGER_PARAMETERS = {"n", "M", "N"}
-_POSITIVE_PARAMETERS = {"a", "b", "s", "c", "df", "dfn", "dfd", "mu"}
+_POSITIVE_PARAMETERS = {"a", "b", "s", "c", "df", "dfn", "dfd"}
 _PROBABILITY_PARAMETERS = {"p"}
 
 
@@ -216,10 +216,16 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
                 return {"ok": False, "error": "distribution_parameters_must_be_finite",
                         "parameter": key}
             if key in _INTEGER_PARAMETERS:
-                if number < 1 or not number.is_integer():
-                    return {"ok": False, "error": "parameter_must_be_positive_integer",
+                minimum = 1 if (key == "M" or (name == "nbinom" and key == "n")) else 0
+                if number < minimum or not number.is_integer():
+                    return {"ok": False, "error": "parameter_must_be_valid_integer",
                             "parameter": key}
                 params[key] = int(number)
+            elif key == "mu":
+                if number < 0:
+                    return {"ok": False, "error": "parameter_must_be_nonnegative",
+                            "parameter": key}
+                params[key] = number
             elif key in _POSITIVE_PARAMETERS:
                 if number <= 0:
                     return {"ok": False, "error": "parameter_must_be_positive",
@@ -239,6 +245,8 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
             return {"ok": False, "error": "hypergeometric_success_states_exceed_population"}
         if name == "hypergeom" and params["N"] > params["M"]:
             return {"ok": False, "error": "hypergeometric_draw_exceeds_population"}
+        if name == "binom" and params["n"] < 0:
+            return {"ok": False, "error": "binomial_trials_must_be_nonnegative"}
 
         distribution = getattr(stats, name)(**params)
         if operation == "stats":
@@ -304,6 +312,10 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
         alternative = str(payload.get("alternative", "two-sided")).strip().lower()
         if alternative not in {"two-sided", "less", "greater"}:
             return {"ok": False, "error": "invalid_alternative"}
+        supports_directional = {"one_sample_t", "independent_t", "paired_t",
+                                "mann_whitney", "wilcoxon", "fisher_exact", "binomial_exact"}
+        if test not in supports_directional and alternative != "two-sided":
+            return {"ok": False, "error": "alternative_not_supported_for_test"}
         result: Any
         sample_sizes: list[int] = []
         statistic_name = "statistic"
@@ -413,7 +425,7 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
             statistic = statistic_override
         if not isfinite(statistic) or not isfinite(p_value) or not 0 <= p_value <= 1:
             return {"ok": False, "error": "test_undefined_for_supplied_data"}
-        return {
+        response = {
             "ok": True, "test": test, statistic_name: statistic,
             "p_value": p_value, "alternative": alternative,
             "sample_sizes": sample_sizes,
@@ -422,8 +434,23 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
                 "that the null hypothesis is true. Check sampling design, independence, "
                 "distributional assumptions, multiplicity and practical effect size."
             ),
-            "tool": "SciPy", "tool_version": stats.__version__ if hasattr(stats, "__version__") else __import__("scipy").__version__,
+            "tool": "SciPy", "tool_version": __import__("scipy").__version__,
         }
+        degrees = getattr(result, "df", None)
+        if degrees is not None and isfinite(float(degrees)):
+            response["degrees_of_freedom"] = float(degrees)
+        if hasattr(result, "confidence_interval") and test in {
+            "one_sample_t", "independent_t", "paired_t"
+        }:
+            confidence_level = float(payload.get("confidence_level", 0.95))
+            if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
+                return {"ok": False, "error": "invalid_confidence_level"}
+            ci = result.confidence_interval(confidence_level=confidence_level)
+            response["confidence_level"] = confidence_level
+            response["confidence_interval"] = {
+                "low": _json_number(ci.low), "high": _json_number(ci.high)
+            }
+        return response
     except ImportError:
         return {"ok": False, "error": "scipy_unavailable"}
     except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
