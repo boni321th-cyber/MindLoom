@@ -289,3 +289,19 @@ The current Supabase project URL has a public build-time fallback in
 publishable key remains configured using the existing
 `NEXT_SUPABASE_PUBLISHABLE_KEY` variable name. Never put the secret key in a
 `NEXT_PUBLIC_*` variable.
+
+
+## API authentication boundary hardening
+
+Lesson generation now verifies the Supabase Auth bearer token at the FastAPI
+boundary for every non-empty `/api/lesson` request. The browser's sign-in guard
+is only a user-experience measure; it is not treated as authorization. Missing,
+malformed or invalid credentials cannot invoke lesson generation. Bearer scheme
+matching is case-insensitive, and token values containing whitespace or
+exceeding the configured length bound are rejected. Empty questions continue
+to fail request validation before authentication.
+
+Regression tests cover unauthenticated access, non-Bearer credentials,
+case-insensitive Bearer handling, and passing the verified student identity to
+the lesson handler. This aligns the API implementation with the existing
+authenticated-workspace and student-data security policy.
