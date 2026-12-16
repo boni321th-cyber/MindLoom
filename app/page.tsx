@@ -231,7 +231,7 @@ export default function Home() {
         </form>
 
         <div className="sidebar-scroll">
-          {!ready ? <p className="subtle">অ্যাকাউন্ট যাচাই হচ্ছে…</p> : !session ? (
+          {!ready ? null : !session ? (
             <section className="account-card">
               {supabaseReady ? (
                 <form onSubmit={auth}>
@@ -243,7 +243,7 @@ export default function Home() {
                   </div>
                   {authMsg && <p className="subtle">{authMsg}</p>}
                 </form>
-              )}
+              ) : null}
             </section>
           ) : (
             <section className="account-card">
