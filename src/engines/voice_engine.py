@@ -15,8 +15,23 @@ from pathlib import Path
 class VoiceEngine:
     """Generate Bengali/English narration; expose failures instead of hiding them."""
 
-    SYMBOLS = {"=": " সমান ", "+": " যোগ ", "×": " গুণ ", "÷": " ভাগ ", "−": " বিয়োগ ", "²": " বর্গ "}
-    PRONUNCIATION = {"বিয়োগ": "বিয়োগ", "বিয়োগ": "বিয়োগ"}
+    SYMBOLS = {
+        "bengali": {
+            "=": " সমান ", "+": " যোগ ", "−": " বিয়োগ ", "-": " বিয়োগ ",
+            "×": " গুণ ", "*": " গুণ ", "÷": " ভাগ ", "/": " ভাগ ",
+            "²": " বর্গ ", "³": " ঘন ", "√": " বর্গমূল ",
+            "π": " পাই ", "∞": " অসীম ", "≠": " সমান নয় ",
+            "≤": " ছোট অথবা সমান ", "≥": " বড় অথবা সমান ",
+        },
+        "english": {
+            "=": " equals ", "+": " plus ", "−": " minus ", "-": " minus ",
+            "×": " times ", "*": " times ", "÷": " divided by ", "/": " divided by ",
+            "²": " squared ", "³": " cubed ", "√": " square root of ",
+            "π": " pi ", "∞": " infinity ", "≠": " does not equal ",
+            "≤": " less than or equal to ", "≥": " greater than or equal to ",
+        },
+    }
+    PRONUNCIATION = {"বিয়োগ": "বিয়োগ"}
 
     def __init__(self, cache_dir="cache/audio", timeout=45):
         self.cache_dir = Path(cache_dir).expanduser()
@@ -56,15 +71,17 @@ class VoiceEngine:
         latin_chars = sum(1 for ch in str(text or "") if "a" <= ch.lower() <= "z")
         return "bengali" if bengali_chars and bengali_chars >= latin_chars else "english"
 
-    def prepare_text(self, text):
-        clean = str(text or "").replace("\u00a0", " ").strip()
+    def prepare_text(self, text, lang="auto"):
+        raw = str(text or "")
+        spoken_language = self.detect_language(raw, lang)
+        clean = raw.replace("\u00a0", " ").strip()
         clean = re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", clean)
         clean = clean.replace("**", "").replace("__", "")
         clean = clean.replace(chr(96), "")
         clean = re.sub(r"(?m)^\s*[-•]\s+", "", clean)
         clean = re.sub(r"[ \t]+", " ", clean)
         clean = re.sub(r" *\n *", "\n", clean)
-        for symbol, spoken in self.SYMBOLS.items():
+        for symbol, spoken in self.SYMBOLS[spoken_language].items():
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
             clean = clean.replace(old, new)
@@ -103,11 +120,11 @@ class VoiceEngine:
         asyncio.run(save())
 
     def generate_voice(self, text: str, lang: str = "auto") -> Path | None:
-        clean_text = self.prepare_text(text)
+        clean_lang = self.detect_language(str(text or ""), lang)
+        clean_text = self.prepare_text(text, clean_lang)
         if not clean_text:
             self.last_error = "empty_text"
             return None
-        clean_lang = self.detect_language(clean_text, lang)
         voice = self.voices[clean_lang]
         identity = "\0".join((clean_text, voice, self.rate, self.pitch, self.volume, "edge-tts-v2"))
         key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
