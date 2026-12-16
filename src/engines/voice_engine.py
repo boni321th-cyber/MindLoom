@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+import re
 import tempfile
 import threading
 from contextlib import contextmanager
@@ -21,8 +22,14 @@ class VoiceEngine:
         self.cache_dir = Path(cache_dir).expanduser()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.timeout = max(1, int(timeout))
-        self.voices = {"bengali": "bn-IN-TanishaaNeural", "english": "en-US-AriaNeural"}
-        self.rate, self.pitch, self.volume = "+0%", "+3Hz", "+0%"
+        # Voice IDs and delivery controls can be tuned without code edits.
+        self.voices = {
+            "bengali": os.getenv("MINDLOOM_TTS_BENGALI_VOICE", "bn-IN-TanishaaNeural"),
+            "english": os.getenv("MINDLOOM_TTS_ENGLISH_VOICE", "en-US-AriaNeural"),
+        }
+        self.rate = os.getenv("MINDLOOM_TTS_RATE", "+0%")
+        self.pitch = os.getenv("MINDLOOM_TTS_PITCH", "+0Hz")
+        self.volume = os.getenv("MINDLOOM_TTS_VOLUME", "+0%")
         self._local = threading.local()
         self.last_error = None
         self._guard = threading.Lock()
@@ -37,13 +44,31 @@ class VoiceEngine:
     def last_error(self, value):
         self._local.last_error = value
 
+    @staticmethod
+    def detect_language(text: str, requested: str = "auto") -> str:
+        """Choose a voice from the actual script, while respecting explicit language."""
+        language = str(requested or "auto").strip().lower()
+        if any(token in language for token in ("bn", "bengali", "বাংলা")):
+            return "bengali"
+        if any(token in language for token in ("en", "english")):
+            return "english"
+        bengali_chars = sum(1 for ch in str(text or "") if "\\u0980" <= ch <= "\\u09ff")
+        latin_chars = sum(1 for ch in str(text or "") if "a" <= ch.lower() <= "z")
+        return "bengali" if bengali_chars and bengali_chars >= latin_chars else "english"
+
     def prepare_text(self, text):
-        clean = str(text or "").strip()
+        clean = str(text or "").replace("\\u00a0", " ").strip()
+        clean = re.sub(r"(?m)^\\s{0,3}#{1,6}\\s+", "", clean)
+        clean = clean.replace("**", "").replace("__", "")
+        clean = clean.replace(chr(96), "")
+        clean = re.sub(r"(?m)^\\s*[-•]\\s+", "", clean)
+        clean = re.sub(r"[ \\t]+", " ", clean)
+        clean = re.sub(r" *\\n *", "\\n", clean)
         for symbol, spoken in self.SYMBOLS.items():
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
             clean = clean.replace(old, new)
-        return clean
+        return clean.strip()
 
     @contextmanager
     def _key_lock(self, key):
@@ -76,13 +101,12 @@ class VoiceEngine:
 
         asyncio.run(save())
 
-    def generate_voice(self, text: str, lang: str = "bengali") -> Path | None:
+    def generate_voice(self, text: str, lang: str = "auto") -> Path | None:
         clean_text = self.prepare_text(text)
         if not clean_text:
             self.last_error = "empty_text"
             return None
-        language = str(lang or "bengali").strip().lower()
-        clean_lang = "bengali" if any(x in language for x in ("bn", "bengali", "বাংলা")) else "english"
+        clean_lang = self.detect_language(clean_text, lang)
         voice = self.voices[clean_lang]
         identity = "\0".join((clean_text, voice, self.rate, self.pitch, self.volume, "edge-tts-v1"))
         key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
