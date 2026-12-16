@@ -64,6 +64,22 @@ class SharedRAGTests(unittest.TestCase):
             self.assertTrue(any(item["source"]["filename"] == "ict-notes.txt"
                                 for item in found["result"]["matches"]))
 
+
+    def test_computer_science_and_ict_documents_keep_separate_subject_scopes(self):
+        cs = self.store.ingest("cs.txt", b"Algorithmic complexity and data structures.",
+                               subject="computer_science")
+        ict = self.store.ingest("ict.txt", b"Digital literacy and office productivity.",
+                                subject="ict")
+        self.store.review_document(cs["document_id"], True, "reviewer", "Reviewed CS source")
+        self.store.review_document(ict["document_id"], True, "reviewer", "Reviewed ICT source")
+        cs_matches = self.store.retrieve("algorithmic complexity", "computer_science")["matches"]
+        ict_matches = self.store.retrieve("digital literacy", "ict")["matches"]
+        self.assertTrue(cs_matches)
+        self.assertTrue(ict_matches)
+        self.assertEqual(cs_matches[0]["source"]["filename"], "cs.txt")
+        self.assertEqual(ict_matches[0]["source"]["filename"], "ict.txt")
+        self.assertFalse(self.store.retrieve("digital literacy", "computer_science")["matches"])
+
     def test_reasoner_flags_potential_negation_conflict(self):
         from src.engines.rag_reasoning import compare_evidence
         result = compare_evidence([
