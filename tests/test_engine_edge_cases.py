@@ -1,0 +1,71 @@
+"""Regression tests for strict input typing and physical/domain invariants."""
+import unittest
+
+from src.engines.biology_engine import BiologyEngine
+from src.engines.electronics_engine import ElectronicsEngine
+from src.engines.music_engine import MusicEngine
+
+
+class EngineEdgeCaseRegressionTests(unittest.TestCase):
+    def test_biology_rejects_non_text_sequence_instead_of_stringifying(self):
+        engine = BiologyEngine()
+        for value in (12345, ["A", "C", "G", "T"], {"sequence": "ACGT"}, None, True):
+            with self.subTest(value=value):
+                result = engine.execute("dna_sequence_analysis", {"sequence": value})
+                self.assertFalse(result["result"]["ok"])
+                self.assertEqual(result["result"]["error"], "sequence_must_be_text")
+
+    def test_biology_normalizes_whitespace_and_rna_but_counts_ambiguity(self):
+        engine = BiologyEngine()
+        result = engine.execute("dna_sequence_analysis", {"sequence": " ac gu\nN "})["result"]
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["length_bases"], 5)
+        self.assertEqual(result["base_counts"], {"A": 1, "C": 1, "G": 1, "T": 1, "N": 1})
+        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
+        self.assertEqual(result["rna_transcript"], "ACGUN")
+
+    def test_music_rejects_fractional_midi_note_instead_of_truncating(self):
+        engine = MusicEngine()
+        for note in (69.5, "69.5", -0.1, 127.1, True, float("nan"), float("inf")):
+            with self.subTest(note=note):
+                result = engine.execute("midi_pitch_frequency", {"midi_note": note})["result"]
+                self.assertFalse(result["ok"])
+                self.assertEqual(
+                    result["error"],
+                    "midi_note_must_be_an_integer_0_to_127_and_tuning_positive",
+                )
+
+    def test_music_accepts_integer_valued_note_and_nonstandard_tuning(self):
+        engine = MusicEngine()
+        result = engine.execute("midi_pitch_frequency", {
+            "midi_note": 69.0, "concert_a_hz": 442.0,
+        })["result"]
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["midi_note"], 69)
+        self.assertAlmostEqual(result["frequency_hz"], 442.0)
+
+    def test_electronics_rejects_nonpositive_derived_resistance(self):
+        engine = ElectronicsEngine()
+        for voltage, current in ((0, 2), (12, -2), (-12, 2)):
+            with self.subTest(voltage=voltage, current=current):
+                result = engine.execute("ohms_law", {
+                    "voltage_v": voltage, "current_a": current,
+                    "resistance_ohm": None,
+                })["result"]
+                self.assertFalse(result["ok"])
+                self.assertEqual(
+                    result["error"],
+                    "provide_exactly_two_finite_values_and_positive_resistance",
+                )
+
+    def test_electronics_accepts_positive_derived_resistance(self):
+        engine = ElectronicsEngine()
+        result = engine.execute("ohms_law", {
+            "voltage_v": 12, "current_a": 2, "resistance_ohm": None,
+        })["result"]
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["resistance_ohm"], 6.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
