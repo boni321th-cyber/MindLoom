@@ -34,6 +34,7 @@ export default function Home() {
   const [authMsg, setAuthMsg] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
   const [question, setQuestion] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("general");
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -145,7 +146,7 @@ export default function Home() {
       const response = await fetch("/api/lesson", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ question: question.trim() }),
+        body: JSON.stringify({ question: question.trim(), subject: selectedSubject }),
       });
       const data: Lesson = await response.json();
       if (!response.ok || !data.ok || !data.lesson?.steps?.length)
@@ -217,6 +218,34 @@ export default function Home() {
           <button type="button" className="chat-toggle sidebar-toggle" onClick={() => setChatOpen(false)} aria-label="সাইডবার বন্ধ করুন" title="সাইডবার বন্ধ করুন">☰</button>
           <strong>MindLoom</strong>
         </header>
+
+        <div className="subject-picker">
+          <label htmlFor="subject-select">বিষয় নির্বাচন</label>
+          <select id="subject-select" value={selectedSubject}
+            onChange={(event) => setSelectedSubject(event.target.value)}
+            aria-label="পাঠের বিষয় নির্বাচন">
+            <option value="general">সাধারণ প্রশ্ন · Global AI Engine</option>
+            <optgroup label="Dedicated Subject Engines">
+              <option value="mathematics">গণিত · Mathematics Engine</option>
+              <option value="physics">পদার্থবিজ্ঞান · Physics Engine</option>
+              <option value="chemistry">রসায়ন · Chemistry Engine</option>
+            </optgroup>
+            <optgroup label="Global AI Engine">
+              <option value="biology">জীববিজ্ঞান · Biology</option>
+              <option value="english">ইংরেজি · English</option>
+              <option value="bangla">বাংলা · Bangla</option>
+              <option value="geography">ভূগোল · Geography</option>
+              <option value="ict">তথ্য ও যোগাযোগ প্রযুক্তি · ICT</option>
+              <option value="electronics">ইলেকট্রনিক্স · Electronics</option>
+              <option value="astronomy">জ্যোতির্বিজ্ঞান · Astronomy</option>
+              <option value="statistics">পরিসংখ্যান · Statistics</option>
+              <option value="economics">অর্থনীতি · Economics</option>
+              <option value="history">ইতিহাস · History</option>
+              <option value="science">সাধারণ বিজ্ঞান · Science</option>
+              <option value="music">সঙ্গীত · Music</option>
+            </optgroup>
+          </select>
+        </div>
 
         <form className="composer" onSubmit={ask}>
           <textarea id="question" maxLength={6000} value={question}
