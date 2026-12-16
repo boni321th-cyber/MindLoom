@@ -145,74 +145,107 @@ TOPIC_CASES = {
     ],
 }
 
+
+# Ephemeral evaluation prompts only: never ingested as curriculum or learner knowledge.
+ADDITIONAL_SUBJECT_CASES = {
+ "astronomy":["Explain stellar evolution as a function of stellar mass.","Compare apparent and absolute magnitude and explain distance effects.","Explain Kepler's laws and orbital motion."],
+ "electronics":["Explain Kirchhoff's laws in a multi-loop circuit.","Compare diode, BJT and MOSFET behaviour in switching.","Explain RC time constants and their experimental measurement."],
+ "music":["Explain frequency ratios and musical intervals.","Compare rhythm, meter, tempo and syncopation.","Explain harmony and voice leading."],
+ "history":["Compare primary and secondary sources and evaluate provenance.","Distinguish chronology, causation and historical significance.","Explain how historians assess competing interpretations."],
+ "computer_science":["Compare arrays, linked lists, hash tables and trees.","Explain time complexity using best, average and worst cases.","Describe compiler stages and the role of static analysis."],
+ "business_management":["Compare strategic, tactical and operational decisions.","Explain customer discovery versus willingness-to-pay validation.","Analyze how incentives and feedback affect team performance."],
+ "accounting_finance":["Explain how the three core financial statements connect.","Compare accrual and cash accounting with an example.","Explain compound interest and present value."],
+ "psychology":["Compare classical, operant and observational learning.","Explain working memory versus long-term memory.","Distinguish correlation, confounding and experimental control."],
+ "sociology_anthropology":["Compare norms, values, roles and institutions.","Compare participant observation and survey research.","Explain how social stratification persists across generations."],
+ "political_science":["Compare parliamentary and presidential systems.","Explain how electoral systems translate votes into representation.","Explain separation of powers and checks and balances."],
+ "philosophy_ethics":["Compare consequentialist, deontological and virtue ethics.","Explain validity and soundness and identify a hidden premise.","Distinguish descriptive and normative claims."],
+ "law":["Compare legislation, precedent and delegated regulations.","Explain jurisdiction and standards of proof at a high level.","Explain why legal rules require interpretation in disputed cases."],
+ "engineering":["Explain the engineering design cycle and verification.","Compare stress, strain, stiffness and strength.","Explain safety factors and design uncertainty."],
+ "health_sports_science":["Explain aerobic and anaerobic energy systems.","Compare reliability and validity in fitness assessment.","Explain training overload, recovery and adaptation without personal medical advice."],
+ "arts_design":["Compare contrast, hierarchy, alignment and proximity.","Explain hue, value and saturation.","Compare raster and vector graphics."],
+}
+_LEVEL_STEP_RANGES = {"beginner": (8,11), "intermediate": (6,8), "advanced": (5,7)}
+
+def assess_lesson_structure(lesson, level):
+    """Mechanical shape checks only; not a factual or learning-gain score."""
+    low, high = _LEVEL_STEP_RANGES[level]
+    steps = lesson.get("steps", []) if isinstance(lesson, dict) else []
+    checks = {
+      "title_present": bool(isinstance(lesson, dict) and str(lesson.get("title","")).strip()),
+      "level_step_count": low <= len(steps) <= high,
+      "spoken_explanation_each_step": bool(steps) and all(isinstance(s,dict) and isinstance(s.get("say"),str) and s["say"].strip() for s in steps),
+      "board_content_each_step": bool(steps) and all(isinstance(s,dict) and isinstance(s.get("draw"),dict) and str(s["draw"].get("content","")).strip() for s in steps),
+      "final_step_is_question": bool(steps) and ("?" in str(steps[-1].get("say","")) or "?" in str(steps[-1].get("draw",{}).get("content","")) or "？" in str(steps[-1].get("say","")) or "？" in str(steps[-1].get("draw",{}).get("content",""))),
+    }
+    return {"checks":checks,"score":sum(checks.values()),"max_score":5,
+            "score_semantics":"structure_only_not_factual_accuracy_or_learning_gain",
+            "step_count":len(steps)}
+
+def human_review_template():
+    return {"scale":"0=unacceptable, 1=weak, 2=partial, 3=good, 4=excellent",
+      "scores_0_to_4":{k:None for k in (
+       "factual_accuracy","conceptual_completeness","reasoning_validity",
+       "level_appropriateness","examples_and_transfer","misconception_prevention",
+       "active_recall","spoken_language_quality","board_visual_quality",
+       "uncertainty_and_source_honesty")},
+      "critical_error":None,"reviewer_notes":""}
+
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="subject-topic-benchmark.json")
-    args = parser.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--output",default="subject-topic-benchmark.json")
+    args=parser.parse_args()
     if not os.getenv("GROQ_API_KEY"):
-        raise SystemExit("GROQ_API_KEY is required; no live topic tests were run.")
-    ai = AIEngine()
+        raise SystemExit("GROQ_API_KEY is required; no live benchmark was run.")
+    ai=AIEngine()
     if not ai.client:
-        raise SystemExit("Groq client initialization failed; no live topic tests were run.")
-    core = GlobalCore()
-    report = {
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "mode": "sequential_live_model_topic_benchmark",
-        "rounds_per_subject": 10,
-        "subject_count": len(TOPIC_CASES),
-        "dedicated_subject_engine_count": len(core.subjects),
-        "global_ai_subject_count": len(core.global_ai_subjects),
-        "test_inputs_persisted_as_knowledge": False,
-        "cases": [],
-    }
-    for subject, questions in TOPIC_CASES.items():
-        # Missing-field validation instantiates the existing engine without
-        # invoking retrieval or writing any test content to the knowledge store.
-        route = core.route(subject, "domain_query", {})
-        is_core = subject in core.subjects
-        engine_ready = (
-            route.get("status") == "invalid_input" and route.get("missing_fields") == ["query"]
-            if is_core else route.get("status") == "global_ai_required"
-        )
-        routing_engine = "subject_engine" if is_core else "global_ai_engine"
-        for index, question in enumerate(questions, 1):
-            started = time.monotonic()
-            response = ai.generate_response(
-                subject=subject, question=question, voice_lang="English",
-                level=("beginner", "intermediate", "advanced")[(index - 1) % 3],
-                intent="analyze" if index % 3 == 0 else "explain",
-                reference=None,
-            )
-            elapsed = round(time.monotonic() - started, 3)
-            blocks = response.get("blocks", []) if response.get("ok") else []
-            report["cases"].append({
-                "subject": subject, "round": index, "question": question,
-                "engine_initialized": bool(engine_ready and is_core),
-                "routing_engine": routing_engine,
-                "model_response_ok": bool(response.get("ok")),
-                "model": response.get("model"),
-                "block_count": len(blocks),
-                "response": response if response.get("ok") else None,
-                "error": response.get("error") if not response.get("ok") else None,
-                "elapsed_seconds": elapsed,
-                "requires_human_domain_accuracy_review": True,
-            })
-            print(f"[{subject} {index}/10] {'PASS' if response.get('ok') else 'FAIL'} ({elapsed}s)", flush=True)
-    report["summary"] = {
-        "total": len(report["cases"]),
-        "passed": sum(bool(case["model_response_ok"]) for case in report["cases"]),
-        "failed": sum(not case["model_response_ok"] for case in report["cases"]),
-        "per_subject": {
-            subject: {
-                "passed": sum(c["model_response_ok"] for c in report["cases"] if c["subject"] == subject),
-                "failed": sum(not c["model_response_ok"] for c in report["cases"] if c["subject"] == subject),
-            } for subject in TOPIC_CASES
-        },
-        "note": "PASS means valid structured model output only, not factual correctness. Expert review is required.",
-    }
-    Path(args.output).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
-    return 0 if report["summary"]["failed"] == 0 else 1
+        raise SystemExit("Groq client initialization failed; no live benchmark was run.")
+    core=GlobalCore()
+    all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
+    report={"created_at":datetime.now(timezone.utc).isoformat(),
+      "benchmark_version":"2.0","mode":"lesson_structure_plus_human_review",
+      "subject_count":len(all_cases),"registered_engine_count":len(core.subjects),
+      "registered_engines":list(core.subjects),"lesson_generator":"AIEngine.generate_lesson",
+      "scope_note":"This measures the shared AI lesson generator. Subject-engine registration is not execution. Automated scores assess structure only. Factual correctness needs independent subject-expert review; actual learning gain needs student pre/post assessment.",
+      "test_inputs_persisted_as_knowledge":False,"human_review_rubric":human_review_template(),"cases":[]}
+    for subject,questions in all_cases.items():
+      for index,question in enumerate(questions,1):
+        level=("beginner","intermediate","advanced")[(index-1)%3]
+        language="Bengali" if subject=="bangla" else "English"
+        started=time.monotonic()
+        lesson=ai.generate_lesson(subject=subject,topic=question,voice_lang=language,
+                                  level=level,reference=None,
+                                  intent="analyze" if index%3==0 else "explain")
+        elapsed=round(time.monotonic()-started,3)
+        usable=isinstance(lesson,dict) and isinstance(lesson.get("steps"),list)
+        assessment=assess_lesson_structure(lesson,level) if usable else {
+          "checks":{},"score":0,"max_score":5,
+          "score_semantics":"structure_only_not_factual_accuracy_or_learning_gain","step_count":0}
+        fallback=not usable or lesson.get("_model")=="fallback" or lesson.get("_reason") is not None
+        report["cases"].append({"subject":subject,"round":index,"question":question,
+          "level":level,"language":language,"registered_subject_engine":subject in core.subjects,
+          "subject_engine_executed_for_lesson":False,"lesson_generated":usable,
+          "fallback_or_unavailable":bool(fallback),"model":lesson.get("_model") if usable else None,
+          "source_supported":bool(lesson.get("_source_supported",False)) if usable else False,
+          "grounded":bool(lesson.get("_grounded",False)) if usable else False,
+          "structure_assessment":assessment,"elapsed_seconds":elapsed,
+          "lesson":lesson if usable else None,"human_review":human_review_template()})
+        print(f"[{subject} {index}/{len(questions)}] {'GENERATED' if usable else 'FAILED'}; structure {assessment['score']}/5 ({elapsed}s)",flush=True)
+    cases=report["cases"]
+    report["summary"]={"total":len(cases),"generated":sum(c["lesson_generated"] for c in cases),
+      "failed":sum(not c["lesson_generated"] for c in cases),
+      "fallback_or_unavailable":sum(c["fallback_or_unavailable"] for c in cases),
+      "average_structure_score":round(sum(c["structure_assessment"]["score"] for c in cases)/len(cases),3) if cases else 0,
+      "structure_score_max":5,"human_review_completed":0,"learning_gain_measured":False,
+      "per_subject":{s:{"total":sum(c["subject"]==s for c in cases),
+       "generated":sum(c["subject"]==s and c["lesson_generated"] for c in cases),
+       "mean_structure_score":round(sum(c["structure_assessment"]["score"] for c in cases if c["subject"]==s)/max(1,sum(c["subject"]==s for c in cases)),3)}
+       for s in all_cases},
+      "pass_semantics":"Generated means a lesson object was returned. Structure score does not certify factual accuracy, expertise, audio quality or learning gain."}
+    Path(args.output).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps(report["summary"],ensure_ascii=False,indent=2))
+    return 0 if report["summary"]["failed"]==0 else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
