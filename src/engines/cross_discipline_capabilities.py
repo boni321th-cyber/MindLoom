@@ -41,7 +41,9 @@ def financial_ratios(p: dict[str, Any]) -> dict[str, Any]:
         names = ("current_assets", "current_liabilities", "total_liabilities",
                  "total_equity", "revenue", "cost_of_goods_sold",
                  "operating_income", "net_income")
-        v = {name: _number(p[name], name, minimum=0) for name in names}
+        v = {name: _number(p[name], name, minimum=0) for name in names[:6]}
+        v["operating_income"] = _number(p["operating_income"], "operating_income")
+        v["net_income"] = _number(p["net_income"], "net_income")
         for name in ("current_liabilities", "total_equity", "revenue"):
             if v[name] <= 0:
                 raise ValueError(f"{name}_must_be_positive")
@@ -193,6 +195,8 @@ def chronology_audit(p: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("event_must_be_object")
             label = _text(event.get("label"), f"event_{index}_label", maximum=240)
             raw_date = _text(event.get("date"), f"event_{index}_date", maximum=10)
+            if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", raw_date):
+                raise ValueError("event_date_must_be_iso_yyyy_mm_dd")
             try:
                 parsed = date.fromisoformat(raw_date)
             except ValueError as exc:
@@ -359,3 +363,69 @@ def categorical_crosstab(p: dict[str, Any]) -> dict[str, Any]:
                 "limitations": "Descriptive cross-tabulation only. Associations do not establish causation; sampling, missingness, weighting and confounders are not addressed."}
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
         return _failure(exc)
+
+
+
+def register_discipline_capabilities(engine: Any) -> None:
+    """Register reviewed, deterministic input-driven tools for the eleven engines."""
+    from src.engines.demand_driven_subject_engine import CapabilitySpec
+
+    capabilities = {
+        "accounting_finance": [
+            ("financial_ratios", "Calculate liquidity, leverage and profitability ratios from supplied financial statements",
+             financial_ratios, ("current_assets", "current_liabilities", "total_liabilities",
+                                "total_equity", "revenue", "cost_of_goods_sold",
+                                "operating_income", "net_income")),
+        ],
+        "arts_design": [
+            ("color_contrast", "Calculate WCAG relative-luminance contrast for two supplied RGB colours",
+             color_contrast, ("foreground", "background")),
+        ],
+        "business_management": [
+            ("break_even_analysis", "Calculate unit contribution and single-product operating break-even",
+             break_even_analysis, ("fixed_cost", "price_per_unit", "variable_cost_per_unit")),
+            ("unit_economics", "Calculate simplified CAC, contribution, LTV and payback from supplied assumptions",
+             unit_economics, ("acquisition_spend", "new_customers",
+                              "monthly_revenue_per_customer",
+                              "monthly_variable_cost_per_customer",
+                              "monthly_customer_churn_rate")),
+        ],
+        "engineering": [
+            ("axial_member_analysis", "Calculate linear-elastic axial stress, strain, extension and yield safety factor",
+             axial_member_analysis, ("axial_force_n", "cross_section_area_mm2", "length_mm",
+                                     "youngs_modulus_gpa", "yield_strength_mpa")),
+        ],
+        "health_sports_science": [
+            ("session_training_load", "Summarize session-RPE training load from supplied duration and exertion",
+             session_training_load, ("sessions",)),
+        ],
+        "history": [
+            ("chronology_audit", "Sort supplied dated events and check source-field completeness",
+             chronology_audit, ("events",)),
+        ],
+        "law": [
+            ("legal_citation_completeness", "Check minimum fields in a user-supplied legal citation record",
+             legal_citation_completeness, ("jurisdiction", "court", "year", "case_name")),
+        ],
+        "philosophy_ethics": [
+            ("argument_structure", "Structure supplied premises, conclusion and inferential link without judging truth",
+             argument_structure, ("premises", "conclusion", "inferential_link")),
+        ],
+        "political_science": [
+            ("dhondt_seat_allocation", "Allocate seats using the D'Hondt highest-averages method",
+             dhondt_seat_allocation, ("parties", "seats")),
+        ],
+        "psychology": [
+            ("likert_scale_score", "Score supplied Likert responses with optional reverse-keyed items and missing values",
+             likert_scale_score, ("items",)),
+        ],
+        "sociology_anthropology": [
+            ("categorical_crosstab", "Build descriptive counts and row percentages for supplied categorical records",
+             categorical_crosstab, ("records", "row_field", "column_field")),
+        ],
+    }
+    for capability_id, description, handler, required_fields in capabilities.get(engine.subject_id, []):
+        engine.declare_capability(CapabilitySpec(
+            capability_id, description, lambda handler=handler: handler,
+            required_fields=required_fields, version="1.0.0",
+        ))
