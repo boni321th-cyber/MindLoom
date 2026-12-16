@@ -32,3 +32,27 @@ Install `requirements-optional/learning-science.txt` in a dedicated worker. Both
 ## Verification
 
 `tests/test_learning_analytics.py` tests consent, schema validation, cohort guards, optional dependency failures, safe skill tokenization, latest-state selection, online accuracy updates, drift-signal propagation and invalid updates using test doubles. These tests validate adapter contracts; they do not claim that pyBKT/River are installed in production or trained on MindLoom student data.
+
+
+## 3. Held-out prediction calibration
+
+`evaluate_prediction_calibration(...)` evaluates probability forecasts against
+caller-supplied actual outcomes. It reports the Brier score, log loss, equal-width
+reliability bins and expected calibration error (ECE). Lower scores indicate
+better probability accuracy/calibration on that evaluation sample; metrics are
+not comparable without considering sample composition and size.
+
+- Requires explicit consent and `out_of_sample_confirmed=True`.
+- The caller must guarantee that each prediction was generated without using
+  its corresponding actual outcome during fitting or tuning. The adapter cannot
+  independently verify this provenance.
+- Rejects NaN, infinity, booleans masquerading as probabilities, out-of-range
+  probabilities, invalid outcomes, empty input and oversized batches.
+- Uses clipped probabilities only for finite log-loss computation at exact 0/1;
+  the original forecast is retained for Brier score and reliability bins.
+- Calibration bins are descriptive; sparse bins are not evidence of subgroup
+  fairness or stable calibration.
+
+Do not feed pyBKT in-sample predictions into this evaluator and label the result
+unbiased. Use a genuinely held-out cohort/time split or cross-fitting, and keep
+the split definition with the evaluation record in the caller's system.
