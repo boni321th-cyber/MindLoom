@@ -89,7 +89,7 @@ class VoiceEngine:
         clean = re.sub(r"([,;:!?।])\1+", r"\1", clean)
         clean = re.sub(r"\n{3,}", "\n\n", clean)
         clean = clean.strip()
-        if clean and re.search(r'[\\w\\u0980-\\u09ff]
+        if clean and re.search(r"[\w\u0980-\u09ff]$", clean):
             clean += "।" if spoken_language == "bengali" else "."
         return clean
 
