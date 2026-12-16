@@ -62,3 +62,22 @@ optional science dependencies.
 - It does not execute subject-engine handlers as part of the shared AI lesson
   generator.
 - It does not establish production performance or learner learning gain.
+
+
+## Edge-case hardening (2026-12-16)
+
+A focused regression audit found three correctness gaps in implemented tools:
+
+- Biology DNA analysis previously converted arbitrary input objects to strings.
+  It now accepts text only, preventing lists/numbers/dictionaries from silently
+  becoming pseudo-sequences. RNA U-to-T normalization and ambiguous N handling
+  remain explicit.
+- Music MIDI conversion previously truncated fractional note values via
+  `int()` (for example, 69.5 could be reported as MIDI note 69). It now
+  requires an exactly integer-valued finite note before range checking.
+- Electronics Ohm's-law solving previously allowed zero or negative resistance
+  to be derived from voltage/current pairs. The derived resistance must now be
+  strictly positive, consistent with the declared passive-resistor model.
+
+Regression tests cover malformed types, fractional and non-finite MIDI values,
+RNA normalization, ambiguous bases and positive/invalid derived resistance.
