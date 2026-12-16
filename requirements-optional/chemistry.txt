@@ -1,0 +1,5 @@
+# Chemistry worker dependencies. RDKit and Cantera include native components.
+# Validate Python/OS wheels and model/mechanism licences before deployment.
+chempy>=0.9,<1
+cantera>=3.0,<4
+rdkit>=2024.3
