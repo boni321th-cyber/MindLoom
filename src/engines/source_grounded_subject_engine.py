@@ -178,7 +178,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                                       "coverage": round(overlap / len(terms), 3)},
                     })
         candidates.sort(key=lambda row: (row["retrieval"]["coverage"], row["retrieval"]["matched_terms"]), reverse=True)
-        # All eight subject engines also query the same durable shared RAG database.
+        # Every dedicated subject engine also queries the same shared RAG database.
         # The in-memory passage API remains useful for isolated tests and controlled ingestion.
         shared = {"matches": [], "status": "shared_store_unavailable"}
         try:
