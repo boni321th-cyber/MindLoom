@@ -90,5 +90,31 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertIsNone(self.engine.last_error)
 
 
+    def test_auto_language_detection_uses_bengali_script(self):
+        self.assertEqual(self.engine.detect_language("আচ্ছা, এবার দেখি।", "auto"), "bengali")
+
+    def test_auto_language_detection_uses_english_script(self):
+        self.assertEqual(self.engine.detect_language("Let us understand the idea.", "auto"), "english")
+
+    def test_explicit_language_overrides_script_detection(self):
+        self.assertEqual(self.engine.detect_language("Hello পৃথিবী", "bn-IN"), "bengali")
+        self.assertEqual(self.engine.detect_language("বাংলা text", "English"), "english")
+
+    def test_voice_delivery_settings_are_configurable(self):
+        with patch.dict("os.environ", {
+            "MINDLOOM_TTS_BENGALI_VOICE": "bn-IN-SwaraNeural",
+            "MINDLOOM_TTS_ENGLISH_VOICE": "en-GB-SoniaNeural",
+            "MINDLOOM_TTS_RATE": "-5%",
+            "MINDLOOM_TTS_PITCH": "+0Hz",
+            "MINDLOOM_TTS_VOLUME": "+0%",
+        }):
+            engine = VoiceEngine(self.temp.name)
+        self.assertEqual(engine.voices["bengali"], "bn-IN-SwaraNeural")
+        self.assertEqual(engine.voices["english"], "en-GB-SoniaNeural")
+        self.assertEqual(engine.rate, "-5%")
+
+    def test_prepare_text_removes_markdown_without_losing_spoken_words(self):
+        self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\\n- x = 2"), "মূল ধারণা\\nx  সমান  2")
+
 if __name__ == "__main__":
     unittest.main()
