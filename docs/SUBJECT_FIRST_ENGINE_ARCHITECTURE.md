@@ -137,3 +137,22 @@ distributions, density/mass/CDF/survival/quantile/moment/interval operations,
 all 12 hypothesis-test families, directional alternatives, domain boundaries
 and malformed inputs. SciPy is supplied to CI through the optional
 science-core dependency group; it remains optional in the Render base API.
+
+
+## Learning-quality benchmark
+
+`tests/subject_topic_benchmark.py` now contains 145 ephemeral prompts across
+all 25 subject contexts and exercises `AIEngine.generate_lesson`. It does not
+claim that the subject-specific engine performed the lesson generation:
+the shared lesson generator is the system under evaluation, while subject
+engine registration is reported separately.
+
+The automatic five-point score checks only output structure (title, level
+step count, spoken content, board content, final question). Every response
+also carries a 10-dimension, 0–4 independent expert-review template. The
+report does not claim factual correctness or learning gain. Those require
+independent subject-expert scoring and learner pre/post assessments, ideally
+with a comparison group. Test prompts are temporary and are not ingested as
+knowledge, saved as lessons, or added to subject capabilities.
+
+Unit tests for the rubric live in `tests/test_learning_benchmark.py`.
