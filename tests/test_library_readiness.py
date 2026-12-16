@@ -16,6 +16,14 @@ class LibraryReadinessTests(unittest.TestCase):
         self.assertIn("chemistry", result["groups"])
         self.assertNotIn("astronomy", result["groups"])
         self.assertIn("embedding-worker", result["groups"])
+        self.assertIn("learning-science", result["groups"])
+        self.assertIn("multimodal-models", result["groups"])
+
+    def test_learning_science_inventory_is_available_to_all_subjects(self):
+        result = library_readiness("history")
+        self.assertIn("learning-science", result["groups"])
+        self.assertIn("multimodal-models", result["groups"])
+        self.assertIn("pyBKT", result["groups"]["learning-science"]["packages"])
 
     def test_unknown_package_is_reported_missing_without_importing_it(self):
         with patch("src.engines.library_readiness.find_spec", return_value=None):
