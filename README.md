@@ -559,3 +559,34 @@ Implementation and validation details:
 - `tests/test_library_readiness.py`: inventory, filtering and fail-closed tests.
 - `docs/OPTIONAL_LIBRARY_READINESS.md`: operational policy and extension steps.
 - No fixed chapters, topics or seeded knowledge were added.
+
+
+## Advanced learning and multimodal systems (2026-12-16)
+
+Added five isolated optional dependency groups beyond the original 15:
+
+- `learning-science.txt`: pyBKT and River for evidence-based knowledge tracing
+  and incremental learning analytics from real, consented learner events.
+- `multimodal-models.txt`: Transformers, Datasets, Evaluate, Accelerate, timm,
+  Safetensors and Hugging Face Hub for isolated model experimentation.
+- `animation-rendering.txt`: Manim, CairoSVG and svgwrite for rendered
+  mathematical/scientific animations and vector graphics.
+- `notebook-sandbox.txt`: JupyterLab, ipykernel, nbformat and jupyter-client
+  for interactive programming in isolated ephemeral environments.
+- `readability-accessibility.txt`: textstat, regex, python-bidi and Unidecode
+  for reading-complexity heuristics and multilingual text handling.
+
+Added `GET /api/health/libraries` with optional canonical subject filtering.
+It reports Python module discoverability without importing heavy packages.
+It does not certify adapter integration, model quality, native runtime
+compatibility, license rights or production readiness.
+
+The Render API remains lightweight. PyTorch, Manim system dependencies,
+notebook execution and other heavy workloads belong in separately tested
+workers. Student code must run in an isolated sandbox with no production
+secrets and strict resource/network controls.
+
+See `docs/ADVANCED_LEARNING_TOOLING.md` and the updated
+`docs/LEARNING_LIBRARY_CATALOG.md` for architecture, deployment boundaries,
+learning value, safeguards and verification policy. No fake student histories,
+fixed chapters, sample curriculum or pretrained weights were added.
