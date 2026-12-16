@@ -66,3 +66,14 @@ callback or treat user-supplied reviewer text as identity.
 
 The current public API does not expose passage approval. Until an authenticated
 reviewer workflow injects this authorizer, imported passages remain pending.
+
+
+### Geography engine reviewer injection
+
+The Geography engine constructor now accepts the same optional trusted
+`reviewer_authorizer` dependency as the shared source-grounded engine. Its
+default remains deny-all. Tests inject a deterministic test-only authorizer;
+production callers must inject an authorization callback backed by a real
+authenticated reviewer identity and subject/document permission. This keeps
+the review policy consistent across all subject engines without weakening the
+default security boundary.
