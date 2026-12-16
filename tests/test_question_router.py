@@ -99,19 +99,19 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertEqual(result["engine_capability"], "linear_kinematics")
         self.assertEqual(result["engine_payload"]["initial_velocity_m_s"], 4)
 
-    def test_open_domain_subject_question_routes_complete_question_verbatim(self):
+    def test_non_core_subject_uses_global_ai_without_dedicated_engine(self):
         question = "Explain how cells regulate energy under changing environmental conditions."
         ai = FakeAI(
             '{"subject":"biology","intent":"explain","topic":"cell energy regulation",'
             '"language":"English","level":"advanced","clarification_needed":false,'
             '"clarification":"","expression":"","equation":"","graph_expression":"",'
-            '"engine_capability":"domain_query","engine_payload":{"query":'
-            + json.dumps(question) + '}}'
+            '"engine_capability":"","engine_payload":{}}'
         )
         result = QuestionRouter(ai).understand(question)
         self.assertTrue(result["ok"])
-        self.assertEqual(result["engine_capability"], "domain_query")
-        self.assertEqual(result["engine_payload"], {"query": question})
+        self.assertEqual(result["subject"], "biology")
+        self.assertEqual(result["engine_capability"], "")
+        self.assertEqual(result["engine_payload"], {})
 
     def test_discards_subject_engine_payload_with_invented_value(self):
         ai = FakeAI(

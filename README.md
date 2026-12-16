@@ -65,3 +65,18 @@ Before replacing the old `main` branch, its previous head was preserved in:
 `backup/main-before-nextjs-replacement-2026-12-16`
 
 This backup is retained for recovery and historical reference.
+
+
+## Engine architecture policy
+
+MindLoom uses exactly three dedicated subject engines: Mathematics, Physics,
+and Chemistry. Every other subject is handled by one shared Global AI Engine.
+Subject selectors choose context and reusable libraries; they do not create
+additional subject engines. Shared calculators, graphing, diagrams, OCR and
+document tools are reusable capabilities, not subject engines.
+
+## Student data and security
+
+Student data is stored in Supabase with Row Level Security. Use only publishable
+keys in browser code; service-role/secret keys must remain server-side. Admin
+authorization must use trusted server-side roles, never user-editable metadata.

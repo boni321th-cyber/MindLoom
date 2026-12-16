@@ -1,61 +1,53 @@
-# Unified subject engines with demand-driven production capabilities
+# MindLoom engine architecture
 
-MindLoom exposes one expert engine per subject. Biology, Geography, Chemistry,
-Physics, Mathematics, ICT, Statistics and Economics are each represented by one
-unified subject engine. There are no separately registered chapter engines,
-topic engines or lesson engines.
+## Production routing policy
 
-## Internal organization
+MindLoom has exactly **three dedicated subject engines**:
 
-A subject engine owns its curriculum map, chapter/topic knowledge, subject
-reasoning, teaching behavior, assessment, evidence policy and multimodal
-capabilities. These are internal components and capabilities, not additional
-subject-facing engines. Lessons are generated outputs of the subject engine.
+- Mathematics Engine
+- Physics Engine
+- Chemistry Engine
 
-## Demand-driven production engineering
+All other subjects—including Biology, Geography, ICT, Statistics, Economics,
+Bangla, English, History, and general topics—are handled by one shared,
+autonomous Global AI Engine. Subject buttons select context, curriculum and
+relevant reusable libraries; they do not instantiate or route to separate
+subject engines.
 
-The subject engine declares available internal capabilities without loading
-all implementation code at startup. On demand:
+## Shared capabilities
 
-1. The request planner selects a declared capability.
-2. The capability loader imports/initializes only that implementation.
-3. Input validation runs before execution.
-4. The result contract is validated before returning a response.
-5. Loaded capabilities can be reused; disabled capabilities cannot execute.
+Safe arithmetic, symbolic math utilities, graph rendering, document ingestion,
+OCR, audio, diagram rendering, retrieval and output validation are reusable
+capabilities. They are not additional subject engines. A shared capability may
+be invoked only when the request contains validated inputs and the output
+passes its contract.
 
-If a requested capability does not exist, the engine returns a build proposal.
-It does not write and execute arbitrary code in the live process. A new
-capability requires a domain specification, trusted source material, acceptance
-tests, security review, human approval, and a validated deployment before it
-can be activated.
+## Core engine lifecycle
 
-## Shared Global Core
+The Mathematics, Physics and Chemistry engines load lazily. Each exposes
+internal capabilities, validates required inputs, fails closed when a
+dependency is unavailable, and returns an explicit execution status. The
+Global AI Engine remains responsible for natural-language teaching and lesson
+generation across every subject.
 
-Global Core routes requests to one subject engine. Generic utilities such as
-safe arithmetic, symbolic math, graphing, OCR, audio and file ingestion may be
-shared when domain-compatible, but they do not replace subject expertise.
-Subject-specific reasoning and verification remain owned by the subject engine.
+## Evidence and correctness
 
-## Coverage and honesty
+A curriculum map or model-generated answer is not proof of source verification.
+MindLoom must distinguish deterministic calculations, retrieved reviewed
+evidence, and unverified model knowledge. Never fabricate citations or claim
+that a calculation has been independently checked when it has not.
 
-A curriculum entry is not proof of an implemented capability. Report declared,
-loaded and validated capability coverage separately. Do not advertise a subject
-or topic as supported merely because it appears in a syllabus map.
+## Student data and security
 
-## Current implementation scope
+Student-owned records are protected with Supabase Row Level Security. Client
+requests must use a publishable key and the student's Auth token; server-only
+secret/service-role keys must never be sent to the browser. Admin controls and
+audit records are private and must be accessed only by trusted server-side
+admin workflows.
 
-`DemandDrivenSubjectEngine` provides the lifecycle foundation: lazy loading,
-capability manifests, required-input checks, build proposals, disable/enable,
-and fail-closed result handling. It is a reusable runtime primitive, not a
-claim that every subject engine or curriculum has already been implemented.
+## Validation status
 
-
-## Geography engine status (2026 NCTB textbook)
-
-`src/engines/geography_engine.py` now provides one unified Geography engine
-and a lazily loaded chapter-index capability. Its 15 chapter titles and page
-ranges are transcribed from the uploaded NCTB 2026 Class 9–10 *Geography and
-Environment* table of contents (PDF page 6). The chapter index is traceable,
-but it is not a substitute for ingesting and verifying the full chapter text.
-The engine explicitly reports `chapter_index_only` coverage and does not
-pretend that every Geography topic can already be taught from verified notes.
+GitHub Actions runs Python unit tests and a Next.js production build on pushes
+to main. Live model benchmarks are separate because they require a configured
+model secret and incur provider usage. Report benchmark totals and pass rates
+only after a completed run.
