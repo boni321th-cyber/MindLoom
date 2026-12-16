@@ -104,6 +104,56 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
 
 
+def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
+    """One-sample t-test with confidence interval and explicit interpretation limits."""
+    try:
+        values = _numeric_list(payload["values"], minimum=2, maximum=100000)
+        if isinstance(payload["population_mean"], bool):
+            raise ValueError("boolean_is_not_a_measurement")
+        population_mean = float(payload["population_mean"])
+        alternative = str(payload.get("alternative", "two-sided")).strip().lower()
+        confidence_level = float(payload.get("confidence_level", 0.95))
+        if not isfinite(population_mean) or alternative not in {"two-sided", "less", "greater"}:
+            raise ValueError("invalid_test_parameters")
+        if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
+            raise ValueError("invalid_confidence_level")
+        from scipy import stats
+        result = stats.ttest_1samp(values, popmean=population_mean, alternative=alternative)
+        interval = result.confidence_interval(confidence_level=confidence_level)
+        statistic, p_value = float(result.statistic), float(result.pvalue)
+        low, high = float(interval.low), float(interval.high)
+        if not all(isfinite(value) for value in (statistic, p_value, low, high)):
+            return {"ok": False, "error": "test_undefined_for_supplied_sample"}
+        sample_mean = mean(values)
+        sample_sd = sqrt(sum((value - sample_mean) ** 2 for value in values) / (len(values) - 1))
+        effect_size = (sample_mean - population_mean) / sample_sd if sample_sd else None
+        return {
+            "ok": True,
+            "test": "one_sample_t_test",
+            "n": len(values),
+            "sample_mean": sample_mean,
+            "null_hypothesis_mean": population_mean,
+            "t_statistic": statistic,
+            "degrees_of_freedom": len(values) - 1,
+            "p_value": p_value,
+            "alternative": alternative,
+            "confidence_level": confidence_level,
+            "confidence_interval": {"low": low, "high": high},
+            "cohens_d": effect_size,
+            "interpretation_limit": (
+                "A p-value is not the probability that the null hypothesis is true. "
+                "Check independence, sampling design and distribution/large-sample assumptions; "
+                "statistical significance does not establish practical importance or causation."
+            ),
+            "tool": "SciPy",
+            "tool_version": __import__("scipy").__version__,
+        }
+    except ImportError:
+        return {"ok": False, "error": "scipy_unavailable"}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
+        return {"ok": False, "error": "invalid_one_sample_t_test_inputs"}
+
+
 class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("statistics", "Statistics", version="0.3.0")
@@ -116,6 +166,10 @@ class StatisticsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "pearson_correlation", "Pearson correlation and covariance",
             lambda: _correlation, ("x", "y"), version="1.1.0"))
+        self.declare_capability(CapabilitySpec(
+            "one_sample_t_test",
+            "SciPy one-sample t-test with confidence interval and effect-size context",
+            lambda: _one_sample_t_test, ("values", "population_mean"), version="1.0.0"))
 
 
 def create_engine() -> StatisticsEngine:
