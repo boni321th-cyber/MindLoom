@@ -745,3 +745,16 @@ comparison condition, preregister outcome measures, report uncertainty,
 attrition and subgroup results, and use pseudonymous identifiers. Do not
 infer learning from response length, user satisfaction, model output validity
 or a high structural score. No learner cohort has been tested by this code.
+
+
+## Subject-engine execution matrix (2026-12-16)
+
+A new cross-subject integration test invokes 24 real deterministic capability
+calls through `GlobalCore.route` across 14 subject engines. It covers
+calculation, language profiling, source analysis, logic, and statistics
+handlers. The test also verifies that the 11 source-only subject engines return
+an explicit `build_required` proposal for an unimplemented domain capability
+instead of fabricating output. These are test-only inputs, not curriculum or
+student data. See `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for exact scope and
+limitations. A passing integration test is not evidence of complete
+sector-wide expertise.
