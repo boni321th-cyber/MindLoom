@@ -1,3 +1,4 @@
 # Bioinformatics worker dependencies; do not load these during API startup.
 biopython>=1.84,<2
 scikit-bio>=0.6.2,<1
+biotite>=1.0,<2
