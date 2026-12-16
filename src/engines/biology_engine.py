@@ -9,7 +9,9 @@ from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngi
 
 
 def _normalise_sequence(value: object) -> str:
-    sequence = "".join(str(value or "").upper().split()).replace("U", "T")
+    if not isinstance(value, str):
+        raise ValueError("sequence_must_be_text")
+    sequence = "".join(value.upper().split()).replace("U", "T")
     if not sequence:
         raise ValueError("sequence_required")
     if len(sequence) > 2_000_000:
