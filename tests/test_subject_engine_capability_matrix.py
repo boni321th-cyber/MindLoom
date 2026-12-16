@@ -117,8 +117,25 @@ class SubjectEngineCapabilityMatrixTests(unittest.TestCase):
             ("law", "irac_structure_check",
              {"issue": "Issue", "rule": "Rule", "application": "Application",
               "conclusion": "Conclusion"}),
+            ("accounting_finance", "cash_conversion_cycle", {
+                "net_credit_sales": 3650, "cost_of_goods_sold": 3650,
+                "average_receivables": 365, "average_inventory": 730,
+                "average_payables": 365}),
+            ("arts_design", "palette_contrast_audit", {
+                "foregrounds": ["#000000", "#767676"], "background": "#FFFFFF"}),
+            ("business_management", "inventory_turnover", {
+                "cost_of_goods_sold": 1200, "opening_inventory": 100, "closing_inventory": 300}),
+            ("engineering", "thermal_expansion", {
+                "original_length_m": 10, "linear_expansion_per_c": 0.000012,
+                "temperature_change_c": 50}),
+            ("philosophy_ethics", "propositional_argument_validity", {
+                "premises": ["A -> B", "A"], "conclusion": "B"}),
+            ("political_science", "voter_turnout", {
+                "eligible_voters": 1000, "ballots_cast": 800, "invalid_ballots": 20}),
+            ("psychology", "z_score_standardization", {"values": [1, 2, 3]}),
+            ("sociology_anthropology", "gini_coefficient", {"values": [0, 0, 10, 10]}),
         ]
-        self.assertEqual(len(cases), 47)
+        self.assertEqual(len(cases), 55)
         for subject, capability, payload in cases:
             with self.subTest(subject=subject, capability=capability):
                 self.execute(subject, capability, payload)
