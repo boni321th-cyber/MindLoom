@@ -8,40 +8,41 @@ are not stored as curriculum, source passages, or learner records.
 
 ## Implemented capability execution
 
-The automated matrix exercises deterministic handlers in 14 subject engines:
+The integration matrix now exercises 36 deterministic capability calls across
+all 25 registered subject engines. The calls include the previous 24
+capabilities plus 12 calls across the eleven previously source-only engines:
 
-- Astronomy: Kepler orbital period.
-- Bangla and English: text profiling.
-- Biology: DNA sequence analysis.
-- Chemistry: reaction balancing.
-- Computer Science: non-executing Python static analysis.
-- Economics: linear market equilibrium and midpoint elasticity.
-- Electronics: Ohm's law.
-- Geography: great-circle distance and spherical polygon area.
-- ICT: number-base conversion and Boolean truth tables.
-- Mathematics: bounded polynomial equation solving.
-- Music: MIDI pitch/frequency conversion.
-- Physics: projectile motion, linear kinematics, work and energy.
-- Statistics: descriptive statistics, frequency tables, Pearson correlation,
-  probability distributions and hypothesis testing.
+- Accounting & Finance: financial ratios (liquidity, leverage, margins).
+- Arts & Design: WCAG relative-luminance colour contrast.
+- Business & Management: single-product break-even and simplified unit economics.
+- Engineering: linear-elastic axial stress, strain, extension and yield safety factor.
+- Health & Sports Science: session-RPE training-load summary.
+- History: source-attributed event chronology sorting and date validation.
+- Law: minimum legal-citation field completeness checks.
+- Philosophy & Ethics: argument structure (premises, conclusion, inferential link).
+- Political Science: D'Hondt highest-averages seat allocation.
+- Psychology: Likert item scoring with reverse-keying and missing responses.
+- Sociology & Anthropology: categorical cross-tabulation and row percentages.
 
-The matrix currently executes 24 capability calls. A passing test means the
-handler produced a valid result for that test fixture; it does not prove
-complete subject expertise, comprehensive domain coverage, or pedagogical
-quality.
+The additional domain handlers are implemented in
+`src/engines/cross_discipline_capabilities.py` and registered by the relevant
+subject engine. Their inputs are supplied at call time; no example topic,
+historical event, legal authority, psychological instrument, learner data or
+curriculum is bundled into engine state.
+
+A passing call proves only that the deterministic handler produced a result
+for its test fixture. It does not prove complete subject expertise, legal
+validity, clinical interpretation, engineering design approval, causal
+inference, historical truth or pedagogical quality. Each tool returns
+scope-specific assumptions and limitations.
 
 ## Explicitly unimplemented capability behaviour
 
-Eleven subject engines currently provide the shared source-grounded lifecycle
-but no dedicated domain-specific computational handler:
-Accounting & Finance, Arts & Design, Business & Management, Engineering,
-Health & Sports Science, History, Law, Philosophy & Ethics, Political Science,
-Psychology, and Sociology & Anthropology.
-
-For these subjects, an unknown domain capability must return
-`build_required` with `approval_required`; it must not fabricate a result or
-pretend that a capability exists. Source retrieval without approved passages
-also returns no evidence.
+These eleven engines now have at least one dedicated domain-specific
+deterministic capability. This does not mean they are complete sector-wide
+expert systems. Any unregistered capability in any subject still returns
+`build_required` with `approval_required`; no tool is invented at runtime.
+Source retrieval without approved passages still returns no evidence.
 
 ## How to run
 
@@ -122,3 +123,14 @@ Changes:
 Tests cover all 25 engines' shared query contract and manifest, malformed source
 records, PDF page boundaries, and strict capability metadata. Test passages
 are ephemeral and never become seeded curriculum or learner data.
+
+
+## Eleven-discipline capability batch (2026-12-16)
+
+Added deterministic, input-driven tools for Accounting & Finance, Arts &
+Design, Business & Management, Engineering, Health & Sports Science, History,
+Law, Philosophy & Ethics, Political Science, Psychology, and Sociology &
+Anthropology. The new test module checks reference values, boundaries,
+malformed inputs, scope warnings, lazy registration and fail-closed unknown
+capabilities. The full matrix now covers all 25 engines. These tools are
+bounded computational aids, not claims of sector-wide expert coverage.
