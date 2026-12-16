@@ -101,6 +101,37 @@ _LIBRARY_GROUPS: dict[str, dict[str, Any]] = {
                      "beautifulsoup4": "bs4"},
         "location": "api_or_worker",
     },
+    "learning-science": {
+        "subjects": ["all"],
+        "packages": {"pyBKT": "pyBKT", "river": "river"},
+        "location": "learning_analytics_worker",
+    },
+    "multimodal-models": {
+        "subjects": ["all"],
+        "packages": {"transformers": "transformers", "datasets": "datasets",
+                     "evaluate": "evaluate", "accelerate": "accelerate",
+                     "timm": "timm", "safetensors": "safetensors",
+                     "huggingface-hub": "huggingface_hub"},
+        "location": "isolated_model_worker",
+    },
+    "animation-rendering": {
+        "subjects": ["all"],
+        "packages": {"manim": "manim", "CairoSVG": "cairosvg",
+                     "svgwrite": "svgwrite"},
+        "location": "animation_worker",
+    },
+    "notebook-sandbox": {
+        "subjects": ["computer_science", "ict", "mathematics", "statistics"],
+        "packages": {"jupyterlab": "jupyterlab", "ipykernel": "ipykernel",
+                     "nbformat": "nbformat", "jupyter-client": "jupyter_client"},
+        "location": "isolated_ephemeral_sandbox",
+    },
+    "readability-accessibility": {
+        "subjects": ["all"],
+        "packages": {"textstat": "textstat", "regex": "regex",
+                     "python-bidi": "bidi", "Unidecode": "unidecode"},
+        "location": "api_or_worker",
+    },
 }
 
 
