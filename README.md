@@ -639,11 +639,12 @@ source approval.
 MindLoom currently registers 25 dedicated subject engines. Registration is not
 the same as expert-level coverage. The audited inventory and exact implemented
 capability IDs are documented in
-`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`. At the time of the earlier audit, eleven engines provided
-shared source-grounded retrieval but no dedicated domain-specific capability; a later batch has added one or more bounded deterministic tools to each.
-the remaining engines also have narrow, selected tool coverage. The next
-engineering batches should expand actual sector capabilities and test their
-correctness rather than adding more empty registrations or optional packages.
+`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`. Eleven engines that previously
+had only shared source-grounded retrieval now have one or more bounded,
+deterministic domain tools. The other fourteen engines also have selected,
+narrow capabilities. All 25 still require broader sector coverage, expert
+validation and additional correctness tests; none should be described as a
+complete expert system.
 
 ### Shared reviewer authorization injection
 
@@ -705,8 +706,8 @@ science-core dependency for the Render API.
 
 ## Learning-quality benchmark (2026-12-16)
 
-The live lesson benchmark evaluates all 25 subject contexts (100 prompts across
-the original ten contexts plus 45 additional ephemeral prompts; 145 total). It calls
+The live lesson benchmark evaluates all 25 subject contexts with 190 distinct
+ephemeral prompts (at least six per subject). It calls
 `AIEngine.generate_lesson`, the actual shared lesson-generation path, rather
 than the generic response API. Subject-engine registration is reported
 separately and is explicitly not represented as subject-engine execution.
