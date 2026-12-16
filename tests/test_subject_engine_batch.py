@@ -88,6 +88,20 @@ class SubjectEnginePolicyTests(unittest.TestCase):
         self.assertTrue(all("domain_query" in {x["capability_id"] for x in e.capability_manifest()}
                             for e in engines))
 
+    def test_statistics_engine_runs_scipy_one_sample_t_test(self):
+        from src.engines.statistics_engine import StatisticsEngine
+        result = StatisticsEngine().execute("one_sample_t_test", {
+            "values": [9.8, 10.1, 10.2, 9.9, 10.0],
+            "population_mean": 10.0,
+            "confidence_level": 0.95,
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["tool"], "SciPy")
+        self.assertEqual(result["result"]["degrees_of_freedom"], 4)
+        self.assertGreaterEqual(result["result"]["p_value"], 0)
+        self.assertLessEqual(result["result"]["p_value"], 1)
+        self.assertIn("not the probability", result["result"]["interpretation_limit"])
+
     def test_new_electronics_engine_solves_ohms_law(self):
         result = ElectronicsEngine().execute("ohms_law", {
             "voltage_v": 12, "current_a": 2, "resistance_ohm": None})
