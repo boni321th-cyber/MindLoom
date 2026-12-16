@@ -590,3 +590,10 @@ See `docs/ADVANCED_LEARNING_TOOLING.md` and the updated
 `docs/LEARNING_LIBRARY_CATALOG.md` for architecture, deployment boundaries,
 learning value, safeguards and verification policy. No fake student histories,
 fixed chapters, sample curriculum or pretrained weights were added.
+
+
+## Shared learning-science capability
+
+A consent-gated pyBKT adapter is available at `src/engines/learning_analytics.py`. It accepts caller-supplied pseudonymous learner events and opaque skill IDs, validates cohort coverage and event ordering, fits a cohort model, and returns the latest mastery-state and predicted-response probabilities. It is shared across subject domains, not a 26th subject engine. No fixed curriculum, topic, synthetic learner history or sample knowledge is stored in the repository.
+
+Install `requirements-optional/learning-science.txt` only in a dedicated, isolated worker. The adapter does not run inside the public API, connect to Supabase, persist learner events, or automatically change learning paths. The caller remains responsible for consent, authorization, data deletion, retention and pseudonymization. See `docs/SHARED_LEARNING_ANALYTICS.md`.
