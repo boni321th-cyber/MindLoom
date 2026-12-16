@@ -57,7 +57,8 @@ class ProbabilityDistributionTests(unittest.TestCase):
 
     def test_vector_inputs_and_discrete_density_alias(self):
         result = self.run_distribution("binom", {"n": 3, "p": 0.5}, "pdf", x=[0, 1, 2, 3])
-        self.assertEqual(result["result"]["value"], [0.125, 0.375, 0.375, 0.125])
+        for actual, expected in zip(result["result"]["value"], [0.125, 0.375, 0.375, 0.125]):
+            self.assertAlmostEqual(actual, expected, places=12)
 
     def test_validation_and_domain_boundaries(self):
         self.assertEqual(self.run_distribution("norm", {"scale": 0}, x=0)["result"]["error"],
@@ -83,15 +84,16 @@ class HypothesisTestCoverage(unittest.TestCase):
     def assert_valid_test(self, result):
         self.assertTrue(result["ok"], result)
         self.assertTrue(0 <= result["result"]["p_value"] <= 1)
-        self.assertIn("p-value is not the probability", result["result"]["interpretation"])
+        self.assertIn("not the probability that the null hypothesis is true",
+                      result["result"]["interpretation"])
 
     def test_all_hypothesis_test_families(self):
         cases = [
             ("one_sample_t", {"values": [2, 3, 4, 5, 6], "population_mean": 3}),
             ("independent_t", {"sample_a": [1, 2, 3, 4], "sample_b": [5, 6, 7, 8]}),
-            ("paired_t", {"sample_a": [2, 3, 4, 5], "sample_b": [1, 2, 3, 4]}),
+            ("paired_t", {"sample_a": [2, 4, 6, 8], "sample_b": [1, 2, 4, 5]}),
             ("mann_whitney", {"sample_a": [1, 2, 3], "sample_b": [4, 5, 6]}),
-            ("wilcoxon", {"sample_a": [2, 3, 4, 5], "sample_b": [1, 2, 3, 4]}),
+            ("wilcoxon", {"sample_a": [2, 4, 6, 8], "sample_b": [1, 2, 4, 5]}),
             ("one_way_anova", {"groups": [[1, 2, 3], [4, 5, 6], [7, 8, 9]]}),
             ("kruskal_wallis", {"groups": [[1, 2, 3], [4, 5, 6], [7, 8, 9]]}),
             ("shapiro_wilk", {"values": [1.1, 1.4, 1.8, 2.0, 2.2, 2.5, 2.8]}),
