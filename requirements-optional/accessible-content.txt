@@ -1,0 +1,4 @@
+# Safe rendering and content-processing helpers; still validate/sanitize at output boundaries.
+markdown-it-py>=3,<5
+bleach>=6.2,<7
+beautifulsoup4>=4.12,<5
