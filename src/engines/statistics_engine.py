@@ -372,7 +372,8 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
         elif test == "chi_square_gof":
             observed = _finite_sample(payload["observed"], minimum=2)
             expected = _finite_sample(payload["expected"], minimum=2)
-            if len(observed) != len(expected) or any(v < 0 for v in observed) or any(v <= 0 for v in expected):
+            if (len(observed) != len(expected) or any(v < 0 or not v.is_integer() for v in observed)
+                    or any(v <= 0 for v in expected)):
                 raise ValueError("invalid_observed_expected_counts")
             if abs(sum(observed) - sum(expected)) > max(1e-8, 1e-8 * sum(observed)):
                 raise ValueError("observed_expected_totals_must_match")
@@ -384,7 +385,8 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(table, list) or len(table) < 2 or len(table) > 100:
                 raise ValueError("contingency_table_must_have_at_least_two_rows")
             rows = [_finite_sample(row, minimum=2, maximum=100) for row in table]
-            if len({len(row) for row in rows}) != 1 or any(v < 0 for row in rows for v in row):
+            if (len({len(row) for row in rows}) != 1 or
+                    any(v < 0 or not v.is_integer() for row in rows for v in row)):
                 raise ValueError("invalid_contingency_table")
             correction = payload.get("correction", True)
             if not isinstance(correction, bool):
