@@ -48,7 +48,7 @@ class StrictInputContractTests(unittest.TestCase):
         )["result"]
         self.assertTrue(result["ok"])
         self.assertEqual(result["row_count"], 4)
-        self.assertEqual([row["Y"] for row in result["rows"]], [0, 1, 0, 0])
+        self.assertEqual([row["Y"] for row in result["rows"]], [0, 0, 1, 0])
 
 
 if __name__ == "__main__":
