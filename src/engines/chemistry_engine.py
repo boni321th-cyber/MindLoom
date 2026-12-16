@@ -5,10 +5,12 @@ import math
 import re
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.library_registry import load_library
 
 def _rdkit(p:dict[str,Any])->dict[str,Any]:
     try:
-        from rdkit import Chem
+        rdkit = load_library('rdkit')
+        Chem = rdkit.Chem
         from rdkit.Chem import Descriptors, rdMolDescriptors
         smiles = str(p["smiles"]).strip()
         if not smiles or len(smiles) > 10000:
@@ -120,7 +122,8 @@ def _balance_internal(reactants, products) -> dict[str, Any]:
 def _chempy(p:dict[str,Any])->dict[str,Any]:
     try:
         try:
-            from chempy import balance_stoichiometry
+            chempy = load_library('chempy')
+            balance_stoichiometry = chempy.balance_stoichiometry
             left_values, right_values = p["reactants"], p["products"]
             if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
                 or not left_values or not right_values or len(left_values) + len(right_values) > 24):
@@ -141,7 +144,7 @@ def _cantera(p:dict[str,Any])->dict[str,Any]:
     if isinstance(p.get("temperature_k"), bool) or isinstance(p.get("pressure_atm"), bool):
         return {"ok": False, "error": "invalid_thermodynamic_state"}
     try:
-        import cantera as ct
+        ct = load_library('cantera')
         mechanism = str(p.get("mechanism", "gri30.yaml")).strip()
         if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
             return {"ok": False, "error": "unsupported_builtin_mechanism"}
