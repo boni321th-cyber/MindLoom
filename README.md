@@ -107,8 +107,9 @@ server-only; this implementation does not invent scores from lesson generation.
 
 The admin API requires a verified Auth user with server-managed
 `app_metadata.role = "admin"`. It never trusts user-editable `user_metadata`.
-Admin overview queries additionally require `SUPABASE_SERVICE_ROLE_KEY` on the
-backend host only. Grant the app_metadata role only through a trusted Supabase
+Admin overview queries additionally require the server-only
+`SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) on the backend
+host only. Grant the app_metadata role only through a trusted Supabase
 administrator workflow; refresh the user's session after the change. Missing
 role or server key fails closed.
 
@@ -231,8 +232,9 @@ Lesson generation requires an authenticated Supabase session. The browser client
 uses the public publishable key and PKCE session flow; sign-up, sign-in, email
 verification handling, session refresh and sign-out are provided by Supabase Auth.
 The API receives the user's access token for protected progress, completion and
-assessment operations. Configure `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_SUPABASE_PUBLISHABLE_KEY` in the hosting environment, and configure
+assessment operations. Configure `NEXT_SUPABASE_PUBLISHABLE_KEY` in the hosting environment. The
+current public Supabase project URL is supplied by `next.config.ts` by default;
+`NEXT_PUBLIC_SUPABASE_URL` remains available as an optional override. Configure
 email confirmation plus the production redirect URL in Supabase Auth settings.
 
 
@@ -256,8 +258,8 @@ project exists and is healthy, but the currently connected Vercel team exposes
 no project linked to this repository, so its production environment variables
 could not be configured from the available Vercel connection. Do not claim
 production authentication is live until the correct Vercel project is linked,
-the two public variables are configured, and a real email-verification/sign-in
-test passes. The Supabase service-role key must remain server-side and must
+the publishable key is configured, and a real email-verification/sign-in test
+passes. The Supabase service-role key must remain server-side and must
 never be placed in a NEXT_PUBLIC variable.
 
 
@@ -271,3 +273,19 @@ The visible subject names contain no engine or implementation labels. The select
 subject is submitted to the FastAPI lesson endpoint and takes precedence over automatic
 subject detection. Mathematics, Physics and Chemistry retain their dedicated processing;
 all other subjects use the shared global AI system.
+
+
+## Supabase API key header compatibility
+
+The browser uses the publishable key as its `apikey` value and sends the
+signed-in student's Auth access token as `Authorization: Bearer <user-jwt>`.
+The FastAPI backend uses the server-only `SUPABASE_SECRET_KEY` only in the
+`apikey` header for privileged PostgREST requests. A modern `sb_secret_...`
+key is not a JWT and must never be sent as a Bearer token. This keeps the
+student JWT and server privilege boundary separate.
+
+The current Supabase project URL has a public build-time fallback in
+`next.config.ts`; `NEXT_PUBLIC_SUPABASE_URL` can still override it. The
+publishable key remains configured using the existing
+`NEXT_SUPABASE_PUBLISHABLE_KEY` variable name. Never put the secret key in a
+`NEXT_PUBLIC_*` variable.
