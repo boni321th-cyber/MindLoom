@@ -63,5 +63,27 @@ class GlobalCoreTests(unittest.TestCase):
         self.assertEqual(result["status"], "invalid_engine_output")
 
 
+    def test_all_eight_subject_engines_load_lazily_without_seed_topics(self):
+        core = GlobalCore()
+        expected = {
+            "biology", "geography", "chemistry", "physics",
+            "mathematics", "ict", "statistics", "economics",
+        }
+        self.assertEqual(set(core.subjects), expected)
+        self.assertEqual(core.health()["instantiated_subjects"], [])
+        for subject in sorted(expected):
+            result = core.route(subject, "unregistered_test_capability", {})
+            self.assertEqual(result["status"], "build_required", subject)
+        health = core.health()
+        self.assertEqual(set(health["instantiated_subjects"]), expected)
+        self.assertEqual(health["uninstantiated_subjects"], [])
+
+    def test_unknown_capability_is_a_proposal_not_an_automatic_build(self):
+        core = GlobalCore()
+        result = core.route("mathematics", "capability_not_registered", {})
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "build_required")
+        self.assertEqual(result["proposal"]["status"], "approval_required")
+
 if __name__ == "__main__":
     unittest.main()
