@@ -95,8 +95,23 @@ class SubjectEngineCapabilityMatrixTests(unittest.TestCase):
             ("sociology_anthropology", "categorical_crosstab",
              {"row_field": "group", "column_field": "choice",
               "records": [{"group": "A", "choice": "yes"}, {"group": "B", "choice": "no"}]}),
+            ("accounting_finance", "straight_line_depreciation",
+             {"asset_cost": 10000, "salvage_value": 1000, "useful_life_years": 3}),
+            ("arts_design", "hsl_color_harmony", {"color": "#FF0000"}),
+            ("business_management", "discounted_cash_flow",
+             {"initial_investment": 100, "cash_flows": [60, 60], "discount_rate": 0.1}),
+            ("engineering", "simply_supported_beam_center_load",
+             {"point_load_n": 1000, "span_m": 2, "youngs_modulus_gpa": 200,
+              "second_moment_mm4": 1000000}),
+            ("philosophy_ethics", "propositional_truth_table",
+             {"expression": "(A AND B) -> A"}),
+            ("political_science", "largest_remainder_allocation",
+             {"parties": [{"name": "A", "votes": 100}, {"name": "B", "votes": 80},
+                          {"name": "C", "votes": 30}], "seats": 5}),
+            ("psychology", "cronbach_alpha", {"responses": [[1, 1], [2, 2], [3, 3], [4, 4]]}),
+            ("sociology_anthropology", "shannon_diversity", {"counts": {"A": 1, "B": 1}}),
         ]
-        self.assertEqual(len(cases), 36)
+        self.assertEqual(len(cases), 44)
         for subject, capability, payload in cases:
             with self.subTest(subject=subject, capability=capability):
                 self.execute(subject, capability, payload)
