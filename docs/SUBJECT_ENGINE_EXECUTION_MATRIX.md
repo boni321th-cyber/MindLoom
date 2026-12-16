@@ -8,17 +8,17 @@ are not stored as curriculum, source passages, or learner records.
 
 ## Implemented capability execution
 
-The integration matrix now exercises 44 deterministic capability calls across
+The integration matrix now exercises 47 deterministic capability calls across
 all 25 registered subject engines. The calls include the previous 24
-capabilities plus 20 calls across the eleven previously source-only engines:
+capabilities plus 23 calls across the eleven previously source-only engines:
 
 - Accounting & Finance: financial ratios and straight-line depreciation.
 - Arts & Design: WCAG contrast and HSL colour harmonies.
 - Business & Management: break-even, simplified unit economics and discounted cash flow (NPV).
 - Engineering: axial-member mechanics and simply supported beam response under a central point load.
-- Health & Sports Science: session-RPE training-load summary.
-- History: source-attributed event chronology sorting and date validation.
-- Law: minimum legal-citation field completeness checks.
+- Health & Sports Science: session-RPE load and seven-day monotony/strain summaries.
+- History: source-attributed chronology sorting and calendar interval arithmetic.
+- Law: citation-field completeness and IRAC structure checks.
 - Philosophy & Ethics: argument structure and bounded propositional truth tables.
 - Political Science: D'Hondt and Hamilton largest-remainder seat allocation.
 - Psychology: Likert scoring and Cronbach's alpha from supplied response matrices.
@@ -150,3 +150,10 @@ Additional numerical hardening includes explicit zero-churn LTV status,
 integer vote-count validation, WCAG AAA large-text threshold reporting and
 finite-result checks for financial ratios. These remain bounded tools rather
 than complete domain expertise.
+
+
+Three further capabilities were added to the remaining Health & Sports Science,
+History and Law engines: seven-day training-load monotony/strain, timeline
+interval arithmetic, and IRAC section completeness. Their output is explicitly
+descriptive/structural and does not diagnose, establish historical facts or
+assess legal correctness.
