@@ -44,7 +44,10 @@ def _truth(p: dict[str, Any]) -> dict[str, Any]:
             rows.append({"A":a, **({"B":b} if b is not None else {}), "Y":out})
     return {"ok":True,"operator":op,"rows":rows}
 def _expression_truth(p: dict[str, Any]) -> dict[str, Any]:
-    source = str(p.get("expression", "")).strip()
+    raw_expression = p.get("expression")
+    if not isinstance(raw_expression, str):
+        return {"ok": False, "error": "boolean_expression_must_be_text"}
+    source = raw_expression.strip()
     if not source or len(source) > 160:
         return {"ok": False, "error": "invalid_boolean_expression"}
     translated = re.sub(r"\bAND\b", "&", source, flags=re.I)
