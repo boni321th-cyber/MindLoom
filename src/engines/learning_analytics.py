@@ -347,8 +347,6 @@ def evaluate_prediction_calibration(
         bucket_index = min(int(probability * bins), bins - 1)
         bucket = bucket_rows[bucket_index]
         bucket["count"] += 1
-        if bucket["_probability_sum"] if "_probability_sum" in bucket else False:
-            pass
         bucket["_probability_sum"] = bucket.get("_probability_sum", 0.0) + probability
         bucket["_actual_sum"] = bucket.get("_actual_sum", 0) + actual
 
