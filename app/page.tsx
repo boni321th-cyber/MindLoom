@@ -239,7 +239,7 @@ export default function Home() {
         <div className="sidebar-scroll">
           {!ready ? <p className="subtle">অ্যাকাউন্ট যাচাই হচ্ছে…</p> : !session ? (
             <section className="account-card">
-              <div className="section-heading"><strong>শিক্ষার্থী অ্যাকাউন্ট</strong><span>ঐচ্ছিক</span></div>
+              <div className="section-heading"><strong>Supabase শিক্ষার্থী অ্যাকাউন্ট</strong><span>প্রবেশ</span></div>
               {!supabaseReady ? <p className="inline-error">Supabase environment configuration প্রয়োজন।</p> : (
                 <form onSubmit={auth}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
