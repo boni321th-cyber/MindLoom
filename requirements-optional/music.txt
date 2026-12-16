@@ -1,0 +1,3 @@
+# Music analysis and MIDI worker dependencies.
+music21>=9,<11
+pretty_midi>=0.2.10,<1
