@@ -54,10 +54,10 @@ the service/worker that needs them.
 
 | Manifest | Main packages | Intended work |
 |---|---|---|
-| `requirements-optional/science-core.txt` | SymPy, NumPy, SciPy, Pint, Pymunk | Symbolic mathematics, numerical methods, units, mechanics |
+| `requirements-optional/science-core.txt` | SymPy, NumPy, SciPy, Pint, Pymunk, Z3 Solver | Symbolic mathematics, numerical methods, units, mechanics |
 | `requirements-optional/chemistry.txt` | ChemPy, Cantera, RDKit | Reaction balancing, thermochemistry, molecular descriptors |
-| `requirements-optional/biology.txt` | Biopython, scikit-bio | Sequence and biological data analysis |
-| `requirements-optional/data-analytics.txt` | pandas, statsmodels, scikit-learn, NetworkX | Data analysis, statistical models, carefully evaluated adaptive analytics, knowledge graphs |
+| `requirements-optional/biology.txt` | Biopython, scikit-bio, Biotite | Sequence and biological data analysis |
+| `requirements-optional/data-analytics.txt` | pandas, statsmodels, scikit-learn, NetworkX, Pingouin | Data analysis, statistical models, carefully evaluated adaptive analytics, knowledge graphs |
 | `requirements-optional/language-nlp.txt` | spaCy, NLTK, RapidFuzz, LanguageTool | Language analysis, tokenization, fuzzy matching, grammar feedback |
 | `requirements-optional/documents-ocr.txt` | pypdf, python-docx, python-pptx, openpyxl, Pillow, pytesseract | PDF/office documents, images and OCR adapter |
 | `requirements-optional/visualization.txt` | Matplotlib, Plotly, Altair, Seaborn, Schemdraw | Charts, plots, circuit/technical diagrams |
@@ -66,6 +66,9 @@ the service/worker that needs them.
 | `requirements-optional/music.txt` | music21, pretty_midi | Music theory, score and MIDI analysis |
 | `requirements-optional/embedding-worker.txt` | sentence-transformers, qdrant-client, rank-bm25 | Semantic retrieval, vector storage and lexical ranking |
 | `requirements-optional/engineering.txt` | PySpice, PyBullet | Circuit and physics/engineering simulation |
+| `requirements-optional/geospatial.txt` | GeoPandas, Shapely, Rasterio, Cartopy, xarray | GIS, raster and Earth-science analysis |
+| `requirements-optional/computer-vision.txt` | OpenCV, scikit-image, EasyOCR | Image processing and OCR worker |
+| `requirements-optional/accessible-content.txt` | markdown-it-py, Bleach, Beautiful Soup | Structured lesson rendering and safe HTML processing |
 
 Install an optional group from the repository root, for example:
 
