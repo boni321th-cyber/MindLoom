@@ -376,10 +376,14 @@ def register_discipline_capabilities(engine: Any) -> None:
              financial_ratios, ("current_assets", "current_liabilities", "total_liabilities",
                                 "total_equity", "revenue", "cost_of_goods_sold",
                                 "operating_income", "net_income")),
+            ("straight_line_depreciation", "Calculate straight-line depreciation from supplied asset assumptions",
+             straight_line_depreciation, ("asset_cost", "salvage_value", "useful_life_years")),
         ],
         "arts_design": [
             ("color_contrast", "Calculate WCAG relative-luminance contrast for two supplied RGB colours",
              color_contrast, ("foreground", "background")),
+            ("hsl_color_harmony", "Generate complementary, analogous and triadic colours by HSL hue rotation",
+             hsl_color_harmony, ("color",)),
         ],
         "business_management": [
             ("break_even_analysis", "Calculate unit contribution and single-product operating break-even",
@@ -389,11 +393,15 @@ def register_discipline_capabilities(engine: Any) -> None:
                               "monthly_revenue_per_customer",
                               "monthly_variable_cost_per_customer",
                               "monthly_customer_churn_rate")),
+            ("discounted_cash_flow", "Calculate NPV for supplied end-of-period cash flows and discount rate",
+             discounted_cash_flow, ("initial_investment", "cash_flows", "discount_rate")),
         ],
         "engineering": [
             ("axial_member_analysis", "Calculate linear-elastic axial stress, strain, extension and yield safety factor",
              axial_member_analysis, ("axial_force_n", "cross_section_area_mm2", "length_mm",
                                      "youngs_modulus_gpa", "yield_strength_mpa")),
+            ("simply_supported_beam_center_load", "Calculate reactions, maximum moment and midspan deflection for a central point load",
+             simply_supported_beam_center_load, ("point_load_n", "span_m", "youngs_modulus_gpa", "second_moment_mm4")),
         ],
         "health_sports_science": [
             ("session_training_load", "Summarize session-RPE training load from supplied duration and exertion",
@@ -410,18 +418,26 @@ def register_discipline_capabilities(engine: Any) -> None:
         "philosophy_ethics": [
             ("argument_structure", "Structure supplied premises, conclusion and inferential link without judging truth",
              argument_structure, ("premises", "conclusion", "inferential_link")),
+            ("propositional_truth_table", "Evaluate a bounded propositional logic expression without executing code",
+             propositional_truth_table, ("expression",)),
         ],
         "political_science": [
             ("dhondt_seat_allocation", "Allocate seats using the D'Hondt highest-averages method",
              dhondt_seat_allocation, ("parties", "seats")),
+            ("largest_remainder_allocation", "Allocate seats using Hamilton largest-remainder quotas",
+             largest_remainder_allocation, ("parties", "seats")),
         ],
         "psychology": [
             ("likert_scale_score", "Score supplied Likert responses with optional reverse-keyed items and missing values",
              likert_scale_score, ("items",)),
+            ("cronbach_alpha", "Calculate sample internal-consistency alpha from a complete respondent-by-item matrix",
+             cronbach_alpha, ("responses",)),
         ],
         "sociology_anthropology": [
             ("categorical_crosstab", "Build descriptive counts and row percentages for supplied categorical records",
              categorical_crosstab, ("records", "row_field", "column_field")),
+            ("shannon_diversity", "Calculate Shannon category entropy and effective category count from supplied counts",
+             shannon_diversity, ("counts",)),
         ],
     }
     for capability_id, description, handler, required_fields in capabilities.get(engine.subject_id, []):
@@ -429,3 +445,300 @@ def register_discipline_capabilities(engine: Any) -> None:
             capability_id, description, lambda handler=handler: handler,
             required_fields=required_fields, version="1.0.0",
         ))
+
+
+def straight_line_depreciation(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        cost = _number(p["asset_cost"], "asset_cost", minimum=0)
+        salvage = _number(p["salvage_value"], "salvage_value", minimum=0)
+        life = _number(p["useful_life_years"], "useful_life_years", minimum=0, strict_minimum=True)
+        if salvage > cost:
+            raise ValueError("salvage_value_exceeds_asset_cost")
+        annual = (cost - salvage) / life
+        if not math.isfinite(annual):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "depreciable_amount": cost - salvage,
+                "annual_depreciation": annual, "monthly_depreciation": annual / 12,
+                "method": "straight-line",
+                "limitations": "Assumes a constant useful life and residual value; excludes partial-year conventions, impairment, revaluation, tax rules and component accounting. Not accounting or tax advice."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def discounted_cash_flow(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        initial = _number(p["initial_investment"], "initial_investment", minimum=0)
+        rate = _number(p["discount_rate"], "discount_rate", minimum=0, maximum=5)
+        flows = p["cash_flows"]
+        if not isinstance(flows, list) or not 1 <= len(flows) <= 200:
+            raise ValueError("cash_flows_must_be_list_of_1_to_200")
+        values = [_number(value, f"cash_flow_{i}") for i, value in enumerate(flows)]
+        discounted = [value / ((1 + rate) ** (i + 1)) for i, value in enumerate(values)]
+        npv = -initial + sum(discounted)
+        if not math.isfinite(npv) or not all(math.isfinite(value) for value in discounted):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "net_present_value": npv,
+                "present_value_by_period": discounted,
+                "decision_rule": "Positive NPV is positive under the supplied cash-flow and discount-rate assumptions; it is not a standalone investment recommendation.",
+                "limitations": "Assumes end-of-period cash flows and a constant discount rate; excludes risk modelling, taxes, inflation consistency, financing structure and forecast uncertainty."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def hsl_color_harmony(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        raw = _text(p["color"], "color", maximum=7)
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", raw):
+            raise ValueError("color_must_be_hex_rgb")
+        r, g, b = (int(raw[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        high, low = max(r, g, b), min(r, g, b)
+        light = (high + low) / 2
+        if high == low:
+            hue, saturation = 0.0, 0.0
+        else:
+            delta = high - low
+            saturation = delta / (1 - abs(2 * light - 1))
+            if high == r:
+                hue = ((g - b) / delta) % 6
+            elif high == g:
+                hue = (b - r) / delta + 2
+            else:
+                hue = (r - g) / delta + 4
+            hue *= 60
+        def to_hex(h: float) -> str:
+            c = (1 - abs(2 * light - 1)) * saturation
+            x = c * (1 - abs((h / 60) % 2 - 1))
+            m = light - c / 2
+            sector = int(h // 60) % 6
+            parts = [(c, x, 0), (x, c, 0), (0, c, x),
+                     (0, x, c), (x, 0, c), (c, 0, x)][sector]
+            return "#" + "".join(f"{round((v + m) * 255):02X}" for v in parts)
+        return {"ok": True, "input": raw.upper(),
+                "hsl": {"hue_degrees": round(hue, 4),
+                        "saturation_percent": round(saturation * 100, 4),
+                        "lightness_percent": round(light * 100, 4)},
+                "harmonies": {
+                    "complementary": [to_hex((hue + 180) % 360)],
+                    "analogous": [to_hex((hue - 30) % 360), to_hex((hue + 30) % 360)],
+                    "triadic": [to_hex((hue + 120) % 360), to_hex((hue + 240) % 360)],
+                },
+                "limitations": "Mathematical HSL hue rotations only; palette suitability, contrast, cultural meaning and accessibility require separate evaluation."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def simply_supported_beam_center_load(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        force = _number(p["point_load_n"], "point_load_n", minimum=0)
+        span = _number(p["span_m"], "span_m", minimum=0, strict_minimum=True)
+        modulus = _number(p["youngs_modulus_gpa"], "youngs_modulus_gpa", minimum=0, strict_minimum=True)
+        inertia = _number(p["second_moment_mm4"], "second_moment_mm4", minimum=0, strict_minimum=True)
+        # Convert E from GPa to N/mm²; span to mm; I already mm^4.
+        span_mm = span * 1000
+        modulus_n_mm2 = modulus * 1000
+        reaction = force / 2
+        moment_n_mm = force * span_mm / 4
+        deflection_mm = force * span_mm ** 3 / (48 * modulus_n_mm2 * inertia)
+        stress_proxy = None
+        values = (span_mm, modulus_n_mm2, reaction, moment_n_mm, deflection_mm)
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "support_reaction_each_n": reaction,
+                "maximum_bending_moment_n_m": moment_n_mm / 1000,
+                "maximum_midspan_deflection_mm": deflection_mm,
+                "model": "simply supported prismatic Euler-Bernoulli beam with a central point load",
+                "limitations": "Requires linear-elastic small-deflection assumptions and supplied second moment of area. Does not calculate bending stress without section modulus; excludes shear deformation, stability, fatigue, connections, load combinations and design codes. Not design approval."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def propositional_truth_table(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        expression = _text(p["expression"], "expression", maximum=500)
+        tokens = re.findall(r"\s*(<->|->|AND|OR|NOT|XOR|[A-Z]|\(|\))", expression.upper())
+        if "".join(tokens).replace(" ", "") != re.sub(r"\s+", "", expression.upper()):
+            raise ValueError("unsupported_token_in_expression")
+        variables = sorted({token for token in tokens if re.fullmatch(r"[A-Z]", token)})
+        if not variables or len(variables) > 8:
+            raise ValueError("expression_requires_1_to_8_variables")
+        # Recursive-descent parser builds a tiny AST; never evaluates Python.
+        position = 0
+        def parse_atom():
+            nonlocal position
+            if position >= len(tokens):
+                raise ValueError("unexpected_end_of_expression")
+            token = tokens[position]
+            if token == "NOT":
+                position += 1
+                return ("not", parse_atom())
+            if token == "(":
+                position += 1
+                node = parse_iff()
+                if position >= len(tokens) or tokens[position] != ")":
+                    raise ValueError("unclosed_parenthesis")
+                position += 1
+                return node
+            if re.fullmatch(r"[A-Z]", token):
+                position += 1
+                return ("var", token)
+            raise ValueError("expected_variable_or_parenthesis")
+        def parse_and():
+            nonlocal position
+            node = parse_atom()
+            while position < len(tokens) and tokens[position] == "AND":
+                position += 1
+                node = ("and", node, parse_atom())
+            return node
+        def parse_xor():
+            nonlocal position
+            node = parse_and()
+            while position < len(tokens) and tokens[position] == "XOR":
+                position += 1
+                node = ("xor", node, parse_and())
+            return node
+        def parse_or():
+            nonlocal position
+            node = parse_xor()
+            while position < len(tokens) and tokens[position] == "OR":
+                position += 1
+                node = ("or", node, parse_xor())
+            return node
+        def parse_imp():
+            nonlocal position
+            node = parse_or()
+            if position < len(tokens) and tokens[position] == "->":
+                position += 1
+                node = ("imp", node, parse_imp())
+            return node
+        def parse_iff():
+            nonlocal position
+            node = parse_imp()
+            while position < len(tokens) and tokens[position] == "<->":
+                position += 1
+                node = ("iff", node, parse_imp())
+            return node
+        ast = parse_iff()
+        if position != len(tokens):
+            raise ValueError("unexpected_operator_or_token")
+        def evaluate(node, env):
+            op = node[0]
+            if op == "var": return env[node[1]]
+            if op == "not": return not evaluate(node[1], env)
+            left, right = evaluate(node[1], env), evaluate(node[2], env)
+            if op == "and": return left and right
+            if op == "or": return left or right
+            if op == "xor": return left != right
+            if op == "imp": return (not left) or right
+            return left == right
+        rows = []
+        for mask in range(1 << len(variables)):
+            env = {name: bool((mask >> (len(variables) - index - 1)) & 1)
+                   for index, name in enumerate(variables)}
+            rows.append({**env, "result": evaluate(ast, env)})
+        outcomes = [row["result"] for row in rows]
+        return {"ok": True, "variables": variables, "rows": rows,
+                "classification": "tautology" if all(outcomes) else
+                                  "contradiction" if not any(outcomes) else "contingency",
+                "limitations": "Truth-functional propositional logic only; no predicate logic, modal logic, natural-language interpretation or proof of real-world premise truth."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def largest_remainder_allocation(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        parties = p["parties"]
+        seats = p["seats"]
+        if not isinstance(parties, list) or not 1 <= len(parties) <= 100:
+            raise ValueError("parties_must_be_list_of_1_to_100")
+        if isinstance(seats, bool) or not isinstance(seats, int) or not 1 <= seats <= 10000:
+            raise ValueError("seats_must_be_integer_1_to_10000")
+        names, votes = set(), []
+        for item in parties:
+            if not isinstance(item, dict):
+                raise ValueError("party_must_be_object")
+            name = _text(item.get("name"), "party_name", maximum=120)
+            if name in names:
+                raise ValueError("party_names_must_be_unique")
+            names.add(name)
+            raw_votes = item.get("votes")
+            if isinstance(raw_votes, bool) or not isinstance(raw_votes, int) or raw_votes < 0:
+                raise ValueError("votes_must_be_nonnegative_integer")
+            votes.append((name, raw_votes))
+        total = sum(value for _, value in votes)
+        if total <= 0:
+            raise ValueError("total_votes_must_be_positive")
+        quotas = [(name, value, value * seats / total) for name, value in votes]
+        allocations = [{"name": name, "votes": value, "seats": math.floor(quota),
+                        "remainder": quota - math.floor(quota)}
+                       for name, value, quota in quotas]
+        remaining = seats - sum(row["seats"] for row in allocations)
+        order = sorted(range(len(allocations)),
+                       key=lambda i: (-allocations[i]["remainder"], i))
+        for index in order[:remaining]:
+            allocations[index]["seats"] += 1
+        return {"ok": True, "method": "Hamilton largest remainder",
+                "total_votes": total, "results": allocations,
+                "limitations": "Illustrative quota allocation only. Legal thresholds, district magnitude, alliances, rounding and jurisdiction-specific election rules are not applied."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def cronbach_alpha(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        matrix = p["responses"]
+        if not isinstance(matrix, list) or not 2 <= len(matrix) <= 10000:
+            raise ValueError("responses_must_have_2_to_10000_rows")
+        width = None
+        columns = []
+        for row in matrix:
+            if not isinstance(row, list) or not 2 <= len(row) <= 200:
+                raise ValueError("each_response_row_must_have_2_to_200_items")
+            if width is None:
+                width = len(row)
+                columns = [[] for _ in range(width)]
+            if len(row) != width:
+                raise ValueError("response_matrix_must_be_rectangular")
+            for index, value in enumerate(row):
+                columns[index].append(_number(value, "response"))
+        def sample_variance(values):
+            mean = sum(values) / len(values)
+            return sum((value - mean) ** 2 for value in values) / (len(values) - 1)
+        total_scores = [sum(row) for row in matrix]
+        total_variance = sample_variance(total_scores)
+        if total_variance == 0:
+            raise ValueError("total_score_variance_must_be_positive")
+        item_variances = [sample_variance(column) for column in columns]
+        alpha = width / (width - 1) * (1 - sum(item_variances) / total_variance)
+        if not math.isfinite(alpha):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "cronbach_alpha": alpha, "respondent_count": len(matrix),
+                "item_count": width, "item_variances": item_variances,
+                "total_score_variance": total_variance,
+                "limitations": "Internal-consistency statistic only. Alpha does not prove unidimensionality, validity, test-retest reliability or clinical suitability; interpretation depends on sample and measurement assumptions."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def shannon_diversity(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        counts = p["counts"]
+        if not isinstance(counts, dict) or not 1 <= len(counts) <= 1000:
+            raise ValueError("counts_must_be_object_with_1_to_1000_categories")
+        clean = {}
+        for category, raw_count in counts.items():
+            label = _text(category, "category", maximum=120)
+            if isinstance(raw_count, bool) or not isinstance(raw_count, int) or raw_count < 0:
+                raise ValueError("category_counts_must_be_nonnegative_integers")
+            clean[label] = raw_count
+        total = sum(clean.values())
+        if total <= 0:
+            raise ValueError("total_count_must_be_positive")
+        proportions = {key: value / total for key, value in clean.items() if value > 0}
+        entropy = -sum(value * math.log(value) for value in proportions.values())
+        return {"ok": True, "total_observations": total,
+                "category_count": len(proportions), "shannon_entropy_nats": entropy,
+                "effective_number_of_categories": math.exp(entropy),
+                "proportions": proportions,
+                "limitations": "Descriptive diversity measure only; results depend on sampling, category definitions and coverage. It does not describe social quality, fairness or causal mechanisms."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
