@@ -1,0 +1,126 @@
+import math
+import unittest
+
+from src.engines.statistics_engine import StatisticsEngine
+
+
+class ProbabilityDistributionTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = StatisticsEngine()
+
+    def run_distribution(self, name, params, operation="cdf", **kwargs):
+        return self.engine.execute("probability_distribution", {
+            "distribution": name, "parameters": params, "operation": operation, **kwargs
+        })
+
+    def test_all_supported_discrete_and_continuous_distributions(self):
+        cases = {
+            "bernoulli": {"p": 0.4},
+            "binom": {"n": 12, "p": 0.3},
+            "geom": {"p": 0.25},
+            "poisson": {"mu": 3.5},
+            "hypergeom": {"M": 40, "n": 12, "N": 8},
+            "nbinom": {"n": 5, "p": 0.4},
+            "uniform": {"loc": -2, "scale": 4},
+            "norm": {"loc": 0, "scale": 1},
+            "expon": {"loc": 0, "scale": 2},
+            "gamma": {"a": 2.5, "scale": 1.2},
+            "beta": {"a": 2, "b": 5},
+            "lognorm": {"s": 0.5},
+            "weibull_min": {"c": 1.5},
+            "chi2": {"df": 5},
+            "t": {"df": 10},
+            "f": {"dfn": 5, "dfd": 12},
+        }
+        for name, params in cases.items():
+            with self.subTest(distribution=name):
+                result = self.run_distribution(name, params, x=0.5)
+                self.assertTrue(result["ok"], result)
+                self.assertTrue(0 <= result["result"]["value"] <= 1)
+                self.assertEqual(result["result"]["distribution"], name)
+
+    def test_pdf_pmf_cdf_survival_quantile_and_moments(self):
+        self.assertAlmostEqual(self.run_distribution("norm", {}, "pdf", x=0)["result"]["value"],
+                               1 / math.sqrt(2 * math.pi), places=7)
+        self.assertAlmostEqual(self.run_distribution("binom", {"n": 4, "p": 0.5},
+                               "pmf", x=2)["result"]["value"], 0.375, places=7)
+        self.assertAlmostEqual(self.run_distribution("norm", {}, "cdf", x=0)["result"]["value"],
+                               0.5, places=7)
+        self.assertAlmostEqual(self.run_distribution("norm", {}, "sf", x=0)["result"]["value"],
+                               0.5, places=7)
+        self.assertAlmostEqual(self.run_distribution("norm", {}, "ppf", q=0.5)["result"]["value"],
+                               0, places=7)
+        moments = self.run_distribution("binom", {"n": 10, "p": 0.2}, "stats")
+        self.assertAlmostEqual(moments["result"]["moments"]["mean"], 2, places=7)
+        interval = self.run_distribution("norm", {}, "interval", confidence_level=0.95)
+        self.assertAlmostEqual(interval["result"]["interval"]["low"], -1.9599639845, places=5)
+
+    def test_vector_inputs_and_discrete_density_alias(self):
+        result = self.run_distribution("binom", {"n": 3, "p": 0.5}, "pdf", x=[0, 1, 2, 3])
+        self.assertEqual(result["result"]["value"], [0.125, 0.375, 0.375, 0.125])
+
+    def test_validation_and_domain_boundaries(self):
+        self.assertEqual(self.run_distribution("norm", {"scale": 0}, x=0)["result"]["error"],
+                         "scale_must_be_positive")
+        self.assertEqual(self.run_distribution("binom", {"n": 2.5, "p": 0.4}, x=1)["result"]["error"],
+                         "parameter_must_be_positive_integer")
+        self.assertEqual(self.run_distribution("norm", {}, "ppf", q=1.2)["result"]["error"],
+                         "quantile_probability_out_of_range")
+        self.assertEqual(self.run_distribution("norm", {}, "pmf", x=0)["result"]["error"],
+                         "pmf_requires_discrete_distribution")
+        self.assertEqual(self.run_distribution("not_a_distribution", {}, x=0)["result"]["error"],
+                         "unsupported_probability_distribution")
+        self.assertTrue(self.run_distribution("bernoulli", {"p": 0}, "pmf", x=0)["ok"])
+
+
+class HypothesisTestCoverage(unittest.TestCase):
+    def setUp(self):
+        self.engine = StatisticsEngine()
+
+    def run_test(self, test, **kwargs):
+        return self.engine.execute("hypothesis_test", {"test": test, **kwargs})
+
+    def assert_valid_test(self, result):
+        self.assertTrue(result["ok"], result)
+        self.assertTrue(0 <= result["result"]["p_value"] <= 1)
+        self.assertIn("p-value is not the probability", result["result"]["interpretation"])
+
+    def test_all_hypothesis_test_families(self):
+        cases = [
+            ("one_sample_t", {"values": [2, 3, 4, 5, 6], "population_mean": 3}),
+            ("independent_t", {"sample_a": [1, 2, 3, 4], "sample_b": [5, 6, 7, 8]}),
+            ("paired_t", {"sample_a": [2, 3, 4, 5], "sample_b": [1, 2, 3, 4]}),
+            ("mann_whitney", {"sample_a": [1, 2, 3], "sample_b": [4, 5, 6]}),
+            ("wilcoxon", {"sample_a": [2, 3, 4, 5], "sample_b": [1, 2, 3, 4]}),
+            ("one_way_anova", {"groups": [[1, 2, 3], [4, 5, 6], [7, 8, 9]]}),
+            ("kruskal_wallis", {"groups": [[1, 2, 3], [4, 5, 6], [7, 8, 9]]}),
+            ("shapiro_wilk", {"values": [1.1, 1.4, 1.8, 2.0, 2.2, 2.5, 2.8]}),
+            ("chi_square_gof", {"observed": [20, 30, 50], "expected": [25, 25, 50]}),
+            ("chi_square_independence", {"contingency": [[10, 20], [20, 10]]}),
+            ("fisher_exact", {"contingency": [[1, 9], [11, 3]]}),
+            ("binomial_exact", {"successes": 7, "trials": 10, "null_probability": 0.5}),
+        ]
+        for test, payload in cases:
+            with self.subTest(test=test):
+                self.assert_valid_test(self.run_test(test, **payload))
+
+    def test_three_alternative_hypotheses(self):
+        for alternative in ("two-sided", "less", "greater"):
+            with self.subTest(alternative=alternative):
+                result = self.run_test("one_sample_t", values=[1, 2, 3, 4],
+                                       population_mean=2, alternative=alternative)
+                self.assert_valid_test(result)
+
+    def test_rejects_invalid_samples_and_options(self):
+        self.assertEqual(self.run_test("paired_t", sample_a=[1, 2], sample_b=[1])["result"]["error"],
+                         "invalid_hypothesis_test_inputs")
+        self.assertEqual(self.run_test("shapiro_wilk", values=[1, 2])["result"]["error"],
+                         "invalid_hypothesis_test_inputs")
+        self.assertEqual(self.run_test("fisher_exact", contingency=[[1, 2, 3], [4, 5, 6]])["result"]["error"],
+                         "invalid_hypothesis_test_inputs")
+        self.assertEqual(self.run_test("one_sample_t", values=[1, 2], population_mean=1,
+                                       alternative="up")["result"]["error"], "invalid_alternative")
+
+
+if __name__ == "__main__":
+    unittest.main()
