@@ -68,26 +68,81 @@ class SubjectEngineCapabilityMatrixTests(unittest.TestCase):
              {"test": "one_sample_t", "values": [2, 3, 4, 5, 6],
               "population_mean": 0}),
         ]
+            ("accounting_finance", "financial_ratios",
+             {"current_assets": 200, "current_liabilities": 100, "total_liabilities": 300,
+              "total_equity": 150, "revenue": 1000, "cost_of_goods_sold": 600,
+              "operating_income": 100, "net_income": 80}),
+            ("arts_design", "color_contrast",
+             {"foreground": "#000000", "background": "#FFFFFF"}),
+            ("business_management", "break_even_analysis",
+             {"fixed_cost": 1000, "price_per_unit": 25, "variable_cost_per_unit": 15}),
+            ("business_management", "unit_economics",
+             {"acquisition_spend": 1000, "new_customers": 100,
+              "monthly_revenue_per_customer": 20, "monthly_variable_cost_per_customer": 8,
+              "monthly_customer_churn_rate": 0.1}),
+            ("engineering", "axial_member_analysis",
+             {"axial_force_n": 10000, "cross_section_area_mm2": 100,
+              "length_mm": 1000, "youngs_modulus_gpa": 200, "yield_strength_mpa": 250}),
+            ("health_sports_science", "session_training_load",
+             {"sessions": [{"duration_minutes": 60, "session_rpe": 5}]}),
+            ("history", "chronology_audit",
+             {"events": [{"label": "Temporary event", "date": "2020-01-01",
+                          "source": "Temporary test locator"}]}),
+            ("law", "legal_citation_completeness",
+             {"jurisdiction": "Example", "court": "Example Court", "year": "2020",
+              "case_name": "A v B", "neutral_citation": "2020 EX 1"}),
+            ("philosophy_ethics", "argument_structure",
+             {"premises": ["P1"], "conclusion": "C", "inferential_link": "P1 supports C"}),
+            ("political_science", "dhondt_seat_allocation",
+             {"parties": [{"name": "A", "votes": 100}, {"name": "B", "votes": 80}],
+              "seats": 3}),
+            ("psychology", "likert_scale_score",
+             {"items": [{"label": "Temporary item", "response": 4}]}),
+            ("sociology_anthropology", "categorical_crosstab",
+             {"row_field": "group", "column_field": "choice",
+              "records": [{"group": "A", "choice": "yes"}, {"group": "B", "choice": "no"}]}),
         for subject, capability, payload in cases:
             with self.subTest(subject=subject, capability=capability):
                 self.execute(subject, capability, payload)
 
-    def test_source_only_subjects_fail_closed_for_unimplemented_domain_tools(self):
-        source_only = {
-            "accounting_finance", "arts_design", "business_management",
-            "engineering", "health_sports_science", "history", "law",
-            "philosophy_ethics", "political_science", "psychology",
-            "sociology_anthropology",
-        }
-        self.assertEqual(len(source_only), 11)
-        for subject in sorted(source_only):
-            with self.subTest(subject=subject):
-                response = self.core.route(subject, "unimplemented_domain_calculation", {})
-                self.assertFalse(response.get("ok"))
-                self.assertEqual(response.get("status"), "build_required")
-                proposal = response.get("proposal", {})
-                self.assertEqual(proposal.get("status"), "approval_required")
-                self.assertTrue(proposal.get("required_evidence"))
+    def test_all_eleven_previously_source_only_engines_execute_real_tools(self):
+        cases = [
+            ("accounting_finance", "financial_ratios", {
+                "current_assets": 200, "current_liabilities": 100,
+                "total_liabilities": 300, "total_equity": 150,
+                "revenue": 1000, "cost_of_goods_sold": 600,
+                "operating_income": 100, "net_income": 80}),
+            ("arts_design", "color_contrast", {"foreground": "#000000", "background": "#FFFFFF"}),
+            ("business_management", "break_even_analysis", {
+                "fixed_cost": 1000, "price_per_unit": 25, "variable_cost_per_unit": 15}),
+            ("business_management", "unit_economics", {
+                "acquisition_spend": 1000, "new_customers": 100,
+                "monthly_revenue_per_customer": 20, "monthly_variable_cost_per_customer": 8,
+                "monthly_customer_churn_rate": 0.1}),
+            ("engineering", "axial_member_analysis", {
+                "axial_force_n": 10000, "cross_section_area_mm2": 100, "length_mm": 1000,
+                "youngs_modulus_gpa": 200, "yield_strength_mpa": 250}),
+            ("health_sports_science", "session_training_load", {
+                "sessions": [{"duration_minutes": 60, "session_rpe": 5}]}),
+            ("history", "chronology_audit", {"events": [
+                {"label": "Temporary event", "date": "2020-01-01", "source": "Test locator"}]}),
+            ("law", "legal_citation_completeness", {
+                "jurisdiction": "Example", "court": "Example Court", "year": "2020",
+                "case_name": "A v B", "neutral_citation": "2020 EX 1"}),
+            ("philosophy_ethics", "argument_structure", {
+                "premises": ["P1"], "conclusion": "C", "inferential_link": "P1 supports C"}),
+            ("political_science", "dhondt_seat_allocation", {
+                "parties": [{"name": "A", "votes": 100}, {"name": "B", "votes": 80}],
+                "seats": 3}),
+            ("psychology", "likert_scale_score", {
+                "items": [{"label": "Temporary item", "response": 4}]}),
+            ("sociology_anthropology", "categorical_crosstab", {
+                "row_field": "group", "column_field": "choice",
+                "records": [{"group": "A", "choice": "yes"}, {"group": "B", "choice": "no"}]}),
+        ]
+        for subject, capability, payload in cases:
+            with self.subTest(subject=subject, capability=capability):
+                self.execute(subject, capability, payload)
 
     def test_unknown_subject_capability_is_never_silently_executed(self):
         response = self.core.route("mathematics", "invented_capability", {})
