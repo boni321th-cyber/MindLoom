@@ -64,7 +64,7 @@ class ProbabilityDistributionTests(unittest.TestCase):
         self.assertEqual(self.run_distribution("norm", {"scale": 0}, x=0)["result"]["error"],
                          "scale_must_be_positive")
         self.assertEqual(self.run_distribution("binom", {"n": 2.5, "p": 0.4}, x=1)["result"]["error"],
-                         "parameter_must_be_positive_integer")
+                         "parameter_must_be_valid_integer")
         self.assertEqual(self.run_distribution("norm", {}, "ppf", q=1.2)["result"]["error"],
                          "quantile_probability_out_of_range")
         self.assertEqual(self.run_distribution("norm", {}, "pmf", x=0)["result"]["error"],
