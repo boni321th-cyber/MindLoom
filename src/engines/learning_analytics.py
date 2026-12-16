@@ -1,8 +1,8 @@
-"""Consent-gated, cohort-trained Bayesian Knowledge Tracing adapter.
+"""Shared, consent-gated learning-science capabilities.
 
-This is a shared learning-science capability, not a subject engine. It accepts
-only caller-supplied learner events and never reads or persists student data.
-Run it in an isolated learning-analytics worker, not the public API process.
+Cohort knowledge estimation uses pyBKT; online response-shift monitoring uses
+River ADWIN. These adapters accept caller-supplied events only and keep no
+persistent learner data. Run them in isolated workers, never in the public API.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class LearningAnalyticsInputError(ValueError):
 
 
 class LearningAnalyticsUnavailable(RuntimeError):
-    """Raised when the optional pyBKT worker dependencies are unavailable."""
+    """Raised when optional learning-science worker dependencies are unavailable."""
 
 
 _LIMITATIONS = (
@@ -100,11 +100,7 @@ def estimate_cohort_mastery(
     seed: int = 42,
     max_records: int = 5000,
 ) -> dict[str, Any]:
-    """Fit pyBKT on a consented cohort and return each learner-skill's latest state.
-
-    learner_id must be pseudonymous. skill_id is an opaque, caller-defined
-    identifier; no curriculum, topic names, or example records are bundled.
-    """
+    """Fit pyBKT on a consented cohort and return each learner-skill's latest state."""
     events = _validated_events(
         records, consent_confirmed=consent_confirmed, max_records=max_records
     )
@@ -122,14 +118,12 @@ def estimate_cohort_mastery(
     skill_ids = sorted({event["skill_id"] for event in events})
     skill_tokens = {skill: f"skill_{index:05d}" for index, skill in enumerate(skill_ids)}
     reverse_skill_tokens = {token: skill for skill, token in skill_tokens.items()}
-
-    frame_rows = [{
+    frame = pd.DataFrame([{
         "learner_id": event["learner_id"],
         "event_order": event["sequence"],
         "skill_token": skill_tokens[event["skill_id"]],
         "is_correct": event["correct"],
-    } for event in events]
-    frame = pd.DataFrame(frame_rows)
+    } for event in events])
     defaults = {
         "user_id": "learner_id",
         "order_id": "event_order",
@@ -140,8 +134,7 @@ def estimate_cohort_mastery(
     try:
         model = Model(seed=seed, num_fits=1, parallel=False)
         model.fit(data=frame, defaults=defaults)
-        predictions = model.predict(data=frame)
-        prediction_rows = predictions.to_dict(orient="records")
+        prediction_rows = model.predict(data=frame).to_dict(orient="records")
     except Exception as exc:
         raise LearningAnalyticsUnavailable(
             f"pyBKT cohort fitting or prediction failed ({type(exc).__name__})."
@@ -198,3 +191,76 @@ def estimate_cohort_mastery(
         "estimates": estimates,
         "limitations": _LIMITATIONS,
     }
+
+
+class OnlineResponseDriftMonitor:
+    """Detect shifts in one learner-skill response stream using River ADWIN.
+
+    Create one instance per pseudonymous learner + opaque skill pair. The
+    instance is in-memory only; the caller owns lifecycle, access control and
+    any permitted persistence. ADWIN detects distribution shifts in errors,
+    not the cause of a change or a learner's underlying ability.
+    """
+
+    def __init__(
+        self,
+        *,
+        learner_id: str,
+        skill_id: str,
+        consent_confirmed: bool,
+        delta: float = 0.002,
+        clock: int = 8,
+        grace_period: int = 30,
+    ) -> None:
+        if consent_confirmed is not True:
+            raise LearningAnalyticsInputError("Explicit learner-data consent is required.")
+        if not isinstance(learner_id, str) or not learner_id.strip() or len(learner_id) > 128:
+            raise LearningAnalyticsInputError("learner_id must be a pseudonymous ID (max 128 chars).")
+        if not isinstance(skill_id, str) or not skill_id.strip() or len(skill_id) > 128:
+            raise LearningAnalyticsInputError("skill_id must be an opaque ID (max 128 chars).")
+        if isinstance(delta, bool) or not isinstance(delta, (int, float)) or not math.isfinite(delta) or not 0 < delta < 1:
+            raise LearningAnalyticsInputError("delta must be a finite number between 0 and 1.")
+        if isinstance(clock, bool) or not isinstance(clock, int) or clock < 1:
+            raise LearningAnalyticsInputError("clock must be a positive integer.")
+        if isinstance(grace_period, bool) or not isinstance(grace_period, int) or grace_period < 10:
+            raise LearningAnalyticsInputError("grace_period must be an integer of at least 10.")
+
+        try:
+            from river import drift
+        except (ImportError, ModuleNotFoundError) as exc:
+            raise LearningAnalyticsUnavailable(
+                "Install requirements-optional/learning-science.txt in the isolated worker."
+            ) from exc
+
+        self._learner_id = learner_id.strip()
+        self._skill_id = skill_id.strip()
+        self._detector = drift.ADWIN(delta=float(delta), clock=clock, grace_period=grace_period)
+        self._observations = 0
+        self._correct = 0
+        self._grace_period = grace_period
+
+    def update(self, correct: bool, *, consent_confirmed: bool) -> dict[str, Any]:
+        """Add one response outcome and report observed error-shift signals."""
+        if consent_confirmed is not True:
+            raise LearningAnalyticsInputError("Explicit learner-data consent is required for every update.")
+        if not isinstance(correct, bool):
+            raise LearningAnalyticsInputError("correct must be a boolean.")
+        self._observations += 1
+        self._correct += int(correct)
+        self._detector.update(float(not correct))
+        drift_detected = bool(self._detector.drift_detected)
+        return {
+            "status": "drift_detected" if drift_detected else "monitoring",
+            "model": "river.ADWIN",
+            "observations": self._observations,
+            "observed_accuracy": self._correct / self._observations,
+            "observed_error_rate": 1.0 - (self._correct / self._observations),
+            "drift_detected": drift_detected,
+            "detector_ready": self._observations >= self._grace_period,
+            "signal_scope": "response_error_distribution",
+            "limitations": (
+                "A detected shift is a statistical alert, not proof of forgetting, "
+                "low ability, misconduct, or a specific cause. Review context and "
+                "collect more evidence before changing instruction."
+            ),
+        }
