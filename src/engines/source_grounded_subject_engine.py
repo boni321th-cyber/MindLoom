@@ -9,7 +9,7 @@ import hashlib
 import re
 from datetime import datetime, timezone
 from threading import RLock
-from typing import Any
+from typing import Any, Callable
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
 
@@ -19,8 +19,17 @@ _TOKEN = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
     """One subject-facing engine with traceable, review-gated source knowledge."""
 
-    def __init__(self, subject_id: str, display_name: str, version: str = "1.0") -> None:
+    def __init__(
+        self,
+        subject_id: str,
+        display_name: str,
+        version: str = "1.0",
+        *,
+        reviewer_authorizer: Callable[[str, str, bool, str], bool] | None = None,
+    ) -> None:
         super().__init__(subject_id, display_name, version)
+        # A trusted server boundary must inject authorization; default deny.
+        self._reviewer_authorizer = reviewer_authorizer
         self._knowledge: dict[str, dict[str, Any]] = {}
         self._knowledge_lock = RLock()
         self.declare_capability(CapabilitySpec(
@@ -130,18 +139,33 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
 
     def review_passage(self, passage_id: str, approved: bool, *, reviewer: str = "",
                        rationale: str = "") -> bool:
-        reviewer = str(reviewer).strip()
-        rationale = str(rationale).strip()
-        if not reviewer or not rationale:
+        if not isinstance(approved, bool):
+            return False
+        if not isinstance(passage_id, str) or not passage_id.strip() or len(passage_id) > 256:
+            return False
+        if not isinstance(reviewer, str) or not isinstance(rationale, str):
+            return False
+        reviewer = reviewer.strip()
+        rationale = rationale.strip()
+        if not reviewer or len(reviewer) > 160 or not rationale or len(rationale) > 1000:
+            return False
+        authorizer = self._reviewer_authorizer
+        if authorizer is None:
+            return False
+        try:
+            authorized = authorizer(reviewer, passage_id, approved, rationale)
+        except Exception:
+            return False
+        if authorized is not True:
             return False
         with self._knowledge_lock:
-            passage = self._knowledge.get(str(passage_id))
+            passage = self._knowledge.get(passage_id)
             if passage is None:
                 return False
             passage["review"] = {
                 "status": "approved" if approved else "rejected",
-                "reviewer": reviewer[:160],
-                "rationale": rationale[:1000],
+                "reviewer": reviewer,
+                "rationale": rationale,
                 "reviewed_at": datetime.now(timezone.utc).isoformat(),
             }
             return True
