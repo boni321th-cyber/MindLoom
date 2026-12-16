@@ -10,7 +10,7 @@ class OptionalLibraryManifestPolicyTests(unittest.TestCase):
         "science-core.txt", "chemistry.txt", "biology.txt",
         "data-analytics.txt", "language-nlp.txt", "documents-ocr.txt",
         "visualization.txt", "audio-worker.txt", "astronomy.txt",
-        "music.txt", "embedding-worker.txt", "engineering.txt",
+        "music.txt", "embedding-worker.txt", "engineering.txt", "geospatial.txt", "computer-vision.txt", "accessible-content.txt",
     }
 
     def test_all_optional_groups_exist_and_are_nonempty(self):
