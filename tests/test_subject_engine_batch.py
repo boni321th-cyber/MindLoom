@@ -86,6 +86,62 @@ class SubjectEnginePolicyTests(unittest.TestCase):
         approved = authorized_engine.execute("knowledge_search", {"query": "sample concept"})
         self.assertEqual(approved["result"]["status"], "evidence_found")
 
+
+    def test_all_twenty_five_engines_enforce_text_query_contract(self):
+        core = GlobalCore()
+        for subject in core.subjects:
+            with self.subTest(subject=subject):
+                result = core.route(subject, "domain_query", {"query": {"not": "text"}})
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status"], "execution_failed")
+                self.assertEqual(result["result"]["error"], "query_must_be_text")
+
+    def test_all_twenty_five_engines_expose_shared_source_capabilities(self):
+        core = GlobalCore()
+        for subject in core.subjects:
+            with self.subTest(subject=subject):
+                core.route(subject, "domain_query", {"query": "temporary contract check"})
+                manifest = core._instances[subject].capability_manifest()
+                ids = {row["capability_id"] for row in manifest}
+                self.assertTrue({"domain_query", "knowledge_search"}.issubset(ids))
+                self.assertTrue(all(row["state"] in {"available", "loaded", "disabled"}
+                                    for row in manifest))
+
+    def test_source_ingestion_rejects_coerced_and_oversized_fields(self):
+        engine = SourceGroundedSubjectEngine("test_domain", "Test Domain")
+        invalid = [
+            {"id": 12, "text": "valid text", "source": {"title": "Title", "locator": "p1"}},
+            {"id": "bad-text", "text": {"claim": "not text"}, "source": {"title": "Title", "locator": "p1"}},
+            {"id": "bad-title", "text": "valid text", "source": {"title": 123, "locator": "p1"}},
+            {"id": "bad-locator", "text": "valid text", "source": {"title": "Title", "locator": []}},
+            {"id": "bad-url", "text": "valid text", "source": {"title": "Title", "locator": "p1", "url": ["url"]}},
+            {"id": "too-long", "text": "x" * 200001, "source": {"title": "Title", "locator": "p1"}},
+        ]
+        result = engine.ingest_source_passages(invalid)
+        self.assertEqual(result["accepted"], 0)
+        self.assertEqual(result["rejected"], len(invalid))
+        self.assertEqual(result["stored"], 0)
+
+    def test_document_ingestion_rejects_boolean_page_and_non_text_page_content(self):
+        engine = SourceGroundedSubjectEngine("test_domain", "Test Domain")
+        digest = "a" * 64
+        result = engine.ingest_document_result({
+            "ok": True,
+            "source": {"subject": "test_domain", "title": "Temporary source",
+                       "sha256": digest, "filename": "temporary.pdf"},
+            "pages": [
+                {"status": "extracted", "page": True, "text": "boolean page"},
+                {"status": "extracted", "page": 2, "text": ["not", "text"]},
+                {"status": "extracted", "page": 3, "text": "valid temporary page content"},
+            ],
+        })
+        self.assertEqual(result["accepted"], 1)
+        self.assertEqual(result["rejected"], 2)
+        self.assertEqual(result["auto_approved"], False)
+        stored = engine._knowledge[f"{digest}:page:3"]
+        self.assertEqual(stored["source"]["filename"], "temporary.pdf")
+        self.assertIsNone(stored["review"])
+
     def test_source_review_fails_closed_for_bad_or_failing_authorizer(self):
         def broken_authorizer(*args):
             raise RuntimeError("authorization unavailable")
