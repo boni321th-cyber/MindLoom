@@ -47,3 +47,17 @@ Browser packages and external APIs are not checked by Python module discovery.
    merely because it appears in a manifest or readiness response.
 
 No curriculum chapters, topics or sample knowledge are bundled by this module.
+
+
+## Advanced optional groups
+
+The 2026-12-16 extension adds:
+- `learning-science`: pyBKT and River, routed to an isolated learning analytics worker.
+- `multimodal-models`: Transformers ecosystem, isolated model worker.
+- `animation-rendering`: Manim and SVG renderers, animation worker.
+- `notebook-sandbox`: Jupyter tooling, isolated ephemeral code execution only.
+- `readability-accessibility`: textstat and Unicode/bidirectional text helpers.
+
+The subject-filtered `GET /api/health/libraries?subject=<canonical-id>` endpoint
+returns the same inventory with a subject filter. This remains package
+discoverability, not proof of adapter integration or production readiness.
