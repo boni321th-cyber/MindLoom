@@ -446,6 +446,30 @@ class SubjectEngineBatchTests(unittest.TestCase):
         self.assertEqual(result["rejected"], 2)
         self.assertFalse(result["auto_approved"])
 
+    def test_review_rejects_non_text_audit_identity_and_rationale(self):
+        engine = BiologyEngine()
+        engine.ingest_source_passages([{
+            "id": "strict-review", "text": "A temporary test passage.",
+            "source": {"title": "Temporary test source", "locator": "page 1"},
+        }])
+        self.assertFalse(engine.review_passage(123, True, reviewer="Reviewer",
+                                               rationale="Reason"))
+        self.assertFalse(engine.review_passage("strict-review", True, reviewer=object(),
+                                               rationale="Reason"))
+        self.assertFalse(engine.review_passage("strict-review", True, reviewer="Reviewer",
+                                               rationale=object()))
+        self.assertEqual(engine.coverage()["pending_passages"], 1)
+
+    def test_ingestion_rejects_non_text_optional_provenance_fields(self):
+        engine = BiologyEngine()
+        result = engine.ingest_source_passages([{
+            "id": "bad-provenance", "text": "Temporary test passage.",
+            "source": {"title": "Reference", "locator": "page 1", "publisher": {"name": "fake"}},
+        }])
+        self.assertEqual(result["accepted"], 0)
+        self.assertEqual(result["rejected"], 1)
+        self.assertEqual(engine.coverage()["total_passages"], 0)
+
     def test_domain_query_bounds_search_term_count(self):
         engine = BiologyEngine()
         query = " ".join(f"term{index}" for index in range(257))
