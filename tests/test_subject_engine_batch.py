@@ -8,7 +8,8 @@ from src.engines.economics_engine import EconomicsEngine
 from src.engines.electronics_engine import ElectronicsEngine
 from src.engines.english_engine import EnglishEngine
 from src.engines.geography_engine import GeographyEngine
-from src.engines.global_core import GlobalCore\nfrom src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.global_core import GlobalCore
+from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 from src.engines.ict_engine import ICTEngine
 from src.engines.mathematics_engine import MathematicsEngine
 from src.engines.music_engine import MusicEngine
