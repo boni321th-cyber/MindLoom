@@ -5,6 +5,7 @@ No hardcoded place database, chapter list or sample geographic facts are bundled
 from __future__ import annotations
 
 import math
+from typing import Callable
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
@@ -77,8 +78,11 @@ def _polygon_area(payload: dict) -> dict:
 class GeographyEngine(SourceGroundedSubjectEngine):
     """One Geography engine; source knowledge and general geospatial calculations."""
 
-    def __init__(self) -> None:
-        super().__init__("geography", "Geography", version="1.1.0")
+    def __init__(self, *, reviewer_authorizer: Callable[[str, str, bool, str], bool] | None = None) -> None:
+        super().__init__(
+            "geography", "Geography", version="1.1.0",
+            reviewer_authorizer=reviewer_authorizer,
+        )
         self.declare_capability(CapabilitySpec(
             "great_circle_distance", "Calculate spherical great-circle distance and initial bearing",
             lambda: _distance, ("lat1", "lon1", "lat2", "lon2"), version="1.0.0"))
