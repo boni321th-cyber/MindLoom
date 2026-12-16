@@ -632,3 +632,25 @@ dependency to the shared source-grounded base. Its default remains deny-all;
 the unit test uses an isolated test-only authorizer. This repairs the
 authorization-policy integration regression without reopening unauthenticated
 source approval.
+
+
+## Subject engine capability audit (2026-12-16)
+
+MindLoom currently registers 25 dedicated subject engines. Registration is not
+the same as expert-level coverage. The audited inventory and exact implemented
+capability IDs are documented in
+`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`. Twelve engines currently provide
+shared source-grounded retrieval but no dedicated domain-specific capability;
+the remaining engines also have narrow, selected tool coverage. The next
+engineering batches should expand actual sector capabilities and test their
+correctness rather than adding more empty registrations or optional packages.
+
+### Shared reviewer authorization injection
+
+The source-grounded base now exposes a trusted server-side reviewer-policy
+configuration method. `GlobalCore` can inject a subject-scoped authorization
+callback into all lazily-created subject engines. The default remains
+deny-all. The callback receives subject ID, reviewer, passage ID, decision and
+rationale, and must return literal `True`. This is dependency injection only:
+there is still no authenticated public approval route. See
+`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`.
