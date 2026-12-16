@@ -118,3 +118,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .chat-sidebar>.workspace-brand,.chat-sidebar>.chat-footer{position:relative;flex-shrink:0}
 .chat-sidebar>.sidebar-scroll{flex:1;min-height:0;overflow:auto}
 @media(max-width:680px){.chat-footer{padding:8px 12px 10px}.composer textarea{min-height:48px}.subject-picker select{height:24px;font-size:10px}}
+
+
+/* Make missing Supabase deployment configuration visible instead of hiding auth. */
+.auth-config-notice{padding:14px;border:1px solid #ead7a5;border-radius:12px;background:#fffaf0;color:#6b531c;font-size:13px;line-height:1.6}
+.auth-config-notice strong{display:block;font-size:14px;margin-bottom:6px;color:#59420f}
+.auth-config-notice p{margin:5px 0}
+.auth-config-notice .subtle{color:#81704b}
