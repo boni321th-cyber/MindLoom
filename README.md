@@ -602,3 +602,15 @@ Install `requirements-optional/learning-science.txt` only in a dedicated, isolat
 ### Online response-shift monitoring
 
 The shared learning-science adapter also exposes `OnlineResponseDriftMonitor`, a River ADWIN-backed, in-memory monitor for one pseudonymous learner + opaque skill response stream. It reports observed accuracy/error rate and statistical response-distribution shift alerts. Alerts do not prove forgetting or identify causes. State is not persisted and the caller owns consent, lifecycle, authorization and retention. See `docs/SHARED_LEARNING_ANALYTICS.md`.
+
+
+### Held-out prediction calibration
+
+The shared learning-analytics module exposes
+`evaluate_prediction_calibration` for consented, caller-supplied held-out
+probability forecasts. It reports Brier score, log loss, equal-width reliability
+bins and expected calibration error. The caller must explicitly confirm
+out-of-sample provenance; this is a contract, not an independently verified
+guarantee. Do not evaluate pyBKT in-sample predictions as unbiased calibration.
+The evaluator stores nothing and is not a public API endpoint. See
+`docs/SHARED_LEARNING_ANALYTICS.md`.
