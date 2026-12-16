@@ -939,13 +939,18 @@ def propositional_argument_validity(p: dict[str, Any]) -> dict[str, Any]:
         if not 1 <= len(variables) <= 8:
             raise ValueError("combined_argument_requires_1_to_8_variables")
         counterexamples = []
+        table_maps = [
+            {tuple(row[name] for name in table["variables"]): row["result"]
+             for row in table["rows"]}
+            for table in tables
+        ]
         for mask in range(1 << len(variables)):
             env = tuple(bool((mask >> (len(variables) - i - 1)) & 1)
                         for i in range(len(variables)))
             values = []
-            for table, source_variables in zip(tables, [t["variables"] for t in tables]):
+            for table_map, source_variables in zip(table_maps, [t["variables"] for t in tables]):
                 key = tuple(env[variables.index(v)] for v in source_variables)
-                values.append(table[key])
+                values.append(table_map[key])
             if all(values[:-1]) and not values[-1]:
                 counterexamples.append({**dict(zip(variables, env)), "premises": values[:-1],
                                         "conclusion": values[-1]})
