@@ -282,7 +282,13 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
             if argument_key == "q" and not 0 <= value <= 1:
                 return {"ok": False, "error": "quantile_probability_out_of_range"}
             numeric_arguments.append(value)
-        result = getattr(distribution, operation)(numeric_arguments)
+        # SciPy discrete CDF/SF may return NaN for fractional x; the mathematical
+        # event X <= x is equivalent to X <= floor(x) for integer-valued X.
+        evaluation_arguments = (
+            [float(int(value // 1)) for value in numeric_arguments]
+            if discrete and operation in {"cdf", "sf"} else numeric_arguments
+        )
+        result = getattr(distribution, operation)(evaluation_arguments)
         if hasattr(result, "tolist"):
             result = result.tolist()
         if not isinstance(result, list):
