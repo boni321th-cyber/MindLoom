@@ -80,7 +80,7 @@ authorization must use trusted server-side roles, never user-editable metadata.
 
 ## Benchmarking
 
-The manual live benchmark covers 100 complex prompts across ten subject contexts (10 per context). It requires the GitHub Actions secret GROQ_API_KEY. A valid structured response is not equivalent to verified factual accuracy; the generated report explicitly requires human subject review.
+The live lesson benchmark covers 145 ephemeral prompts across all 25 registered subject contexts (10 prompts for each of the original ten contexts and 3 for each of the additional fifteen). It requires the GitHub Actions secret `GROQ_API_KEY`. It exercises the shared lesson generator, not each subject engine implementation; a valid structured response is not verified factual accuracy.
 
 ## Supabase migration and environment
 
@@ -131,7 +131,7 @@ role or server key fails closed.
 
 Configure Auth email confirmation and production redirect URLs in the Supabase
 Auth dashboard. Never commit secrets or expose service-role keys in browser
-code. The 100-topic live AI benchmark remains a separate manual workflow.
+code. The 145-prompt live AI lesson benchmark remains a separate manual workflow.
 
 A follow-up migration, `supabase/migrations/20261216043000_mindloom_general_subject_sessions.sql`,
 allows the shared Global AI Engine's general-topic lessons to be stored without
@@ -705,8 +705,8 @@ science-core dependency for the Render API.
 
 ## Learning-quality benchmark (2026-12-16)
 
-The live lesson benchmark now evaluates all 25 subject contexts (100 existing
-prompts plus 45 additional ephemeral prompts; 145 total). It calls
+The live lesson benchmark evaluates all 25 subject contexts (100 prompts across
+the original ten contexts plus 45 additional ephemeral prompts; 145 total). It calls
 `AIEngine.generate_lesson`, the actual shared lesson-generation path, rather
 than the generic response API. Subject-engine registration is reported
 separately and is explicitly not represented as subject-engine execution.
@@ -719,7 +719,7 @@ independent 0–4 expert-review rubric covering factual accuracy, completeness,
 reasoning, level fit, examples, misconceptions, active recall, spoken
 language, board/visual quality and source honesty.
 
-The report explicitly marks that student learning gain is not measured.
+Unit tests assert that benchmark prompt coverage exactly matches the 25 registered subject-engine names, that all 145 prompts are assigned once, and that malformed lesson shapes fail safely. The report explicitly marks that student learning gain is not measured.
 Demonstrating learning effectiveness requires expert review and controlled
 student pre/post assessment (ideally with a comparison group), not only a
 successful model response. Run with
