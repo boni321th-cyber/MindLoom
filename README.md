@@ -102,3 +102,38 @@ key.
 
 
 A second database migration, `supabase/migrations/20261216041230_mindloom_admin_foreign_key_indexes.sql`, adds indexes to the admin audit and platform-settings foreign keys.
+
+## Supabase authentication and student progress
+
+The Next.js frontend uses the pinned `@supabase/supabase-js` package for
+email/password sign-up, sign-in, session refresh and sign-out. It uses only the
+browser-safe publishable key. The API validates each bearer access token with
+Supabase Auth before using the student's JWT against PostgREST; RLS remains the
+row-ownership boundary.
+
+Authenticated lesson requests save a `learning_sessions` row and a
+`lesson_started` event. The student dashboard reads the student's own profile,
+sessions, skill mastery, error patterns and recommendations. Students can mark
+their own sessions complete. Assessment and mastery records remain trusted
+server-only; this implementation does not invent scores from lesson generation.
+
+## Admin authorization
+
+The admin API requires a verified Auth user with server-managed
+`app_metadata.role = "admin"`. It never trusts user-editable `user_metadata`.
+Admin overview queries additionally require `SUPABASE_SERVICE_ROLE_KEY` on the
+backend host only. Grant the app_metadata role only through a trusted Supabase
+administrator workflow; refresh the user's session after the change. Missing
+role or server key fails closed.
+
+## Environment variables
+
+- Next.js/Vercel: `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- FastAPI: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
+- Admin-only FastAPI secret: `SUPABASE_SERVICE_ROLE_KEY`.
+- Existing AI/CORS: `GROQ_API_KEY`, `MINDLOOM_ALLOWED_ORIGINS`.
+
+Configure Auth email confirmation and production redirect URLs in the Supabase
+Auth dashboard. Never commit secrets or expose service-role keys in browser
+code. The 100-topic live AI benchmark remains a separate manual workflow.
