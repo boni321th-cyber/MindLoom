@@ -81,3 +81,17 @@ A focused regression audit found three correctness gaps in implemented tools:
 
 Regression tests cover malformed types, fractional and non-finite MIDI values,
 RNA normalization, ambiguous bases and positive/invalid derived resistance.
+
+
+## Strict input-contract regression batch (2026-12-16)
+
+A further audit found that the Mathematics wrapper and the symbolic solver
+silently converted non-text equations into strings. The ICT Boolean-expression
+handler did the same for arbitrary objects. These conversions can obscure
+caller bugs and create misleading error behavior. Both layers of the
+Mathematics path now require an actual string, and the ICT expression parser
+also requires text before tokenization. Valid equation solving and truth-table
+evaluation remain covered by positive regression cases.
+
+Tests: `tests/test_engine_input_contracts.py`. These checks use ephemeral
+invalid values only and add no stored examples, topics or curriculum.
