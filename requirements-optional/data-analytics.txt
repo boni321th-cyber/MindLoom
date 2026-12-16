@@ -3,3 +3,4 @@ pandas>=2.2,<4
 statsmodels>=0.14,<1
 scikit-learn>=1.5,<2
 networkx>=3.3,<4
+pingouin>=0.5.5,<1
