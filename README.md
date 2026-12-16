@@ -85,3 +85,17 @@ authorization must use trusted server-side roles, never user-editable metadata.
 ## Benchmarking
 
 The manual live benchmark covers 100 complex prompts across ten subject contexts (10 per context). It requires the GitHub Actions secret GROQ_API_KEY. A valid structured response is not equivalent to verified factual accuracy; the generated report explicitly requires human subject review.
+
+
+## Supabase migration and environment
+
+The student-data access hardening migration is tracked at
+`supabase/migrations/20261216041131_mindloom_rls_access_hardening.sql`.
+It removes anonymous table privileges, limits authenticated student writes to
+their own profile/session/activity rows, and reserves assessment, mastery,
+weakness, recommendation and admin-table writes for trusted server-side code.
+
+Copy `.env.example` to `.env` for local configuration. Configure production
+values in the hosting provider's environment settings. Never commit real
+provider keys. The browser must never receive a Supabase service-role or secret
+key.
