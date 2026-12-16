@@ -51,3 +51,18 @@ GitHub Actions runs Python unit tests and a Next.js production build on pushes
 to main. Live model benchmarks are separate because they require a configured
 model secret and incur provider usage. Report benchmark totals and pass rates
 only after a completed run.
+
+
+## Review authorization boundary
+
+Source passage review is default-deny. A reviewer name and rationale are not
+authentication. `SourceGroundedSubjectEngine` accepts an optional
+`reviewer_authorizer` callback from a trusted server-side boundary; it must
+return the literal boolean `True` for the reviewer, passage, decision and
+rationale. Missing callbacks, false/non-boolean results and callback exceptions
+reject the review. The callback must validate an authenticated reviewer and
+permission for the relevant subject/document. Never inject a client-controlled
+callback or treat user-supplied reviewer text as identity.
+
+The current public API does not expose passage approval. Until an authenticated
+reviewer workflow injects this authorizer, imported passages remain pending.
