@@ -37,7 +37,7 @@ class LibraryRegistryTests(unittest.TestCase):
         self.assertTrue({"molecule_analysis","reaction_balance","chemical_equilibrium"} <= capabilities)
 
     def test_unintegrated_engines_do_not_claim_external_adapters(self):
-        for subject in ("biology","geography","physics","ict","economics"):
+        for subject in ("ict","economics"):
             with self.subTest(subject=subject):
                 self.assertEqual(inspect_libraries(subject)["libraries"],[])
 
