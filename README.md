@@ -66,7 +66,6 @@ Before replacing the old `main` branch, its previous head was preserved in:
 
 This backup is retained for recovery and historical reference.
 
-
 ## Engine architecture policy
 
 MindLoom uses exactly three dedicated subject engines: Mathematics, Physics,
@@ -81,11 +80,9 @@ Student data is stored in Supabase with Row Level Security. Use only publishable
 keys in browser code; service-role/secret keys must remain server-side. Admin
 authorization must use trusted server-side roles, never user-editable metadata.
 
-
 ## Benchmarking
 
 The manual live benchmark covers 100 complex prompts across ten subject contexts (10 per context). It requires the GitHub Actions secret GROQ_API_KEY. A valid structured response is not equivalent to verified factual accuracy; the generated report explicitly requires human subject review.
-
 
 ## Supabase migration and environment
 
@@ -99,7 +96,6 @@ Copy `.env.example` to `.env` for local configuration. Configure production
 values in the hosting provider's environment settings. Never commit real
 provider keys. The browser must never receive a Supabase service-role or secret
 key.
-
 
 A second database migration, `supabase/migrations/20261216041230_mindloom_admin_foreign_key_indexes.sql`, adds indexes to the admin audit and platform-settings foreign keys.
 
@@ -196,3 +192,19 @@ The follow-up migration `supabase/migrations/20261216050500_mindloom_adaptive_re
 keeps roadmap recommendations aligned with changing mastery: low mastery prompts
 practice; once the learner improves, the low-mastery recommendation is completed;
 and sustained mastery can produce a next-topic recommendation.
+
+## Vercel deployment preflight
+
+The GitHub Actions workflow now installs the exact API requirements and imports
+`api.index:app` before running the unit tests. It verifies that the FastAPI
+entry point exports the health, lesson, progress and assessment routes, so
+Python import or missing-route failures are caught before relying on a Vercel
+deployment. The Next.js production build runs as a separate CI job.
+
+A successful CI build is not the same as a live Vercel deployment. The Vercel
+project must be linked to this repository with `main` as its production branch,
+and production environment variables must be configured in Vercel. The Vercel
+account currently has no visible project for this repository; project creation
+was denied by the connected Vercel account's permissions. Do not mark production
+deployment complete until a Vercel deployment reaches READY and the live
+`/api/health` endpoint confirms the configured AI and Supabase services.
