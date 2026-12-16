@@ -30,9 +30,9 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
             "arts_design": {"color_contrast", "hsl_color_harmony"},
             "business_management": {"break_even_analysis", "unit_economics", "discounted_cash_flow"},
             "engineering": {"axial_member_analysis", "simply_supported_beam_center_load"},
-            "health_sports_science": {"session_training_load"},
-            "history": {"chronology_audit"},
-            "law": {"legal_citation_completeness"},
+            "health_sports_science": {"session_training_load", "weekly_training_load_summary"},
+            "history": {"chronology_audit", "timeline_interval_analysis"},
+            "law": {"legal_citation_completeness", "irac_structure_check"},
             "philosophy_ethics": {"argument_structure", "propositional_truth_table"},
             "political_science": {"dhondt_seat_allocation", "largest_remainder_allocation"},
             "psychology": {"likert_scale_score", "cronbach_alpha"},
@@ -339,6 +339,46 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
             "total_liabilities": 1, "total_equity": 1,
             "revenue": 1, "cost_of_goods_sold": 0,
             "operating_income": 1, "net_income": 1,
+        })
+
+
+    def test_weekly_training_load_monotony_and_constant_load_boundary(self):
+        result = self.run_tool("health_sports_science", "weekly_training_load_summary", {
+            "daily_loads": [100, 0, 100, 0, 100, 0, 100],
+        })
+        self.assertEqual(result["weekly_load"], 400)
+        self.assertGreater(result["training_monotony"], 0)
+        self.assertIsNotNone(result["training_strain"])
+        constant = self.run_tool("health_sports_science", "weekly_training_load_summary", {
+            "daily_loads": [50] * 7,
+        })
+        self.assertIsNone(constant["training_monotony"])
+        self.assertIsNone(constant["training_strain"])
+        self.fail_tool("health_sports_science", "weekly_training_load_summary", {
+            "daily_loads": [10] * 6,
+        })
+
+    def test_timeline_interval_handles_leap_day_and_reversed_dates(self):
+        result = self.run_tool("history", "timeline_interval_analysis", {
+            "start_date": "2024-02-28", "end_date": "2024-03-01",
+        })
+        self.assertEqual(result["elapsed_days"], 2)
+        self.assertEqual(result["inclusive_calendar_days"], 3)
+        self.fail_tool("history", "timeline_interval_analysis", {
+            "start_date": "2024-03-01", "end_date": "2024-02-28",
+        })
+
+    def test_irac_structure_checks_presence_without_claiming_legal_validity(self):
+        result = self.run_tool("law", "irac_structure_check", {
+            "issue": "Whether the stated conduct meets the supplied rule.",
+            "rule": "Use the rule provided by the relevant authority.",
+            "application": "Apply each element to the stated facts.",
+            "conclusion": "State a qualified conclusion based on the analysis.",
+        })
+        self.assertTrue(result["structure_complete"])
+        self.assertIn("does not identify governing law", result["limitations"])
+        self.fail_tool("law", "irac_structure_check", {
+            "issue": "Issue", "rule": "", "application": "Apply", "conclusion": "Conclusion",
         })
 
 
