@@ -195,7 +195,7 @@ def chronology_audit(p: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("event_must_be_object")
             label = _text(event.get("label"), f"event_{index}_label", maximum=240)
             raw_date = _text(event.get("date"), f"event_{index}_date", maximum=10)
-            if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", raw_date):
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date):
                 raise ValueError("event_date_must_be_iso_yyyy_mm_dd")
             try:
                 parsed = date.fromisoformat(raw_date)
