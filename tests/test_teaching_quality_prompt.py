@@ -61,5 +61,18 @@ class TeachingQualityPromptTests(unittest.TestCase):
         self.assertIn("omit for other task types", solve_prompt)
         self.assertIn("one practice question", explain_prompt)
 
+    def test_prompt_uses_requested_language_terminology(self):
+        system, prompt = self.engine._build_prompt(
+            "biology", "explain a biological concept", "English", "beginner"
+        )
+        self.assertIn("accurate, natural terminology in the requested language", prompt)
+        self.assertIn("For Bengali, prefer", prompt)
+
+    def test_direct_tasks_are_not_forced_to_start_with_lesson_motivation(self):
+        _, prompt = self.engine._build_prompt(
+            "mathematics", "calculate this expression", "English", "beginner", intent="calculate"
+        )
+        self.assertIn("For solve, calculate, translate, create or other direct tasks, begin with the requested task instead", prompt)
+
 if __name__ == "__main__":
     unittest.main()
