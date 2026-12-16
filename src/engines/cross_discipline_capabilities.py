@@ -59,12 +59,6 @@ def financial_ratios(p: dict[str, Any]) -> dict[str, Any]:
         if not all(math.isfinite(value) for value in ratios.values()):
             raise ValueError("derived_result_not_finite")
         return {"ok": True, "ratios": ratios, "definitions": {
-            "current_ratio": v["current_assets"] / v["current_liabilities"],
-            "debt_to_equity": v["total_liabilities"] / v["total_equity"],
-            "gross_margin": (v["revenue"] - v["cost_of_goods_sold"]) / v["revenue"],
-            "operating_margin": v["operating_income"] / v["revenue"],
-            "net_margin": v["net_income"] / v["revenue"],
-        }, "definitions": {
             "current_ratio": "current assets / current liabilities",
             "debt_to_equity": "total liabilities / total equity",
             "gross_margin": "(revenue - cost of goods sold) / revenue",
