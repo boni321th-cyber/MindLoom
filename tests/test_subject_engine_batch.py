@@ -8,7 +8,7 @@ from src.engines.economics_engine import EconomicsEngine
 from src.engines.electronics_engine import ElectronicsEngine
 from src.engines.english_engine import EnglishEngine
 from src.engines.geography_engine import GeographyEngine
-from src.engines.global_core import GlobalCore
+from src.engines.global_core import GlobalCore\nfrom src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 from src.engines.ict_engine import ICTEngine
 from src.engines.mathematics_engine import MathematicsEngine
 from src.engines.music_engine import MusicEngine
@@ -20,12 +20,15 @@ class SubjectEnginePolicyTests(unittest.TestCase):
     EXPECTED_SUBJECTS = {
         "mathematics", "physics", "chemistry", "biology", "geography", "ict",
         "economics", "statistics", "electronics", "astronomy", "english", "bangla", "music",
+        "history", "computer_science", "business_management", "accounting_finance",
+        "psychology", "sociology_anthropology", "political_science", "philosophy_ethics",
+        "law", "engineering", "health_sports_science", "arts_design",
     }
 
     def test_all_thirteen_subject_engines_are_registered(self):
         core = GlobalCore()
         self.assertEqual(set(core.subjects), self.EXPECTED_SUBJECTS)
-        self.assertEqual(set(core.global_ai_subjects), {"general", "history", "science"})
+        self.assertEqual(set(core.global_ai_subjects), {"general", "science"})
 
     def test_every_subject_routes_to_its_own_lazy_engine(self):
         core = GlobalCore()
@@ -35,6 +38,34 @@ class SubjectEnginePolicyTests(unittest.TestCase):
                 self.assertTrue(result.get("subject") == subject)
                 self.assertNotEqual(result.get("status"), "global_ai_required")
         self.assertEqual(set(core.health()["instantiated_subjects"]), self.EXPECTED_SUBJECTS)
+
+    def test_new_twelve_subject_engines_are_registered_and_source_gated(self):
+        new_subjects = {
+            "history", "computer_science", "business_management", "accounting_finance",
+            "psychology", "sociology_anthropology", "political_science", "philosophy_ethics",
+            "law", "engineering", "health_sports_science", "arts_design",
+        }
+        for subject in new_subjects:
+            with self.subTest(subject=subject):
+                result = GlobalCore().route(subject, "domain_query", {"query": "Temporary test question"})
+                self.assertTrue(result["ok"])
+                self.assertEqual(result["result"]["status"], "no_approved_evidence")
+                self.assertEqual(result["result"]["approved_passage_count"], 0)
+
+    def test_unreviewed_passages_are_not_retrieved(self):
+        engine = SourceGroundedSubjectEngine("test_domain", "Test Domain")
+        engine.ingest_source_passages([{
+            "id": "temporary-only",
+            "text": "A temporary sample concept for isolated testing.",
+            "source": {"title": "Temporary test source", "locator": "page 1"},
+        }])
+        pending = engine.execute("knowledge_search", {"query": "sample concept"})
+        self.assertEqual(pending["result"]["status"], "no_approved_evidence")
+        self.assertTrue(engine.review_passage(
+            "temporary-only", True, reviewer="automated-test", rationale="Exercise review gate"
+        ))
+        approved = engine.execute("knowledge_search", {"query": "sample concept"})
+        self.assertEqual(approved["result"]["status"], "evidence_found")
 
     def test_aliases_route_to_canonical_subject_engines(self):
         core = GlobalCore()
