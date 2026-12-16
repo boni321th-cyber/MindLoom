@@ -1,4 +1,4 @@
-"""Live, sequential topic benchmark for MindLoom's three dedicated subject engines and the shared Global AI Engine.
+"""Live, sequential lesson benchmark across 25 subject contexts using the shared lesson generator.
 
 Run with GROQ_API_KEY set:
     python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json
@@ -168,14 +168,22 @@ _LEVEL_STEP_RANGES = {"beginner": (8,11), "intermediate": (6,8), "advanced": (5,
 
 def assess_lesson_structure(lesson, level):
     """Mechanical shape checks only; not a factual or learning-gain score."""
+    if level not in _LEVEL_STEP_RANGES:
+        raise ValueError("unsupported_level")
     low, high = _LEVEL_STEP_RANGES[level]
     steps = lesson.get("steps", []) if isinstance(lesson, dict) else []
+    if not isinstance(steps, list):
+        steps = []
+    final_step = steps[-1] if steps and isinstance(steps[-1], dict) else {}
+    final_draw = final_step.get("draw") if isinstance(final_step.get("draw"), dict) else {}
+    final_say = final_step.get("say", "")
+    final_board = final_draw.get("content", "")
     checks = {
-      "title_present": bool(isinstance(lesson, dict) and str(lesson.get("title","")).strip()),
+      "title_present": bool(isinstance(lesson, dict) and isinstance(lesson.get("title"), str) and lesson["title"].strip()),
       "level_step_count": low <= len(steps) <= high,
       "spoken_explanation_each_step": bool(steps) and all(isinstance(s,dict) and isinstance(s.get("say"),str) and s["say"].strip() for s in steps),
-      "board_content_each_step": bool(steps) and all(isinstance(s,dict) and isinstance(s.get("draw"),dict) and str(s["draw"].get("content","")).strip() for s in steps),
-      "final_step_is_question": bool(steps) and ("?" in str(steps[-1].get("say","")) or "?" in str(steps[-1].get("draw",{}).get("content","")) or "？" in str(steps[-1].get("say","")) or "？" in str(steps[-1].get("draw",{}).get("content",""))),
+      "board_content_each_step": bool(steps) and all(isinstance(s,dict) and isinstance(s.get("draw"),dict) and isinstance(s["draw"].get("content"), str) and s["draw"]["content"].strip() for s in steps),
+      "final_step_is_question": bool(steps) and ("?" in str(final_say) or "?" in str(final_board) or "？" in str(final_say) or "？" in str(final_board)),
     }
     return {"checks":checks,"score":sum(checks.values()),"max_score":5,
             "score_semantics":"structure_only_not_factual_accuracy_or_learning_gain",
@@ -204,7 +212,10 @@ def main() -> int:
     core=GlobalCore()
     all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
     report={"created_at":datetime.now(timezone.utc).isoformat(),
-      "benchmark_version":"2.0","mode":"lesson_structure_plus_human_review",
+      "benchmark_version":"2.1","mode":"lesson_structure_plus_human_review",
+      "prompt_count":sum(len(questions) for questions in all_cases.values()),
+      "subjects_with_prompt_coverage":sorted(all_cases),
+      "subjects_without_prompt_coverage":sorted(set(core.subjects)-set(all_cases)),
       "subject_count":len(all_cases),"registered_engine_count":len(core.subjects),
       "registered_engines":list(core.subjects),"lesson_generator":"AIEngine.generate_lesson",
       "scope_note":"This measures the shared AI lesson generator. Subject-engine registration is not execution. Automated scores assess structure only. Factual correctness needs independent subject-expert review; actual learning gain needs student pre/post assessment.",
