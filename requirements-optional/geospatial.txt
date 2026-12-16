@@ -1,0 +1,6 @@
+# Geospatial worker dependencies; native GIS wheels and projection data need validation.
+geopandas>=1.0,<2
+shapely>=2.0,<3
+rasterio>=1.4,<2
+cartopy>=0.23,<1
+xarray>=2024.10
