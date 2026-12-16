@@ -758,3 +758,15 @@ instead of fabricating output. These are test-only inputs, not curriculum or
 student data. See `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for exact scope and
 limitations. A passing integration test is not evidence of complete
 sector-wide expertise.
+
+
+### Subject-engine edge-case regression batch (2026-12-16)
+
+A targeted review of the deterministic capability handlers found and fixed
+three correctness gaps: Biology no longer stringifies arbitrary objects as
+DNA sequences; Music rejects fractional/non-finite MIDI note values instead
+of silently truncating them; Electronics rejects zero or negative resistance
+derived from voltage/current inputs. Dedicated regression tests cover these
+cases and the valid boundary paths. These fixes narrow accepted inputs rather
+than guessing user intent. See `tests/test_engine_edge_cases.py` and
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`.
