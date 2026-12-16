@@ -9,7 +9,11 @@ from src.engines.symbolic_math_executor import SymbolicMathExecutor
 
 
 def _solve(p: dict[str, Any]) -> dict[str, Any]:
-    result = SymbolicMathExecutor().solve(str(p.get("equation", "")))
+    equation = p.get("equation")
+    if not isinstance(equation, str):
+        return {"ok": False, "status": "invalid_input",
+                "error": "equation_must_be_text"}
+    result = SymbolicMathExecutor().solve(equation)
     if not result.get("ok"):
         return result
     return {
