@@ -8,6 +8,7 @@ from src.engines.learning_analytics import (
     LearningAnalyticsUnavailable,
     OnlineResponseDriftMonitor,
     estimate_cohort_mastery,
+    evaluate_prediction_calibration,
 )
 
 
@@ -164,3 +165,63 @@ class LearningAnalyticsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_calibration_metrics_for_perfect_predictions(self):
+        records = [
+            {"predicted_probability": 0.0, "actual": False},
+            {"predicted_probability": 1.0, "actual": True},
+            {"predicted_probability": 0.1, "actual": False},
+            {"predicted_probability": 0.9, "actual": True},
+        ]
+        result = evaluate_prediction_calibration(
+            records, consent_confirmed=True, out_of_sample_confirmed=True, bins=10
+        )
+        self.assertEqual(result["status"], "evaluated")
+        self.assertEqual(result["observations"], 4)
+        self.assertAlmostEqual(result["brier_score"], 0.005)
+        self.assertGreater(result["log_loss"], 0)
+        self.assertGreaterEqual(result["expected_calibration_error"], 0)
+        self.assertEqual(len(result["reliability_bins"]), 10)
+
+    def test_calibration_requires_consent_and_held_out_predictions(self):
+        records = [{"predicted_probability": 0.7, "actual": True}]
+        with self.assertRaises(LearningAnalyticsInputError):
+            evaluate_prediction_calibration(
+                records, consent_confirmed=False, out_of_sample_confirmed=True
+            )
+        with self.assertRaises(LearningAnalyticsInputError):
+            evaluate_prediction_calibration(
+                records, consent_confirmed=True, out_of_sample_confirmed=False
+            )
+
+    def test_calibration_rejects_nan_infinity_and_out_of_range(self):
+        for probability in (float("nan"), float("inf"), -0.1, 1.1, True):
+            with self.subTest(probability=probability):
+                with self.assertRaises(LearningAnalyticsInputError):
+                    evaluate_prediction_calibration(
+                        [{"predicted_probability": probability, "actual": 1}],
+                        consent_confirmed=True, out_of_sample_confirmed=True,
+                    )
+
+    def test_calibration_rejects_invalid_outcome_and_empty_input(self):
+        for records in (
+            [{"predicted_probability": 0.5, "actual": 2}],
+            [],
+        ):
+            with self.subTest(records=records):
+                with self.assertRaises(LearningAnalyticsInputError):
+                    evaluate_prediction_calibration(
+                        records, consent_confirmed=True, out_of_sample_confirmed=True
+                    )
+
+    def test_calibration_enforces_bin_and_record_limits(self):
+        record = [{"predicted_probability": 0.5, "actual": 1}]
+        with self.assertRaises(LearningAnalyticsInputError):
+            evaluate_prediction_calibration(
+                record, consent_confirmed=True, out_of_sample_confirmed=True, bins=1
+            )
+        with self.assertRaises(LearningAnalyticsInputError):
+            evaluate_prediction_calibration(
+                record, consent_confirmed=True, out_of_sample_confirmed=True, max_records=0
+            )
