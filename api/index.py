@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from src.ai_engine import AIEngine
 from src.engines.execution_orchestrator import ExecutionOrchestrator
 from src.engines.global_core import get_global_core
+from src.engines.library_readiness import library_readiness
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 
@@ -142,6 +143,7 @@ async def health() -> dict[str, Any]:
             (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY"))),
         "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY")),
         "engine_architecture": core.health(),
+        "optional_library_readiness": library_readiness(),
     }
 
 
