@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -221,7 +222,7 @@ async def complete_session(session_id: str,
     rows, _ = await run_in_threadpool(
         _sb_request, f"/rest/v1/learning_sessions?id=eq.{safe_id}&student_id=eq.{user['id']}",
         token, method="PATCH",
-        body={"status": "completed", "completed_at": "now()"},
+        body={"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()},
         prefer="return=representation",
     )
     if not rows:
