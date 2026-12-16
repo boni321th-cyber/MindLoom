@@ -10,8 +10,13 @@ def _midi_pitch(p):
         tuning = p.get("concert_a_hz", 440.0)
         if isinstance(note, bool) or isinstance(tuning, bool):
             raise ValueError
-        note, tuning = int(note), float(tuning)
-        if note < 0 or note > 127 or not math.isfinite(tuning) or tuning <= 0:
+        numeric_note = float(note)
+        tuning = float(tuning)
+        if (not math.isfinite(numeric_note) or not numeric_note.is_integer()
+                or not math.isfinite(tuning) or tuning <= 0):
+            raise ValueError
+        note = int(numeric_note)
+        if note < 0 or note > 127:
             raise ValueError
         frequency = tuning * (2 ** ((note - 69) / 12))
         names = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
