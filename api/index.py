@@ -75,8 +75,12 @@ def _sb_request(path: str, token: str, *, method: str = "GET", body: Any = None,
     if service and not service_key:
         raise HTTPException(status_code=503, detail="Admin data access is not configured on the API server.")
     key = service_key or publishable
-    headers = {"apikey": key, "Authorization": f"Bearer {key if service else token}",
-               "Accept": "application/json"}
+    # Modern sb_secret_ keys are API keys, not JWTs. Send them only via
+    # apikey; using them as Bearer tokens causes Supabase to reject the request.
+    headers = {"apikey": key, "Accept": "application/json"}
+    if not service:
+        # A student's Supabase Auth access token is a JWT and belongs here.
+        headers["Authorization"] = f"Bearer {token}"
     data = None
     if body is not None:
         headers["Content-Type"] = "application/json"
