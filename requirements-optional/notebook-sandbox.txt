@@ -1,0 +1,5 @@
+# Isolated, ephemeral notebook worker only. Never execute student notebooks in the API process.
+jupyterlab>=4.2,<5
+ipykernel>=6.29,<7
+nbformat>=5.10,<6
+jupyter-client>=8.6,<9
