@@ -8,7 +8,7 @@ are not stored as curriculum, source passages, or learner records.
 
 ## Implemented capability execution
 
-The integration matrix now exercises 47 deterministic capability calls across
+The integration matrix now exercises 55 deterministic capability calls across
 all 25 registered subject engines. The calls include the previous 24
 capabilities plus 23 calls across the eleven previously source-only engines:
 
@@ -172,3 +172,5 @@ The eight previously expanded disciplines now include one more bounded tool each
 - Sociology & Anthropology: finite-population Gini coefficient for supplied nonnegative observations.
 
 Each capability is deterministic and input-driven. Tests include reference values, malformed values and degenerate boundaries. Outputs remain descriptive or mathematical: they do not verify election data, establish legal/clinical conclusions, certify engineering designs, or explain social causes. No sample curriculum or learner records are stored.
+
+The 2026-12-17 expansion adds eight more calls to this executable matrix, bringing its total to 55 across all 25 engines.
