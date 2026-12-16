@@ -701,3 +701,27 @@ all 16 distributions, all 12 test families, operation coverage and invalid
 input boundaries. The code does not add fixed curriculum, topic seeds, fake
 learner data or persist submitted datasets. SciPy remains an optional
 science-core dependency for the Render API.
+
+
+## Learning-quality benchmark (2026-12-16)
+
+The live lesson benchmark now evaluates all 25 subject contexts (100 existing
+prompts plus 45 additional ephemeral prompts; 145 total). It calls
+`AIEngine.generate_lesson`, the actual shared lesson-generation path, rather
+than the generic response API. Subject-engine registration is reported
+separately and is explicitly not represented as subject-engine execution.
+
+Each generated lesson receives five mechanical checks: title, level-specific
+step count, spoken explanation on every step, board content on every step,
+and a final question inviting a student response. This is a structural score
+only, not a factual-accuracy or learning score. Every case includes an
+independent 0–4 expert-review rubric covering factual accuracy, completeness,
+reasoning, level fit, examples, misconceptions, active recall, spoken
+language, board/visual quality and source honesty.
+
+The report explicitly marks that student learning gain is not measured.
+Demonstrating learning effectiveness requires expert review and controlled
+student pre/post assessment (ideally with a comparison group), not only a
+successful model response. Run with
+`python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json`
+and `GROQ_API_KEY`; the workflow uploads the JSON report as an artifact.
