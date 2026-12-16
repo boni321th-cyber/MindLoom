@@ -74,7 +74,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     "locator": str(source["locator"]).strip()[:240],
                 }
                 optional_invalid = False
-                for optional in ("url", "edition", "publisher", "published_at", "document_sha256"):
+                for optional in ("url", "edition", "publisher", "published_at", "document_sha256", "filename"):
                     value = source.get(optional)
                     if value is None:
                         continue
@@ -120,13 +120,23 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         if len(pages) > _MAX_INGEST_BATCH:
             return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
                     "stored": len(self._knowledge), "status": "ingest_batch_too_large"}
-        source_subject = str(source.get("subject") or "").strip().lower()
+        raw_subject = source.get("subject")
+        raw_title = source.get("title")
+        raw_digest = source.get("sha256")
+        raw_filename = source.get("filename")
+        if (raw_subject is not None and (not isinstance(raw_subject, str) or len(raw_subject) > 40)
+            or not isinstance(raw_title, str) or not raw_title.strip() or len(raw_title) > 240
+            or not isinstance(raw_digest, str)
+            or raw_filename is not None and (not isinstance(raw_filename, str) or len(raw_filename) > 240)):
+            return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
+                    "stored": len(self._knowledge), "status": "invalid_source_provenance"}
+        source_subject = (raw_subject or "").strip().lower()
         if source_subject and source_subject != self.subject_id:
             return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
                     "stored": len(self._knowledge), "status": "subject_mismatch"}
-        title = str(source.get("title") or "").strip()
-        document_digest = str(source.get("sha256") or "").strip().lower()
-        if not title or not re.fullmatch(r"[a-f0-9]{64}", document_digest):
+        title = raw_title.strip()
+        document_digest = raw_digest.strip().lower()
+        if not re.fullmatch(r"[a-f0-9]{64}", document_digest):
             return {"accepted": 0, "rejected": len(pages), "duplicates": 0,
                     "stored": len(self._knowledge), "status": "invalid_source_provenance"}
         passages = []
@@ -223,11 +233,28 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         except Exception as exc:
             shared = {"matches": [], "status": "shared_store_error",
                       "error": type(exc).__name__}
-        shared_matches = [{
-            "id": item["chunk_id"], "text": item["content"],
-            "source": item["source"], "review": item["review"],
-            "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
-        } for item in shared.get("matches", [])]
+        if not isinstance(shared, dict):
+            shared = {"matches": [], "status": "shared_store_invalid_response"}
+        raw_shared_matches = shared.get("matches", [])
+        if not isinstance(raw_shared_matches, list):
+            raw_shared_matches = []
+            shared["status"] = "shared_store_invalid_matches"
+        shared_matches = []
+        for item in raw_shared_matches[:20]:
+            if not isinstance(item, dict):
+                continue
+            item_source, item_review = item.get("source"), item.get("review")
+            chunk_id, content = item.get("chunk_id"), item.get("content")
+            if (not isinstance(chunk_id, str) or not chunk_id
+                or not isinstance(content, str) or not content
+                or not isinstance(item_source, dict) or not isinstance(item_review, dict)
+                or item_review.get("status") != "approved"):
+                continue
+            shared_matches.append({
+                "id": chunk_id, "text": content,
+                "source": dict(item_source), "review": dict(item_review),
+                "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
+            })
         combined = shared_matches + candidates[:20]
         # Citation records are derived only from retrieved, reviewed passages. Keep
         # document/page provenance visible to downstream answer generation and UI.
