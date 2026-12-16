@@ -1,0 +1,5 @@
+# Server-side educational animation worker. Manim requires OS-level rendering dependencies,
+# including FFmpeg; validate the worker image before enabling this group.
+manim>=0.19,<1
+CairoSVG>=2.7,<3
+svgwrite>=1.4,<2
