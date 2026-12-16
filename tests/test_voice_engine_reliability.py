@@ -23,7 +23,7 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(self.engine.voices["english"], "en-US-AriaNeural")
 
     def test_prepare_text(self):
-        self.assertIn("সমান", self.engine.prepare_text("x = 2"))
+        self.assertIn("equals", self.engine.prepare_text("x = 2"))
         self.assertEqual(self.engine.prepare_text("  বিয়োগ  "), "বিয়োগ")
 
     def test_cache_key_uses_sha256_and_returns_cached_audio(self):
@@ -115,6 +115,28 @@ class VoiceEngineTests(unittest.TestCase):
 
     def test_prepare_text_removes_markdown_without_losing_spoken_words(self):
         self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\n- x = 2"), "মূল ধারণা\nx সমান 2")
+
+
+    def test_english_math_is_spoken_in_english(self):
+        spoken = self.engine.prepare_text("x = 2 + 3 × 4, y = 16 ÷ 2, z²", "english")
+        self.assertIn("equals", spoken)
+        self.assertIn("plus", spoken)
+        self.assertIn("times", spoken)
+        self.assertIn("divided by", spoken)
+        self.assertIn("squared", spoken)
+        self.assertNotIn("সমান", spoken)
+
+    def test_bengali_math_is_spoken_in_bengali(self):
+        spoken = self.engine.prepare_text("x = ২ + ৩ × ৪, y²", "bengali")
+        self.assertIn("সমান", spoken)
+        self.assertIn("যোগ", spoken)
+        self.assertIn("গুণ", spoken)
+        self.assertIn("বর্গ", spoken)
+        self.assertNotIn("equals", spoken)
+
+    def test_auto_math_language_follows_explanation_script(self):
+        self.assertIn("equals", self.engine.prepare_text("If x = 2, then x² is 4."))
+        self.assertIn("সমান", self.engine.prepare_text("যদি x = ২ হয়, তবে x² = ৪।"))
 
     def test_generate_voice_auto_selects_english_voice(self):
         with patch.object(
