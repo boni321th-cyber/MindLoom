@@ -215,3 +215,22 @@ The Streamlit runtime has been removed from the active repository: there is no
 `streamlit_app.py`, `requirements-streamlit.txt` or `src/ui/` Streamlit
 adapter. Install only `requirements.txt` for the Python API. Do not add a
 second frontend runtime to the Vercel deployment.
+
+
+## Blank board and chat controls
+
+The teaching canvas is intentionally blank before a lesson starts: the empty-state
+title, onboarding copy, sample-topic chips and decorative math symbol are not
+rendered on the board. The board expands to the full available viewport when the
+chat panel is closed. Sending a non-empty lesson request closes the chat panel
+automatically; the board's accessible menu button lets the learner open or close
+the chat manually at any time. The chat panel can be reopened even after a lesson
+has started.
+
+Lesson generation requires an authenticated Supabase session. The browser client
+uses the public publishable key and PKCE session flow; sign-up, sign-in, email
+verification handling, session refresh and sign-out are provided by Supabase Auth.
+The API receives the user's access token for protected progress, completion and
+assessment operations. Configure `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the hosting environment, and configure
+email confirmation plus the production redirect URL in Supabase Auth settings.
