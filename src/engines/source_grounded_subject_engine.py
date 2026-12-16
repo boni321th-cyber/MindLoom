@@ -73,10 +73,19 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     "title": str(source["title"]).strip()[:240],
                     "locator": str(source["locator"]).strip()[:240],
                 }
+                optional_invalid = False
                 for optional in ("url", "edition", "publisher", "published_at", "document_sha256"):
                     value = source.get(optional)
-                    if value is not None and str(value).strip():
-                        source_record[optional] = str(value).strip()[:1000]
+                    if value is None:
+                        continue
+                    if not isinstance(value, str) or len(value) > 1000:
+                        optional_invalid = True
+                        break
+                    if value.strip():
+                        source_record[optional] = value.strip()
+                if optional_invalid:
+                    rejected += 1
+                    continue
                 existing = self._knowledge.get(passage_id)
                 if existing:
                     if existing["content_sha256"] == digest and existing["source"] == source_record:
@@ -151,13 +160,16 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
 
     def review_passage(self, passage_id: str, approved: bool, *, reviewer: str = "",
                        rationale: str = "") -> bool:
-        reviewer = str(reviewer).strip()
-        rationale = str(rationale).strip()
-        if (not isinstance(approved, bool) or not reviewer or not rationale
-            or len(reviewer) > 160 or len(rationale) > 1000):
+        if (not isinstance(passage_id, str) or not isinstance(approved, bool)
+            or not isinstance(reviewer, str) or not isinstance(rationale, str)):
+            return False
+        reviewer = reviewer.strip()
+        rationale = rationale.strip()
+        if (not reviewer or not rationale or len(reviewer) > 160
+            or len(rationale) > 1000 or len(passage_id) > 240):
             return False
         with self._knowledge_lock:
-            passage = self._knowledge.get(str(passage_id))
+            passage = self._knowledge.get(passage_id)
             if passage is None:
                 return False
             passage["review"] = {
