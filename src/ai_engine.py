@@ -376,8 +376,11 @@ Return strictly valid JSON matching this schema:
 
     @staticmethod
     def _normalize(lesson):
-        """Returns a clean lesson dict or None. Fixes small slips, rejects broken structure."""
+        """Validate model output and retain only safe, renderable teaching steps."""
         if not isinstance(lesson, dict) or not isinstance(lesson.get("steps"), list):
+            return None
+        title = _tidy(lesson.get("title"))
+        if not title:
             return None
         steps, graphs = [], 0
         for s in lesson["steps"]:
@@ -387,19 +390,20 @@ Return strictly valid JSON matching this schema:
             draw = s.get("draw")
             if isinstance(draw, str):
                 draw = {"type": "text", "content": draw}
-            if not say or not isinstance(draw, dict):
+            if not say or len(say) > 1200 or not isinstance(draw, dict):
                 continue
             draw = dict(draw)
             kind = str(draw.get("type") or "text").lower()
             if kind == "graph":
                 expr = draw.get("expression")
-                ok = isinstance(expr, str) and graphs < 2 and (_clean_expr is None or _clean_expr(expr) is not None)
+                ok = isinstance(expr, str) and len(expr) <= 180 and graphs < 2 and (_clean_expr is None or _clean_expr(expr) is not None)
                 if ok:
                     graphs += 1
                     for key, default in (("xmin", -5), ("xmax", 5)):
                         try:
-                            draw[key] = float(draw.get(key, default))
-                        except Exception:
+                            value = float(draw.get(key, default))
+                            draw[key] = value if abs(value) <= 1000000 else default
+                        except (TypeError, ValueError, OverflowError):
                             draw[key] = default
                     if not draw["xmin"] < draw["xmax"]:
                         draw["xmin"], draw["xmax"] = -5, 5
@@ -407,23 +411,26 @@ Return strictly valid JSON matching this schema:
                     kind = "text"
                     draw["content"] = _tidy(draw.get("content") or expr)
             if kind != "graph":
-                draw = {"type": "text", "content": _tidy(draw.get("content"))}
+                content = _tidy(draw.get("content"))
+                if not content or len(content) > 4000:
+                    continue
+                draw = {"type": "text", "content": content}
             else:
                 draw["type"] = "graph"
-                draw["content"] = _tidy(draw.get("content"))
+                draw["content"] = _tidy(draw.get("content"))[:500]
             step_out = {"say": say, "draw": draw}
-            kind, source = _tidy(s.get("kind")).lower(), _tidy(s.get("source"))
-            if kind:
-                step_out["kind"] = kind
+            step_kind = _tidy(s.get("kind")).lower()
+            source = _tidy(s.get("source"))
+            if step_kind:
+                step_out["kind"] = step_kind[:40]
             if source:
-                step_out["source"] = source
+                step_out["source"] = source[:500]
             steps.append(step_out)
         if len(steps) < _MIN_STEPS:
             return None
-        if len(steps) > _MAX_STEPS:  # keep the opening and the final practice question
+        if len(steps) > _MAX_STEPS:
             steps = steps[:_MAX_STEPS - 1] + [steps[-1]]
-        title = str(lesson.get("title") or "").strip()
-        return {"title": title, "steps": steps}
+        return {"title": title[:180], "steps": steps}
 
     @staticmethod
     def _verify_grounded(lesson, reference):
