@@ -3,24 +3,24 @@ import re
 import unicodedata
 
 _BIDI_CONTROLS = {
-    "\\u061c", "\\u200e", "\\u200f", "\\u202a", "\\u202b",
-    "\\u202c", "\\u202d", "\\u202e", "\\u2066", "\\u2067",
-    "\\u2068", "\\u2069",
+    "\u061c", "\u200e", "\u200f", "\u202a", "\u202b",
+    "\u202c", "\u202d", "\u202e", "\u2066", "\u2067",
+    "\u2068", "\u2069",
 }
 
 def normalize_student_question(value: object) -> str:
     """Normalize Unicode and invisible controls without rewriting student wording."""
     text = unicodedata.normalize("NFC", str(value or ""))
-    text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     cleaned = []
     for char in text:
-        if char in _BIDI_CONTROLS or char in {"\\x00", "\\x7f"}:
+        if char in _BIDI_CONTROLS or char in {"\x00", "\x7f"}:
             continue
-        if unicodedata.category(char) == "Cc" and char not in {"\\n", "\\t"}:
+        if unicodedata.category(char) == "Cc" and char not in {"\n", "\t"}:
             continue
         cleaned.append(char)
-    lines = [" ".join(line.split()) for line in "".join(cleaned).split("\\n")]
-    return "\\n".join(lines).strip()
+    lines = [" ".join(line.split()) for line in "".join(cleaned).split("\n")]
+    return "\n".join(lines).strip()
 
 
 _ENGINE_CONTRACTS = {
