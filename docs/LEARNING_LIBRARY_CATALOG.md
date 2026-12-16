@@ -314,3 +314,21 @@ only; it does not import packages or claim adapter integration. The existing
 
 No third-party learning data, pretrained model weights, curriculum topics or
 dummy student histories are bundled.
+
+## Expanded all-subject topic benchmark (2026-12-16)
+
+The ephemeral topic fixture now contains 190 distinct prompts across all 25
+registered subject engines: ten each for the ten original subject contexts and
+six each for the other fifteen contexts. This raises the live lesson-generation
+benchmark from 145 to 190 prompts. Every subject has at least six prompts and
+the coverage test checks unique prompts, exact engine-set parity and minimum
+coverage. Prompts are transient evaluation inputs, not stored curriculum,
+knowledge-base content or student records.
+
+Important scope: this benchmark calls the shared `AIEngine.generate_lesson`
+for each subject label. It measures lesson-generation availability and
+mechanical lesson structure, not execution or sector-wide correctness of each
+dedicated engine. Deterministic engine execution remains separately covered by
+`tests/test_subject_engine_capability_matrix.py`; 11 source-only engines
+remain explicitly build-required for unimplemented capabilities. Human expert
+review and student learning-gain measurement are still outstanding.
