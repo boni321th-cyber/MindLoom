@@ -399,12 +399,14 @@ def register_discipline_capabilities(engine: Any) -> None:
                                 "operating_income", "net_income")),
             ("straight_line_depreciation", "Calculate straight-line depreciation from supplied asset assumptions",
              straight_line_depreciation, ("asset_cost", "salvage_value", "useful_life_years")),
+            ("cash_conversion_cycle", "Estimate cash conversion cycle from supplied average working-capital balances", cash_conversion_cycle, ("net_credit_sales", "cost_of_goods_sold", "average_receivables", "average_inventory", "average_payables")),
         ],
         "arts_design": [
             ("color_contrast", "Calculate WCAG relative-luminance contrast for two supplied RGB colours",
              color_contrast, ("foreground", "background")),
             ("hsl_color_harmony", "Generate complementary, analogous and triadic colours by HSL hue rotation",
              hsl_color_harmony, ("color",)),
+            ("palette_contrast_audit", "Audit text colour palettes against one supplied background using WCAG contrast", palette_contrast_audit, ("foregrounds", "background")),
         ],
         "business_management": [
             ("break_even_analysis", "Calculate unit contribution and single-product operating break-even",
@@ -416,6 +418,7 @@ def register_discipline_capabilities(engine: Any) -> None:
                               "monthly_customer_churn_rate")),
             ("discounted_cash_flow", "Calculate NPV for supplied end-of-period cash flows and discount rate",
              discounted_cash_flow, ("initial_investment", "cash_flows", "discount_rate")),
+            ("inventory_turnover", "Calculate inventory turnover and days inventory outstanding from supplied balances", inventory_turnover, ("cost_of_goods_sold", "opening_inventory", "closing_inventory")),
         ],
         "engineering": [
             ("axial_member_analysis", "Calculate linear-elastic axial stress, strain, extension and yield safety factor",
@@ -423,6 +426,7 @@ def register_discipline_capabilities(engine: Any) -> None:
                                      "youngs_modulus_gpa", "yield_strength_mpa")),
             ("simply_supported_beam_center_load", "Calculate reactions, maximum moment and midspan deflection for a central point load",
              simply_supported_beam_center_load, ("point_load_n", "span_m", "youngs_modulus_gpa", "second_moment_mm4")),
+            ("thermal_expansion", "Calculate one-dimensional linear thermal expansion from supplied material assumptions", thermal_expansion, ("original_length_m", "linear_expansion_per_c", "temperature_change_c")),
         ],
         "health_sports_science": [
             ("session_training_load", "Summarize session-RPE training load from supplied duration and exertion",
@@ -447,24 +451,28 @@ def register_discipline_capabilities(engine: Any) -> None:
              argument_structure, ("premises", "conclusion", "inferential_link")),
             ("propositional_truth_table", "Evaluate a bounded propositional logic expression without executing code",
              propositional_truth_table, ("expression",)),
+            ("propositional_argument_validity", "Test formal propositional argument validity and return counterexamples", propositional_argument_validity, ("premises", "conclusion")),
         ],
         "political_science": [
             ("dhondt_seat_allocation", "Allocate seats using the D'Hondt highest-averages method",
              dhondt_seat_allocation, ("parties", "seats")),
             ("largest_remainder_allocation", "Allocate seats using Hamilton largest-remainder quotas",
              largest_remainder_allocation, ("parties", "seats")),
+            ("voter_turnout", "Calculate turnout and valid-ballot percentages from supplied election counts", voter_turnout, ("eligible_voters", "ballots_cast")),
         ],
         "psychology": [
             ("likert_scale_score", "Score supplied Likert responses with optional reverse-keyed items and missing values",
              likert_scale_score, ("items",)),
             ("cronbach_alpha", "Calculate sample internal-consistency alpha from a complete respondent-by-item matrix",
              cronbach_alpha, ("responses",)),
+            ("z_score_standardization", "Standardize supplied observations using their population mean and deviation", z_score_standardization, ("values",)),
         ],
         "sociology_anthropology": [
             ("categorical_crosstab", "Build descriptive counts and row percentages for supplied categorical records",
              categorical_crosstab, ("records", "row_field", "column_field")),
             ("shannon_diversity", "Calculate Shannon category entropy and effective category count from supplied counts",
              shannon_diversity, ("counts",)),
+            ("gini_coefficient", "Calculate descriptive Gini coefficient for supplied nonnegative observations", gini_coefficient, ("values",)),
         ],
     }
     for capability_id, description, handler, required_fields in capabilities.get(engine.subject_id, []):
@@ -830,3 +838,191 @@ def irac_structure_check(p: dict[str, Any]) -> dict[str, Any]:
                 "limitations": "Checks only whether the four IRAC sections contain text. It does not identify governing law, verify legal authorities, determine jurisdiction, assess legal correctness or provide legal advice."}
     except (KeyError, TypeError, ValueError) as exc:
         return _failure(exc)
+
+def cash_conversion_cycle(p: dict[str, Any]) -> dict[str, Any]:
+    """Estimate operating cash-conversion days from supplied average balances."""
+    try:
+        days = _number(p.get("period_days", 365), "period_days", minimum=1, maximum=366)
+        sales = _number(p["net_credit_sales"], "net_credit_sales", minimum=0, strict_minimum=True)
+        cogs = _number(p["cost_of_goods_sold"], "cost_of_goods_sold", minimum=0, strict_minimum=True)
+        receivables = _number(p["average_receivables"], "average_receivables", minimum=0)
+        inventory = _number(p["average_inventory"], "average_inventory", minimum=0)
+        payables = _number(p["average_payables"], "average_payables", minimum=0)
+        dso = receivables / sales * days
+        dio = inventory / cogs * days
+        dpo = payables / cogs * days
+        cycle = dso + dio - dpo
+        if not all(math.isfinite(x) for x in (dso, dio, dpo, cycle)):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "days_sales_outstanding": dso,
+                "days_inventory_outstanding": dio, "days_payables_outstanding": dpo,
+                "cash_conversion_cycle_days": cycle,
+                "limitations": "Uses supplied average balances and period totals; seasonality, credit-sales definitions, inventory costing and industry context affect interpretation. A negative cycle is possible and is not automatically evidence of distress or strength."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def palette_contrast_audit(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        foregrounds = p["foregrounds"]
+        background = _text(p["background"], "background", maximum=7)
+        if not isinstance(foregrounds, list) or not 1 <= len(foregrounds) <= 50:
+            raise ValueError("foregrounds_must_be_list_of_1_to_50")
+        rows = []
+        for index, foreground in enumerate(foregrounds):
+            result = color_contrast({"foreground": foreground, "background": background})
+            if not result.get("ok"):
+                raise ValueError(f"foreground_{index}_{result.get('error', 'invalid')}")
+            rows.append({"foreground": foreground, "contrast_ratio": result["contrast_ratio"],
+                         "wcag_aa_normal_text": result["wcag_aa_normal_text"],
+                         "wcag_aa_large_text": result["wcag_aa_large_text"],
+                         "wcag_aaa_normal_text": result["wcag_aaa_normal_text"]})
+        return {"ok": True, "background": background, "results": rows,
+                "passing_aa_normal_text": sum(row["wcag_aa_normal_text"] for row in rows),
+                "limitations": "Audits text-to-background contrast only. It does not assess non-text contrast, focus visibility, colour-only meaning, typography or overall accessibility."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def inventory_turnover(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        cogs = _number(p["cost_of_goods_sold"], "cost_of_goods_sold", minimum=0)
+        opening = _number(p["opening_inventory"], "opening_inventory", minimum=0)
+        closing = _number(p["closing_inventory"], "closing_inventory", minimum=0)
+        days = _number(p.get("period_days", 365), "period_days", minimum=1, maximum=366)
+        average = (opening + closing) / 2
+        if average <= 0:
+            raise ValueError("average_inventory_must_be_positive")
+        turnover = cogs / average
+        days_inventory = days / turnover if turnover > 0 else None
+        if not math.isfinite(turnover) or (days_inventory is not None and not math.isfinite(days_inventory)):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "average_inventory": average, "inventory_turnover": turnover,
+                "days_inventory_outstanding": days_inventory,
+                "limitations": "A simplified period ratio; inventory valuation, seasonality, stock-outs, product mix and industry norms matter. It is not a standalone operational-performance judgment."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def thermal_expansion(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        length = _number(p["original_length_m"], "original_length_m", minimum=0)
+        coefficient = _number(p["linear_expansion_per_c"], "linear_expansion_per_c", minimum=0)
+        delta_t = _number(p["temperature_change_c"], "temperature_change_c")
+        change = length * coefficient * delta_t
+        final = length + change
+        if not math.isfinite(change) or not math.isfinite(final):
+            raise ValueError("derived_result_not_finite")
+        if final < 0:
+            raise ValueError("linear_model_predicts_negative_final_length")
+        return {"ok": True, "length_change_m": change, "final_length_m": final,
+                "length_change_mm": change * 1000,
+                "model": "one-dimensional linear thermal expansion: ΔL = α L₀ ΔT",
+                "limitations": "Assumes constant coefficient, uniform temperature change and unconstrained linear expansion. Phase changes, anisotropy, restraints and nonlinear material behaviour are excluded."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def propositional_argument_validity(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        premises = p["premises"]
+        if not isinstance(premises, list) or not 1 <= len(premises) <= 10:
+            raise ValueError("premises_must_be_list_of_1_to_10")
+        clean = [_text(value, f"premise_{i}", maximum=500) for i, value in enumerate(premises)]
+        conclusion = _text(p["conclusion"], "conclusion", maximum=500)
+        expressions = clean + [conclusion]
+        tables = [propositional_truth_table({"expression": expr}) for expr in expressions]
+        for table in tables:
+            if not table.get("ok"):
+                raise ValueError("invalid_propositional_expression")
+        variables = sorted({v for table in tables for v in table["variables"]})
+        if not 1 <= len(variables) <= 8:
+            raise ValueError("combined_argument_requires_1_to_8_variables")
+        lookup = []
+        for table in tables:
+            lookup.append({tuple(row.get(v, False) for v in variables): row["result"]
+                           for row in table["rows"]})
+        counterexamples = []
+        for mask in range(1 << len(variables)):
+            env = tuple(bool((mask >> (len(variables) - i - 1)) & 1)
+                        for i in range(len(variables)))
+            if all(table[tuple(env[variables.index(v)] for v in variables if v in table_vars)]
+                   for table, table_vars in []):
+                pass
+            values = []
+            for table, source_variables in zip(tables, [t["variables"] for t in tables]):
+                key = tuple(env[variables.index(v)] for v in source_variables)
+                values.append(table[key])
+            if all(values[:-1]) and not values[-1]:
+                counterexamples.append({**dict(zip(variables, env)), "premises": values[:-1],
+                                        "conclusion": values[-1]})
+        return {"ok": True, "valid": not counterexamples,
+                "classification": "valid" if not counterexamples else "invalid",
+                "variables": variables, "counterexamples": counterexamples,
+                "limitations": "Tests truth-functional validity of the supplied formal expressions only; it does not translate natural language, establish premise truth, or assess soundness."}
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def voter_turnout(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        eligible = p["eligible_voters"]
+        cast = p["ballots_cast"]
+        invalid = p.get("invalid_ballots", 0)
+        for name, value in (("eligible_voters", eligible), ("ballots_cast", cast),
+                            ("invalid_ballots", invalid)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name}_must_be_nonnegative_integer")
+        if eligible <= 0 or cast > eligible or invalid > cast:
+            raise ValueError("inconsistent_voter_counts")
+        valid = cast - invalid
+        return {"ok": True, "turnout_percent": cast / eligible * 100,
+                "valid_ballots": valid, "invalid_ballots": invalid,
+                "valid_ballot_percent_of_cast": valid / cast * 100 if cast else None,
+                "limitations": "Descriptive arithmetic from supplied counts only; it does not verify election data, eligibility rules, turnout meaning or electoral legitimacy."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def z_score_standardization(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        values = p["values"]
+        if not isinstance(values, list) or not 2 <= len(values) <= 10000:
+            raise ValueError("values_must_be_list_of_2_to_10000")
+        numbers = [_number(value, f"value_{i}") for i, value in enumerate(values)]
+        mean = sum(numbers) / len(numbers)
+        variance = sum((value - mean) ** 2 for value in numbers) / len(numbers)
+        deviation = math.sqrt(variance)
+        if deviation == 0:
+            raise ValueError("standard_deviation_must_be_positive")
+        scores = [(value - mean) / deviation for value in numbers]
+        if not all(math.isfinite(x) for x in scores):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "mean": mean, "population_standard_deviation": deviation,
+                "z_scores": scores, "method": "population-standard-deviation standardization",
+                "limitations": "Standardization describes relative position within this supplied set; it does not imply normality, percentile rank, clinical meaning or comparability across different populations."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def gini_coefficient(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        values = p["values"]
+        if not isinstance(values, list) or not 2 <= len(values) <= 100000:
+            raise ValueError("values_must_be_list_of_2_to_100000")
+        numbers = sorted(_number(value, f"value_{i}", minimum=0) for i, value in enumerate(values))
+        total = sum(numbers)
+        if total <= 0 or not math.isfinite(total):
+            raise ValueError("positive_finite_total_required")
+        n = len(numbers)
+        weighted = sum((index + 1) * value for index, value in enumerate(numbers))
+        coefficient = (2 * weighted) / (n * total) - (n + 1) / n
+        if not math.isfinite(coefficient):
+            raise ValueError("derived_result_not_finite")
+        coefficient = min(1.0, max(0.0, coefficient))
+        return {"ok": True, "gini_coefficient": coefficient,
+                "population_count": n, "method": "standard sorted-value finite-population Gini formula",
+                "limitations": "Descriptive inequality statistic for the supplied nonnegative values only; results depend on population coverage, units, household equivalence and measurement choices. It does not explain causes or welfare."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
