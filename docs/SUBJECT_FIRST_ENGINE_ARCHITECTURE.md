@@ -30,7 +30,7 @@ implemented; it is not a claim of complete sector coverage.
 | Bangla | `text_profile` | Supplied-text profiling, not comprehensive Bangla NLP |
 | Music | `midi_pitch_frequency` | MIDI pitch-to-frequency conversion |
 | History | None beyond shared source-grounded retrieval | No dedicated historical analysis tools yet |
-| Computer Science | None beyond shared source-grounded retrieval | No dedicated CS tools yet |
+| Computer Science | `python_static_analysis` | Bounded Python AST inspection: syntax, structure, complexity and sensitive API indicators; never executes submitted code |
 | Business & Management | None beyond shared source-grounded retrieval | No dedicated business tools yet |
 | Accounting & Finance | None beyond shared source-grounded retrieval | No dedicated accounting/finance tools yet |
 | Psychology | None beyond shared source-grounded retrieval | No dedicated psychology tools yet |
@@ -88,7 +88,7 @@ only after a completed run.
 
 ## Improvement priorities from this audit
 
-1. Add broad, mathematically verified capabilities to the 12 source-only
+1. Add broad, independently validated capabilities to the 11 source-only
    engines, using temporary test inputs and no bundled curriculum.
 2. Expand the 13 existing engines beyond their current narrow capability set;
    validate edge cases, units, numerical stability and failure behaviour.
