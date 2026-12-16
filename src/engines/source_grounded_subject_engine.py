@@ -47,6 +47,16 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
             version="1.0",
         ))
 
+    def configure_reviewer_authorizer(
+        self,
+        authorizer: Callable[[str, str, bool, str], bool] | None,
+    ) -> None:
+        """Configure a trusted server-side reviewer policy; None restores default-deny."""
+        if authorizer is not None and not callable(authorizer):
+            raise TypeError("reviewer_authorizer must be callable or None")
+        with self._knowledge_lock:
+            self._reviewer_authorizer = authorizer
+
     def ingest_source_passages(self, passages: list[dict[str, Any]]) -> dict[str, Any]:
         if not isinstance(passages, list):
             return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": len(self._knowledge)}
