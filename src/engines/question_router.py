@@ -39,12 +39,24 @@ _ENGINE_CONTRACTS = {
                "text_profile": ({"text"}, set())},
     "music": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
               "midi_pitch_frequency": ({"midi_note"}, {"concert_a_hz"})},
+    "history": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "computer_science": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "business_management": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "accounting_finance": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "psychology": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "sociology_anthropology": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "political_science": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "philosophy_ethics": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "law": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "engineering": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "health_sports_science": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
+    "arts_design": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set())},
 }
 
 
 _ALLOWED_SUBJECTS = {
     "math", "mathematics", "physics", "chemistry", "biology", "geography",
-    "ict", "economics", "statistics", "history", "bangla",
+    "ict", "economics", "statistics", "history", "computer_science", "business_management", "accounting_finance", "psychology", "sociology_anthropology", "political_science", "philosophy_ethics", "law", "engineering", "health_sports_science", "arts_design", "bangla",
     "english", "science", "electronics", "astronomy", "music", "general",
 }
 
