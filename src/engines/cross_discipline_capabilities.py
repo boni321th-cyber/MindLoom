@@ -49,7 +49,16 @@ def financial_ratios(p: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError(f"{name}_must_be_positive")
         if v["cost_of_goods_sold"] > v["revenue"]:
             raise ValueError("cost_of_goods_sold_exceeds_revenue")
-        return {"ok": True, "ratios": {
+        ratios = {
+            "current_ratio": v["current_assets"] / v["current_liabilities"],
+            "debt_to_equity": v["total_liabilities"] / v["total_equity"],
+            "gross_margin": (v["revenue"] - v["cost_of_goods_sold"]) / v["revenue"],
+            "operating_margin": v["operating_income"] / v["revenue"],
+            "net_margin": v["net_income"] / v["revenue"],
+        }
+        if not all(math.isfinite(value) for value in ratios.values()):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "ratios": ratios, "definitions": {
             "current_ratio": v["current_assets"] / v["current_liabilities"],
             "debt_to_equity": v["total_liabilities"] / v["total_equity"],
             "gross_margin": (v["revenue"] - v["cost_of_goods_sold"]) / v["revenue"],
@@ -85,6 +94,7 @@ def color_contrast(p: dict[str, Any]) -> dict[str, Any]:
                 "wcag_aa_normal_text": ratio >= 4.5,
                 "wcag_aa_large_text": ratio >= 3.0,
                 "wcag_aaa_normal_text": ratio >= 7.0,
+                "wcag_aaa_large_text": ratio >= 4.5,
                 "standard": "WCAG relative luminance contrast ratio",
                 "limitations": "Contrast alone does not establish overall accessibility; do not encode meaning by colour alone."}
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
@@ -118,16 +128,24 @@ def unit_economics(p: dict[str, Any]) -> dict[str, Any]:
         customers = _number(p["new_customers"], "new_customers", minimum=0, strict_minimum=True)
         monthly_revenue = _number(p["monthly_revenue_per_customer"], "monthly_revenue_per_customer", minimum=0)
         monthly_variable = _number(p["monthly_variable_cost_per_customer"], "monthly_variable_cost_per_customer", minimum=0)
-        churn = _number(p["monthly_customer_churn_rate"], "monthly_customer_churn_rate", minimum=0, maximum=1, strict_minimum=True)
+        churn = _number(p["monthly_customer_churn_rate"], "monthly_customer_churn_rate", minimum=0, maximum=1)
         contribution = monthly_revenue - monthly_variable
         if contribution <= 0:
             raise ValueError("monthly_contribution_must_be_positive")
         cac = spend / customers
-        simple_ltv = contribution / churn
+        simple_ltv = contribution / churn if churn > 0 else None
+        derived = [cac, contribution, cac / contribution]
+        if simple_ltv is not None:
+            derived.append(simple_ltv)
+            if cac > 0:
+                derived.append(simple_ltv / cac)
+        if not all(math.isfinite(value) for value in derived):
+            raise ValueError("derived_result_not_finite")
         return {"ok": True, "customer_acquisition_cost": cac,
                 "monthly_contribution_per_customer": contribution,
                 "simple_steady_state_ltv": simple_ltv,
-                "ltv_to_cac_ratio": simple_ltv / cac if cac > 0 else None,
+                "ltv_to_cac_ratio": simple_ltv / cac if simple_ltv is not None and cac > 0 else None,
+                "ltv_status": "finite_under_constant_churn_assumption" if churn > 0 else "unbounded_when_churn_is_zero",
                 "payback_months": cac / contribution,
                 "limitations": "Simplified constant-margin/geometric-churn model; excludes discounting, cohort variation, expansion, refunds, overhead and uncertainty. Not a valuation."}
     except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
@@ -273,7 +291,9 @@ def dhondt_seat_allocation(p: dict[str, Any]) -> dict[str, Any]:
             if name in seen:
                 raise ValueError("party_names_must_be_unique")
             seen.add(name)
-            votes = _number(item.get("votes"), "votes", minimum=0)
+            votes = item.get("votes")
+            if isinstance(votes, bool) or not isinstance(votes, int) or votes < 0:
+                raise ValueError("votes_must_be_nonnegative_integer")
             rows.append({"name": name, "votes": votes, "seats": 0})
         if not any(row["votes"] > 0 for row in rows):
             raise ValueError("at_least_one_party_must_have_votes")
@@ -555,7 +575,7 @@ def simply_supported_beam_center_load(p: dict[str, Any]) -> dict[str, Any]:
 def propositional_truth_table(p: dict[str, Any]) -> dict[str, Any]:
     try:
         expression = _text(p["expression"], "expression", maximum=500)
-        tokens = re.findall(r"\s*(<->|->|AND|OR|NOT|XOR|[A-Z]|\(|\))", expression.upper())
+        tokens = re.findall(r"\s*(<->|->|\bAND\b|\bOR\b|\bNOT\b|\bXOR\b|[A-Z]|\(|\))", expression.upper())
         if "".join(tokens).replace(" ", "") != re.sub(r"\s+", "", expression.upper()):
             raise ValueError("unsupported_token_in_expression")
         variables = sorted({token for token in tokens if re.fullmatch(r"[A-Z]", token)})
