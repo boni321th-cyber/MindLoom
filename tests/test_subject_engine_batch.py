@@ -108,6 +108,35 @@ class SubjectEnginePolicyTests(unittest.TestCase):
             "no_approved_evidence",
         )
 
+    def test_global_core_injects_subject_scoped_trusted_review_policy(self):
+        calls = []
+        def authorizer(subject, reviewer, passage_id, approved, rationale):
+            calls.append((subject, reviewer, passage_id, approved, rationale))
+            return subject == "history" and reviewer == "trusted-reviewer"
+
+        core = GlobalCore(reviewer_authorizer=authorizer)
+        core.route("history", "domain_query", {"query": "temporary test"})
+        engine = core._instances["history"]
+        engine.ingest_source_passages([{
+            "id": "temporary-history-review",
+            "text": "Temporary historical evidence for isolated test.",
+            "source": {"title": "Temporary test source", "locator": "page 1"},
+        }])
+        self.assertFalse(engine.review_passage(
+            "temporary-history-review", True,
+            reviewer="untrusted-reviewer", rationale="test",
+        ))
+        self.assertTrue(engine.review_passage(
+            "temporary-history-review", True,
+            reviewer="trusted-reviewer", rationale="test",
+        ))
+        self.assertEqual(calls[0][0], "history")
+        self.assertEqual(calls[1][0], "history")
+
+    def test_global_core_rejects_non_callable_reviewer_policy(self):
+        with self.assertRaises(TypeError):
+            GlobalCore(reviewer_authorizer="not-a-policy")
+
     def test_aliases_route_to_canonical_subject_engines(self):
         core = GlobalCore()
         self.assertEqual(core.route("environment", "domain_query", {"query": "question"})["subject"], "geography")
