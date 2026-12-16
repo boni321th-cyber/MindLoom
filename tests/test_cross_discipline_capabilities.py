@@ -309,5 +309,38 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         self.assertEqual(single["effective_number_of_categories"], 1)
 
 
+    def test_election_allocations_use_exact_integer_arithmetic(self):
+        huge = 10 ** 300
+        dhondt = self.run_tool("political_science", "dhondt_seat_allocation", {
+            "parties": [{"name": "A", "votes": huge}, {"name": "B", "votes": huge}],
+            "seats": 3,
+        })
+        self.assertEqual({row["name"]: row["seats"] for row in dhondt["results"]},
+                         {"A": 2, "B": 1})
+        self.assertEqual(dhondt["allocation_order"][0]["quotient"],
+                         {"numerator": huge, "denominator": 1})
+        largest = self.run_tool("political_science", "largest_remainder_allocation", {
+            "parties": [{"name": "A", "votes": huge}, {"name": "B", "votes": huge}],
+            "seats": 3,
+        })
+        self.assertEqual({row["name"]: row["seats"] for row in largest["results"]},
+                         {"A": 2, "B": 1})
+
+    def test_axial_analysis_rejects_nonfinite_derived_safety_factor(self):
+        self.fail_tool("engineering", "axial_member_analysis", {
+            "axial_force_n": 1e-320, "cross_section_area_mm2": 1,
+            "length_mm": 1, "youngs_modulus_gpa": 200,
+            "yield_strength_mpa": 250,
+        })
+
+    def test_financial_ratios_fail_closed_on_overflow(self):
+        self.fail_tool("accounting_finance", "financial_ratios", {
+            "current_assets": 1e308, "current_liabilities": 1e-308,
+            "total_liabilities": 1, "total_equity": 1,
+            "revenue": 1, "cost_of_goods_sold": 0,
+            "operating_income": 1, "net_income": 1,
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
