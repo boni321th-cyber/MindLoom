@@ -23,7 +23,7 @@ implemented; it is not a claim of complete sector coverage.
 | Geography | `great_circle_distance`, `spherical_polygon_area` | Spherical coordinate calculations |
 | ICT | `base_conversion`, `truth_table`, `boolean_expression_truth_table` | Number systems and Boolean logic |
 | Economics | `market_equilibrium`, `price_elasticity` | Selected microeconomics calculations |
-| Statistics | `descriptive_statistics`, `frequency_table`, `pearson_correlation`, `one_sample_t_test` | Descriptive and selected inferential statistics |
+| Statistics | `descriptive_statistics`, `frequency_table`, `pearson_correlation`, `one_sample_t_test`, `probability_distribution`, `hypothesis_test` | Descriptive statistics, 16 probability distributions and 12 parametric/nonparametric hypothesis-test families |
 | Electronics | `ohms_law` | Basic DC circuit relation |
 | Astronomy | `kepler_orbital_period` | Idealized Kepler period calculation |
 | English | `text_profile` | Supplied-text profiling, not comprehensive language tutoring |
@@ -96,3 +96,44 @@ only after a completed run.
    practical.
 4. Integrate a real authenticated reviewer identity and audit trail before
    enabling any production source approvals.
+
+
+## Statistics probability and inference capability (2026-12-16)
+
+The Statistics engine now provides two additional SciPy-backed capabilities.
+
+### Probability distributions
+
+`probability_distribution` supports discrete Bernoulli, binomial, geometric,
+Poisson, hypergeometric and negative-binomial distributions; and continuous
+uniform, normal, exponential, gamma, beta, log-normal, Weibull-min, chi-square,
+Student-t and F distributions. Supported operations include PDF/PMF, log
+density/mass, CDF, survival function, quantile/inverse survival, moments and
+central intervals. Parameters, domains, operation/distribution compatibility,
+quantile probabilities and vector lengths are validated. The distribution
+names are explicitly allowlisted; arbitrary SciPy attributes cannot be called.
+
+### Hypothesis testing
+
+`hypothesis_test` supports one-sample, independent and paired t-tests;
+Mann–Whitney U; Wilcoxon signed-rank; one-way ANOVA; Kruskal–Wallis;
+Shapiro–Wilk; chi-square goodness-of-fit and independence; Fisher exact; and
+exact binomial tests. It validates sample sizes, paired lengths, contingency
+table shapes/counts, alternatives and probability bounds. T-test outputs
+include degrees of freedom when provided by SciPy and confidence intervals
+when supported by the SciPy result object.
+
+The API explicitly warns that a p-value is not the probability that the null
+hypothesis is true. Users must check sampling design, independence,
+distributional assumptions, multiple testing and practical effect sizes.
+Statistical tests do not establish causation. The engine does not select a
+test automatically without a justified study design, and it does not invent
+data or store learner observations.
+
+### Verification
+
+`tests/test_statistics_probability.py` covers all 16 allowlisted
+distributions, density/mass/CDF/survival/quantile/moment/interval operations,
+all 12 hypothesis-test families, directional alternatives, domain boundaries
+and malformed inputs. SciPy is supplied to CI through the optional
+science-core dependency group; it remains optional in the Render base API.
