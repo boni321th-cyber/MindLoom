@@ -40,10 +40,12 @@ class LearningBenchmarkRubricTests(unittest.TestCase):
         all_cases = {**TOPIC_CASES, **ADDITIONAL_SUBJECT_CASES}
         self.assertEqual(set(all_cases), set(core.subjects))
         self.assertEqual(len(all_cases), 25)
-        self.assertEqual(sum(map(len, all_cases.values())), 145)
+        self.assertEqual(sum(map(len, all_cases.values())), 190)
+        self.assertTrue(all(len(cases) >= 6 for cases in all_cases.values()))
+        self.assertEqual(sum(len(set(cases)) for cases in all_cases.values()), 190)
         self.assertEqual(set(TOPIC_CASES).intersection(ADDITIONAL_SUBJECT_CASES), set())
         self.assertTrue(all(len(cases) == 10 for cases in TOPIC_CASES.values()))
-        self.assertTrue(all(len(cases) == 3 for cases in ADDITIONAL_SUBJECT_CASES.values()))
+        self.assertTrue(all(len(cases) == 6 for cases in ADDITIONAL_SUBJECT_CASES.values()))
 
     def test_malformed_lesson_shapes_fail_checks_without_crashing(self):
         malformed_lessons = (
