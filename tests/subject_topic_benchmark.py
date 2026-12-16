@@ -1,4 +1,4 @@
-"""Live, sequential topic benchmark for MindLoom's eight existing subject engines.
+"""Live, sequential topic benchmark for MindLoom's three dedicated subject engines and the shared Global AI Engine.
 
 Run with GROQ_API_KEY set:
     python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json
@@ -119,6 +119,30 @@ TOPIC_CASES = {
         "Explain how unemployment is measured and distinguish frictional, structural and cyclical unemployment.",
         "Analyze how exchange-rate changes can affect import prices, exports and domestic inflation.",
     ],
+    "bangla": [
+        "বাংলা ভাষার ধ্বনি, বর্ণ ও উচ্চারণের পার্থক্য উদাহরণসহ বিশ্লেষণ করো এবং ধ্বনিতত্ত্বের সীমা ব্যাখ্যা করো।",
+        "বাংলা বাক্যে কারক ও বিভক্তির সম্পর্ক বিশ্লেষণ করো; একই বিভক্তি ভিন্ন কারকে কীভাবে ব্যবহৃত হয় দেখাও।",
+        "বাংলা সাহিত্যে রূপক, উপমা ও উৎপ্রেক্ষার কার্যগত পার্থক্য উদাহরণসহ ব্যাখ্যা করো।",
+        "বাংলা গদ্যের সাধু ও চলিত রীতির ঐতিহাসিক বিকাশ এবং আধুনিক ব্যবহারের পার্থক্য আলোচনা করো।",
+        "একটি কবিতার ছন্দ, মাত্রা, যতি ও অন্ত্যমিল বিশ্লেষণের পদ্ধতি ব্যাখ্যা করো।",
+        "বাংলা শব্দগঠনে উপসর্গ, প্রত্যয়, সমাস ও সন্ধির পার্থক্য উদাহরণসহ দেখাও।",
+        "বাংলা সাহিত্যের কোনো রচনার বর্ণনাকারী, দৃষ্টিকোণ ও চরিত্র-নির্মাণ বিশ্লেষণ করার কাঠামো দাও।",
+        "বাংলা ভাষায় প্রমিত বানান নির্ধারণে ধ্বনি, ব্যুৎপত্তি ও প্রচলনের ভূমিকা তুলনা করো।",
+        "বাংলা অনুচ্ছেদের যুক্তির ধারাবাহিকতা, সংযোগ ও বিষয়বাক্য মূল্যায়নের মানদণ্ড ব্যাখ্যা করো।",
+        "বাংলা অনুবাদে অর্থ, রেজিস্টার, সাংস্কৃতিক ইঙ্গিত ও বাক্যগঠনের ভারসাম্য কীভাবে রাখা যায় বিশ্লেষণ করো।",
+    ],
+    "english": [
+        "Compare restrictive and non-restrictive relative clauses and explain how punctuation changes meaning.",
+        "Analyze how tense, aspect and modality interact in English to express time, completion and speaker stance.",
+        "Explain the difference between cohesion and coherence and evaluate how reference and substitution support a text.",
+        "Compare metaphor, metonymy and synecdoche, including cases where interpretation depends on context.",
+        "Explain how information structure and word order affect emphasis in English sentences.",
+        "Analyze the difference between a phoneme, allophone and minimal pair with clear diagnostic reasoning.",
+        "Compare reported speech and free indirect discourse in narrative writing.",
+        "Explain how modal verbs express epistemic and deontic meanings and why context matters.",
+        "Evaluate an argumentative paragraph for claim, evidence, warrant, counterargument and logical fallacies.",
+        "Discuss translation choices involving idiom, register, ambiguity and culturally specific meaning.",
+    ],
 }
 
 def main() -> int:
@@ -136,6 +160,8 @@ def main() -> int:
         "mode": "sequential_live_model_topic_benchmark",
         "rounds_per_subject": 10,
         "subject_count": len(TOPIC_CASES),
+        "dedicated_subject_engine_count": len(core.subjects),
+        "global_ai_subject_count": len(core.global_ai_subjects),
         "test_inputs_persisted_as_knowledge": False,
         "cases": [],
     }
@@ -143,7 +169,12 @@ def main() -> int:
         # Missing-field validation instantiates the existing engine without
         # invoking retrieval or writing any test content to the knowledge store.
         route = core.route(subject, "domain_query", {})
-        engine_ready = route.get("status") == "invalid_input" and route.get("missing_fields") == ["query"]
+        is_core = subject in core.subjects
+        engine_ready = (
+            route.get("status") == "invalid_input" and route.get("missing_fields") == ["query"]
+            if is_core else route.get("status") == "global_ai_required"
+        )
+        routing_engine = "subject_engine" if is_core else "global_ai_engine"
         for index, question in enumerate(questions, 1):
             started = time.monotonic()
             response = ai.generate_response(
@@ -156,7 +187,8 @@ def main() -> int:
             blocks = response.get("blocks", []) if response.get("ok") else []
             report["cases"].append({
                 "subject": subject, "round": index, "question": question,
-                "engine_initialized": engine_ready,
+                "engine_initialized": bool(engine_ready and is_core),
+                "routing_engine": routing_engine,
                 "model_response_ok": bool(response.get("ok")),
                 "model": response.get("model"),
                 "block_count": len(blocks),

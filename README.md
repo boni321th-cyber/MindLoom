@@ -80,3 +80,8 @@ document tools are reusable capabilities, not subject engines.
 Student data is stored in Supabase with Row Level Security. Use only publishable
 keys in browser code; service-role/secret keys must remain server-side. Admin
 authorization must use trusted server-side roles, never user-editable metadata.
+
+
+## Benchmarking
+
+The manual live benchmark covers 100 complex prompts across ten subject contexts (10 per context). It requires the GitHub Actions secret GROQ_API_KEY. A valid structured response is not equivalent to verified factual accuracy; the generated report explicitly requires human subject review.

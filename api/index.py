@@ -96,8 +96,9 @@ def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
 
     # The one global AI teaching engine generates the lesson for every subject.
     # Core subject engines add checked calculations/evidence when a capability matches.
+    lesson_subject = "math" if subject == "mathematics" else subject
     lesson = ai.generate_lesson(
-        subject,
+        lesson_subject,
         payload.question,
         route.get("language") or "Bengali",
         level,

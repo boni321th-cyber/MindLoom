@@ -39,3 +39,10 @@ reported as passed until the workflow completes and its artifact is reviewed.
 - Add Cloudflare edge protections only after confirming the account's zone,
   domain and active project bindings.
 - Verify the production Vercel deployment and runtime environment variables.
+
+
+## Architecture policy correction
+
+The earlier prototype registered eight subject engines. Production routing has now been narrowed to exactly Mathematics, Physics and Chemistry. Biology, Geography, ICT, Statistics, Economics, Bangla, English, History and general questions use the shared Global AI Engine. Legacy adapter modules remain unregistered and are not part of production dispatch.
+
+The benchmark suite now contains 100 complex prompts across ten subject contexts. A live run requires the configured Groq secret and records structured response validity only; it does not certify factual correctness.
