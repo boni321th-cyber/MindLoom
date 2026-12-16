@@ -226,7 +226,8 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
                             "parameter": key}
                 params[key] = number
             elif key in _PROBABILITY_PARAMETERS:
-                if not 0 < number <= 1:
+                lower_ok = number >= 0 if name in {"bernoulli", "binom"} else number > 0
+                if not lower_ok or number > 1:
                     return {"ok": False, "error": "probability_parameter_out_of_range",
                             "parameter": key}
                 params[key] = number
