@@ -141,3 +141,8 @@ code. The 100-topic live AI benchmark remains a separate manual workflow.
 A follow-up migration, `supabase/migrations/20261216043000_mindloom_general_subject_sessions.sql`,
 allows the shared Global AI Engine's general-topic lessons to be stored without
 mislabeling them as a specific subject.
+
+The learning-session record also stores the generated lesson body as bounded
+JSONB (`lesson_content`, maximum 256 KiB) so a student's actual lesson—not
+only its title and timestamp—persists with their session. The student owns
+and can read that row under the existing RLS policy.
