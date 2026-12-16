@@ -770,3 +770,14 @@ derived from voltage/current inputs. Dedicated regression tests cover these
 cases and the valid boundary paths. These fixes narrow accepted inputs rather
 than guessing user intent. See `tests/test_engine_edge_cases.py` and
 `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`.
+
+
+### Strict engine input-contract regression batch (2026-12-16)
+
+The Mathematics engine and its underlying symbolic executor now reject
+non-text equations instead of coercing arbitrary objects to strings. The ICT
+Boolean-expression capability likewise requires a text expression before
+parsing. Regression tests verify rejection at both Mathematics layers and
+the ICT boundary, while checking that valid equation solving and Boolean
+truth-table output remain correct. See
+`tests/test_engine_input_contracts.py`.
