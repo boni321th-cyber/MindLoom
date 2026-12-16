@@ -863,3 +863,20 @@ IRAC section completeness/word-count checks (not legal analysis or advice).
 The cross-subject execution matrix now includes 47 calls across all 25
 registered engines. Dedicated tests cover leap-day arithmetic, constant-load
 undefined monotony, missing IRAC sections and explicit scope limitations.
+
+
+## Additional cross-discipline capability expansion (2026-12-17)
+
+Eight more input-driven tools extend the existing Accounting & Finance, Arts & Design,
+Business & Management, Engineering, Philosophy & Ethics, Political Science,
+Psychology, and Sociology & Anthropology engines. They cover cash conversion
+cycle, palette contrast auditing, inventory turnover, linear thermal expansion,
+formal propositional argument validity, voter turnout arithmetic, z-score
+standardization, and Gini inequality measurement. Dedicated reference-value,
+invalid-input and boundary tests are maintained in
+`tests/test_cross_discipline_capabilities.py`; see
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for scope and limitations.
+
+These tools do not turn an engine into a complete professional expert system.
+They operate only on caller-supplied values, do not seed chapters or topics, and
+do not infer factual, clinical, legal, electoral or engineering conclusions.
