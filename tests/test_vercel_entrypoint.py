@@ -15,6 +15,7 @@ class VercelEntrypointTests(unittest.TestCase):
         paths = {getattr(route, "path", "") for route in self.app.routes}
         required = {
             "/api/health",
+            "/api/health/libraries",
             "/api/lesson",
             "/api/progress",
             "/api/assessment/generate",
