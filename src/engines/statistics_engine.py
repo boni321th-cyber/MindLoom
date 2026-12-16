@@ -154,9 +154,284 @@ def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "invalid_one_sample_t_test_inputs"}
 
 
+
+# SciPy distribution catalogue: explicit allowlist prevents arbitrary attribute access.
+_DISCRETE_DISTRIBUTIONS = {"bernoulli", "binom", "geom", "poisson", "hypergeom", "nbinom"}
+_DISTRIBUTION_REQUIRED = {
+    "bernoulli": {"p"}, "binom": {"n", "p"}, "geom": {"p"},
+    "poisson": {"mu"}, "hypergeom": {"M", "n", "N"},
+    "nbinom": {"n", "p"}, "uniform": set(), "norm": set(),
+    "expon": set(), "gamma": {"a"}, "beta": {"a", "b"},
+    "lognorm": {"s"}, "weibull_min": {"c"}, "chi2": {"df"},
+    "t": {"df"}, "f": {"dfn", "dfd"},
+}
+_INTEGER_PARAMETERS = {"n", "M", "N"}
+_POSITIVE_PARAMETERS = {"a", "b", "s", "c", "df", "dfn", "dfd", "mu"}
+_PROBABILITY_PARAMETERS = {"p"}
+
+
+def _json_number(value: Any) -> float | None:
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return result if isfinite(result) else None
+
+
+def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate an allowlisted discrete/continuous SciPy distribution."""
+    try:
+        from scipy import stats
+        name = payload.get("distribution")
+        operation = str(payload.get("operation", "cdf")).strip().lower()
+        if name not in _DISTRIBUTION_REQUIRED:
+            return {"ok": False, "error": "unsupported_probability_distribution",
+                    "supported": sorted(_DISTRIBUTION_REQUIRED)}
+        allowed_ops = {"pdf", "pmf", "logpdf", "logpmf", "cdf", "sf", "ppf", "isf", "stats", "interval"}
+        if operation not in allowed_ops:
+            return {"ok": False, "error": "unsupported_distribution_operation",
+                    "supported": sorted(allowed_ops)}
+        discrete = name in _DISCRETE_DISTRIBUTIONS
+        if operation in {"pmf", "logpmf"} and not discrete:
+            return {"ok": False, "error": "pmf_requires_discrete_distribution"}
+        if operation in {"pdf", "logpdf"} and discrete:
+            operation = "pmf" if operation == "pdf" else "logpmf"
+
+        raw_params = payload.get("parameters", {})
+        if not isinstance(raw_params, dict):
+            return {"ok": False, "error": "parameters_must_be_an_object"}
+        required = _DISTRIBUTION_REQUIRED[name]
+        permitted = required | {"loc", "scale"}
+        if not required.issubset(raw_params) or not set(raw_params).issubset(permitted):
+            return {"ok": False, "error": "invalid_distribution_parameters",
+                    "required_parameters": sorted(required),
+                    "allowed_parameters": sorted(permitted)}
+        params: dict[str, float | int] = {}
+        for key, raw in raw_params.items():
+            if isinstance(raw, bool):
+                return {"ok": False, "error": "boolean_is_not_a_distribution_parameter",
+                        "parameter": key}
+            number = float(raw)
+            if not isfinite(number):
+                return {"ok": False, "error": "distribution_parameters_must_be_finite",
+                        "parameter": key}
+            if key in _INTEGER_PARAMETERS:
+                if number < 1 or not number.is_integer():
+                    return {"ok": False, "error": "parameter_must_be_positive_integer",
+                            "parameter": key}
+                params[key] = int(number)
+            elif key in _POSITIVE_PARAMETERS:
+                if number <= 0:
+                    return {"ok": False, "error": "parameter_must_be_positive",
+                            "parameter": key}
+                params[key] = number
+            elif key in _PROBABILITY_PARAMETERS:
+                if not 0 < number <= 1:
+                    return {"ok": False, "error": "probability_parameter_out_of_range",
+                            "parameter": key}
+                params[key] = number
+            else:
+                params[key] = number
+        if float(params.get("scale", 1.0)) <= 0:
+            return {"ok": False, "error": "scale_must_be_positive"}
+        if name == "hypergeom" and params["n"] > params["M"]:
+            return {"ok": False, "error": "hypergeometric_success_states_exceed_population"}
+        if name == "hypergeom" and params["N"] > params["M"]:
+            return {"ok": False, "error": "hypergeometric_draw_exceeds_population"}
+
+        distribution = getattr(stats, name)(**params)
+        if operation == "stats":
+            moments = distribution.stats(moments="mvsk")
+            return {"ok": True, "distribution": name, "kind": "discrete" if discrete else "continuous",
+                    "moments": {key: _json_number(value) for key, value in
+                                zip(("mean", "variance", "skewness", "excess_kurtosis"), moments)},
+                    "parameters": params, "tool": "SciPy"}
+        if operation == "interval":
+            level = float(payload.get("confidence_level", 0.95))
+            if not isfinite(level) or not 0 < level < 1:
+                return {"ok": False, "error": "confidence_level_must_be_between_zero_and_one"}
+            low, high = distribution.interval(level)
+            return {"ok": True, "distribution": name, "confidence_level": level,
+                    "interval": {"low": _json_number(low), "high": _json_number(high)},
+                    "parameters": params, "tool": "SciPy"}
+
+        argument_key = "q" if operation in {"ppf", "isf"} else "x"
+        raw_argument = payload.get(argument_key)
+        if isinstance(raw_argument, bool) or raw_argument is None:
+            return {"ok": False, "error": f"{argument_key}_must_be_a_number_or_numeric_list"}
+        is_sequence = isinstance(raw_argument, (list, tuple))
+        arguments = list(raw_argument) if is_sequence else [raw_argument]
+        if not 1 <= len(arguments) <= 10000:
+            return {"ok": False, "error": "argument_list_size_out_of_range"}
+        numeric_arguments = []
+        for item in arguments:
+            if isinstance(item, bool):
+                return {"ok": False, "error": "boolean_is_not_a_numeric_argument"}
+            value = float(item)
+            if not isfinite(value):
+                return {"ok": False, "error": "arguments_must_be_finite"}
+            if argument_key == "q" and not 0 <= value <= 1:
+                return {"ok": False, "error": "quantile_probability_out_of_range"}
+            numeric_arguments.append(value)
+        result = getattr(distribution, operation)(numeric_arguments)
+        if hasattr(result, "tolist"):
+            result = result.tolist()
+        if not isinstance(result, list):
+            result = [result]
+        values = [_json_number(value) for value in result]
+        return {"ok": True, "distribution": name,
+                "kind": "discrete" if discrete else "continuous",
+                "operation": operation, "input": numeric_arguments if is_sequence else numeric_arguments[0],
+                "value": values if is_sequence else values[0],
+                "parameters": params, "tool": "SciPy",
+                "note": "Null denotes a mathematically infinite or undefined result at a boundary."}
+    except ImportError:
+        return {"ok": False, "error": "scipy_unavailable"}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
+        return {"ok": False, "error": "invalid_probability_distribution_input"}
+
+
+def _finite_sample(raw: Any, *, minimum: int = 2, maximum: int = 100000) -> list[float]:
+    return _numeric_list(raw, minimum=minimum, maximum=maximum)
+
+
+def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
+    """Validated frequentist tests; output never equates p-values with H0 probability."""
+    try:
+        from scipy import stats
+        test = str(payload.get("test", "")).strip().lower()
+        alternative = str(payload.get("alternative", "two-sided")).strip().lower()
+        if alternative not in {"two-sided", "less", "greater"}:
+            return {"ok": False, "error": "invalid_alternative"}
+        result: Any
+        sample_sizes: list[int] = []
+        statistic_name = "statistic"
+        if test == "one_sample_t":
+            values = _finite_sample(payload["values"])
+            popmean = float(payload["population_mean"])
+            if not isfinite(popmean):
+                raise ValueError("invalid_population_mean")
+            result = stats.ttest_1samp(values, popmean, alternative=alternative)
+            sample_sizes = [len(values)]
+        elif test == "independent_t":
+            a, b = _finite_sample(payload["sample_a"]), _finite_sample(payload["sample_b"])
+            equal_var = payload.get("equal_var", False)
+            if not isinstance(equal_var, bool):
+                raise ValueError("equal_var_must_be_boolean")
+            result = stats.ttest_ind(a, b, equal_var=equal_var, alternative=alternative)
+            sample_sizes = [len(a), len(b)]
+        elif test == "paired_t":
+            a, b = _finite_sample(payload["sample_a"]), _finite_sample(payload["sample_b"])
+            if len(a) != len(b):
+                raise ValueError("paired_samples_must_have_equal_length")
+            result = stats.ttest_rel(a, b, alternative=alternative)
+            sample_sizes = [len(a), len(b)]
+        elif test == "mann_whitney":
+            a, b = _finite_sample(payload["sample_a"]), _finite_sample(payload["sample_b"])
+            result = stats.mannwhitneyu(a, b, alternative=alternative)
+            sample_sizes = [len(a), len(b)]
+        elif test == "wilcoxon":
+            a, b = _finite_sample(payload["sample_a"]), _finite_sample(payload["sample_b"])
+            if len(a) != len(b):
+                raise ValueError("paired_samples_must_have_equal_length")
+            result = stats.wilcoxon(a, b, alternative=alternative)
+            sample_sizes = [len(a), len(b)]
+        elif test in {"one_way_anova", "kruskal_wallis"}:
+            groups = payload["groups"]
+            if not isinstance(groups, list) or not 2 <= len(groups) <= 100:
+                raise ValueError("groups_must_contain_two_to_one_hundred_samples")
+            samples = [_finite_sample(group) for group in groups]
+            result = (stats.f_oneway(*samples) if test == "one_way_anova"
+                      else stats.kruskal(*samples))
+            sample_sizes = [len(group) for group in samples]
+            statistic_name = "f_statistic" if test == "one_way_anova" else "h_statistic"
+        elif test == "shapiro_wilk":
+            values = _finite_sample(payload["values"], minimum=3, maximum=5000)
+            result = stats.shapiro(values)
+            sample_sizes = [len(values)]
+            statistic_name = "w_statistic"
+        elif test == "chi_square_gof":
+            observed = _finite_sample(payload["observed"], minimum=2)
+            expected = _finite_sample(payload["expected"], minimum=2)
+            if len(observed) != len(expected) or any(v < 0 for v in observed) or any(v <= 0 for v in expected):
+                raise ValueError("invalid_observed_expected_counts")
+            if abs(sum(observed) - sum(expected)) > max(1e-8, 1e-8 * sum(observed)):
+                raise ValueError("observed_expected_totals_must_match")
+            result = stats.chisquare(observed, f_exp=expected)
+            sample_sizes = [len(observed)]
+            statistic_name = "chi_square_statistic"
+        elif test == "chi_square_independence":
+            table = payload["contingency"]
+            if not isinstance(table, list) or len(table) < 2 or len(table) > 100:
+                raise ValueError("contingency_table_must_have_at_least_two_rows")
+            rows = [_finite_sample(row, minimum=2, maximum=100) for row in table]
+            if len({len(row) for row in rows}) != 1 or any(v < 0 for row in rows for v in row):
+                raise ValueError("invalid_contingency_table")
+            correction = payload.get("correction", True)
+            if not isinstance(correction, bool):
+                raise ValueError("correction_must_be_boolean")
+            result = stats.chi2_contingency(rows, correction=correction)
+            sample_sizes = [sum(map(sum, rows))]
+            statistic_name = "chi_square_statistic"
+        elif test == "fisher_exact":
+            table = payload["contingency"]
+            if (not isinstance(table, list) or len(table) != 2 or
+                    any(not isinstance(row, list) or len(row) != 2 for row in table)):
+                raise ValueError("fisher_exact_requires_two_by_two_table")
+            rows = [[int(value) if not isinstance(value, bool) and float(value).is_integer()
+                     else (_ for _ in ()).throw(ValueError("counts_must_be_nonnegative_integers"))
+                     for value in row] for row in table]
+            if any(value < 0 for row in rows for value in row):
+                raise ValueError("counts_must_be_nonnegative")
+            result = stats.fisher_exact(rows, alternative=alternative)
+            sample_sizes = [sum(map(sum, rows))]
+            statistic_name = "odds_ratio"
+        elif test == "binomial_exact":
+            trials, successes = payload["trials"], payload["successes"]
+            if (isinstance(trials, bool) or isinstance(successes, bool) or
+                    not isinstance(trials, int) or not isinstance(successes, int) or
+                    trials < 1 or not 0 <= successes <= trials):
+                raise ValueError("successes_and_trials_must_be_valid_integers")
+            p0 = float(payload.get("null_probability", 0.5))
+            if not isfinite(p0) or not 0 <= p0 <= 1:
+                raise ValueError("null_probability_out_of_range")
+            result = stats.binomtest(successes, trials, p=p0, alternative=alternative)
+            sample_sizes = [trials]
+            statistic_name = "observed_proportion"
+            statistic_override = successes / trials
+        else:
+            return {"ok": False, "error": "unsupported_hypothesis_test",
+                    "supported": ["one_sample_t", "independent_t", "paired_t", "mann_whitney",
+                                  "wilcoxon", "one_way_anova", "kruskal_wallis", "shapiro_wilk",
+                                  "chi_square_gof", "chi_square_independence", "fisher_exact",
+                                  "binomial_exact"]}
+
+        statistic = float(getattr(result, "statistic", getattr(result, "statistic", float("nan"))))
+        p_value = float(result.pvalue)
+        if test == "binomial_exact":
+            statistic = statistic_override
+        if not isfinite(statistic) or not isfinite(p_value) or not 0 <= p_value <= 1:
+            return {"ok": False, "error": "test_undefined_for_supplied_data"}
+        return {
+            "ok": True, "test": test, statistic_name: statistic,
+            "p_value": p_value, "alternative": alternative,
+            "sample_sizes": sample_sizes,
+            "interpretation": (
+                "The p-value is calculated under the null model; it is not the probability "
+                "that the null hypothesis is true. Check sampling design, independence, "
+                "distributional assumptions, multiplicity and practical effect size."
+            ),
+            "tool": "SciPy", "tool_version": stats.__version__ if hasattr(stats, "__version__") else __import__("scipy").__version__,
+        }
+    except ImportError:
+        return {"ok": False, "error": "scipy_unavailable"}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
+        return {"ok": False, "error": "invalid_hypothesis_test_inputs"}
+
+
 class StatisticsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
-        super().__init__("statistics", "Statistics", version="0.3.0")
+        super().__init__("statistics", "Statistics", version="0.5.0")
         self.declare_capability(CapabilitySpec(
             "descriptive_statistics", "Mean, median, mode, variance and standard deviation",
             lambda: _describe, ("values",), version="1.1.0"))
@@ -166,6 +441,14 @@ class StatisticsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "pearson_correlation", "Pearson correlation and covariance",
             lambda: _correlation, ("x", "y"), version="1.1.0"))
+        self.declare_capability(CapabilitySpec(
+            "probability_distribution",
+            "PDF/PMF, CDF, survival, quantile, moments and intervals for common discrete and continuous distributions",
+            lambda: _probability_distribution, ("distribution", "parameters", "operation"), version="1.0.0"))
+        self.declare_capability(CapabilitySpec(
+            "hypothesis_test",
+            "Validated parametric and nonparametric tests for means, ranks, proportions, contingency tables and normality",
+            lambda: _hypothesis_test, ("test",), version="1.0.0"))
         self.declare_capability(CapabilitySpec(
             "one_sample_t_test",
             "SciPy one-sample t-test with confidence interval and effect-size context",
