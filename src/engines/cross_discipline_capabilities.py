@@ -427,14 +427,20 @@ def register_discipline_capabilities(engine: Any) -> None:
         "health_sports_science": [
             ("session_training_load", "Summarize session-RPE training load from supplied duration and exertion",
              session_training_load, ("sessions",)),
+            ("weekly_training_load_summary", "Calculate seven-day training load, monotony and strain from supplied daily values",
+             weekly_training_load_summary, ("daily_loads",)),
         ],
         "history": [
             ("chronology_audit", "Sort supplied dated events and check source-field completeness",
              chronology_audit, ("events",)),
+            ("timeline_interval_analysis", "Calculate elapsed and inclusive calendar days between supplied timeline dates",
+             timeline_interval_analysis, ("start_date", "end_date")),
         ],
         "law": [
             ("legal_citation_completeness", "Check minimum fields in a user-supplied legal citation record",
              legal_citation_completeness, ("jurisdiction", "court", "year", "case_name")),
+            ("irac_structure_check", "Check the presence and word counts of user-supplied IRAC sections",
+             irac_structure_check, ("issue", "rule", "application", "conclusion")),
         ],
         "philosophy_ethics": [
             ("argument_structure", "Structure supplied premises, conclusion and inferential link without judging truth",
@@ -763,4 +769,64 @@ def shannon_diversity(p: dict[str, Any]) -> dict[str, Any]:
                 "proportions": proportions,
                 "limitations": "Descriptive diversity measure only; results depend on sampling, category definitions and coverage. It does not describe social quality, fairness or causal mechanisms."}
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return _failure(exc)
+
+
+def weekly_training_load_summary(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        loads = p["daily_loads"]
+        if not isinstance(loads, list) or len(loads) != 7:
+            raise ValueError("daily_loads_must_contain_exactly_seven_days")
+        values = [_number(value, f"day_{i}_load", minimum=0)
+                  for i, value in enumerate(loads)]
+        total = sum(values)
+        mean = total / 7
+        variance = sum((value - mean) ** 2 for value in values) / 7
+        deviation = math.sqrt(variance)
+        monotony = mean / deviation if deviation > 0 else None
+        strain = total * monotony if monotony is not None else None
+        if not math.isfinite(total) or not math.isfinite(mean) or not math.isfinite(deviation):
+            raise ValueError("derived_result_not_finite")
+        if monotony is not None and (not math.isfinite(monotony) or not math.isfinite(strain)):
+            raise ValueError("derived_result_not_finite")
+        return {"ok": True, "daily_loads": values, "weekly_load": total,
+                "mean_daily_load": mean, "population_standard_deviation": deviation,
+                "training_monotony": monotony, "training_strain": strain,
+                "method": "Seven-day session-load summary; monotony = mean daily load / population SD; strain = weekly load × monotony.",
+                "limitations": "Descriptive monitoring metrics only. Constant daily load yields undefined monotony. These measures do not diagnose overtraining or predict injury and should not be used as standalone training prescriptions."}
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return _failure(exc)
+
+
+def timeline_interval_analysis(p: dict[str, Any]) -> dict[str, Any]:
+    try:
+        start_raw = _text(p["start_date"], "start_date", maximum=10)
+        end_raw = _text(p["end_date"], "end_date", maximum=10)
+        pattern = r"\d{4}-\d{2}-\d{2}"
+        if not re.fullmatch(pattern, start_raw) or not re.fullmatch(pattern, end_raw):
+            raise ValueError("dates_must_use_iso_yyyy_mm_dd")
+        start_date = date.fromisoformat(start_raw)
+        end_date = date.fromisoformat(end_raw)
+        if end_date < start_date:
+            raise ValueError("end_date_must_not_precede_start_date")
+        days = (end_date - start_date).days
+        return {"ok": True, "start_date": start_date.isoformat(),
+                "end_date": end_date.isoformat(), "elapsed_days": days,
+                "elapsed_weeks": days / 7,
+                "inclusive_calendar_days": days + 1,
+                "limitations": "Calendar arithmetic on user-supplied dates only; it does not establish the historical accuracy or significance of any event."}
+    except (KeyError, TypeError, ValueError) as exc:
+        return _failure(exc)
+
+
+def irac_structure_check(p: dict[str, Any]) -> dict[str, Any]:
+    fields = ("issue", "rule", "application", "conclusion")
+    try:
+        sections = {name: _text(p.get(name), name, maximum=5000) for name in fields}
+        word_counts = {name: len(value.split()) for name, value in sections.items()}
+        return {"ok": True, "structure": sections, "word_counts": word_counts,
+                "total_words": sum(word_counts.values()),
+                "structure_complete": True,
+                "limitations": "Checks only whether the four IRAC sections contain text. It does not identify governing law, verify legal authorities, determine jurisdiction, assess legal correctness or provide legal advice."}
+    except (KeyError, TypeError, ValueError) as exc:
         return _failure(exc)
