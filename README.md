@@ -537,3 +537,25 @@ adapter; the remaining groups still require their own worker-image validation.
   adapters using them are called integrated.
 - A successful GitHub Actions run does not itself prove Render or Vercel
   production deployment. Live health and student-flow tests are still required.
+
+
+## Optional library runtime readiness (2026-12-16)
+
+The API health response now includes `optional_library_readiness`, an inventory
+of Python modules declared by the 15 optional dependency groups. The inventory
+uses `importlib.util.find_spec` only: it does not import heavy/native packages,
+download model weights, call external APIs or execute student code. It reports
+package discoverability and suggested worker placement by group.
+
+**Important:** a discoverable package is not proof that an engine adapter is
+integrated or that the package works in production. Native DLL/system-library
+compatibility, model/data availability, licensing and numerical validation
+remain separate checks. Browser libraries and external services are documented
+but are not assessed by Python module discovery. Keep optional stacks off the
+Render API service unless a measured need justifies them.
+
+Implementation and validation details:
+- `src/engines/library_readiness.py`: package inventory and subject filtering.
+- `tests/test_library_readiness.py`: inventory, filtering and fail-closed tests.
+- `docs/OPTIONAL_LIBRARY_READINESS.md`: operational policy and extension steps.
+- No fixed chapters, topics or seeded knowledge were added.
