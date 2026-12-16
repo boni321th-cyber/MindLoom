@@ -525,15 +525,15 @@ adapter; the remaining groups still require their own worker-image validation.
 - Unit tests cover the 25-engine registry, lazy routing, aliases, source-review
   gate, deterministic capabilities in the original engines, and shared RAG
   behavior.
-- The Statistics engine now exposes a lazy SciPy one-sample t-test capability with
-confidence interval, degrees of freedom, Cohen's d context and explicit cautions
-about sampling assumptions and p-value interpretation. Its router contract and
-unit test are included; SciPy is installed only in CI/optional worker environments.
-
-The live 100-prompt Groq benchmark is a separate manual workflow requiring
+- The Statistics engine exposes a lazy SciPy one-sample t-test capability with
+  confidence interval, degrees of freedom, effect-size context and explicit cautions
+  about sampling assumptions and p-value interpretation. Its router contract and
+  unit test are included; SciPy is installed through the optional science group
+  in CI, not in the Render base environment.
+- The live 100-prompt Groq benchmark is a separate manual workflow requiring
   `GROQ_API_KEY`. A skipped benchmark is not a pass.
-- Optional package manifests are not installed by the base CI job; each adapter
-  must receive tests in its own dependency/runtime environment before it is
-  called integrated.
+- Only the science-core optional group is installed in the unit-test job; the
+  remaining optional groups need their own dependency/runtime tests before any
+  adapters using them are called integrated.
 - A successful GitHub Actions run does not itself prove Render or Vercel
   production deployment. Live health and student-flow tests are still required.
