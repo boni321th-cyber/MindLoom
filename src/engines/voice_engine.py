@@ -17,15 +17,15 @@ class VoiceEngine:
 
     SYMBOLS = {
         "bengali": {
-            "=": " সমান ", "+": " যোগ ", "−": " বিয়োগ ", "-": " বিয়োগ ",
-            "×": " গুণ ", "*": " গুণ ", "÷": " ভাগ ", "/": " ভাগ ",
+            "=": " সমান ", "+": " যোগ ", "−": " বিয়োগ ",
+            "×": " গুণ ", "÷": " ভাগ ",
             "²": " বর্গ ", "³": " ঘন ", "√": " বর্গমূল ",
             "π": " পাই ", "∞": " অসীম ", "≠": " সমান নয় ",
             "≤": " ছোট অথবা সমান ", "≥": " বড় অথবা সমান ",
         },
         "english": {
-            "=": " equals ", "+": " plus ", "−": " minus ", "-": " minus ",
-            "×": " times ", "*": " times ", "÷": " divided by ", "/": " divided by ",
+            "=": " equals ", "+": " plus ", "−": " minus ",
+            "×": " times ", "÷": " divided by ",
             "²": " squared ", "³": " cubed ", "√": " square root of ",
             "π": " pi ", "∞": " infinity ", "≠": " does not equal ",
             "≤": " less than or equal to ", "≥": " greater than or equal to ",
@@ -86,7 +86,12 @@ class VoiceEngine:
         for old, new in self.PRONUNCIATION.items():
             clean = clean.replace(old, new)
         clean = re.sub(r"[ \t]{2,}", " ", clean)
-        return clean.strip()
+        clean = re.sub(r"([,;:!?।])\1+", r"\1", clean)
+        clean = re.sub(r"\n{3,}", "\n\n", clean)
+        clean = clean.strip()
+        if clean and clean[-1].isalnum():
+            clean += "।" if spoken_language == "bengali" else "."
+        return clean
 
     @contextmanager
     def _key_lock(self, key):
