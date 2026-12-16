@@ -162,7 +162,8 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
             token, method="POST",
             body={"student_id": user["id"], "subject": subject_value,
                   "topic_key": topic.lower().replace(" ", "-")[:120],
-                  "topic_title": title, "level": level, "status": "started"},
+                  "topic_title": title, "level": level, "status": "started",
+                  "lesson_content": lesson},
             prefer="return=representation",
         )
         if isinstance(saved, list) and saved:
@@ -200,7 +201,7 @@ async def student_progress(authorization: str | None = Header(default=None)) -> 
     user, token = await run_in_threadpool(_authenticated_user, authorization)
     uid = urllib.parse.quote(user["id"])
     profile = _rest_rows("student_profiles", f"select=user_id,display_name,grade_level,preferred_language,created_at&user_id=eq.{uid}", token, 1)
-    sessions = _rest_rows("learning_sessions", f"select=id,subject,topic_key,topic_title,level,status,started_at,completed_at&student_id=eq.{uid}&order=started_at.desc", token, 100)
+    sessions = _rest_rows("learning_sessions", f"select=id,subject,topic_key,topic_title,lesson_content,level,status,started_at,completed_at&student_id=eq.{uid}&order=started_at.desc", token, 100)
     mastery = _rest_rows("skill_mastery", f"select=subject,skill_key,attempts_total,correct_total,mastery_score,last_practiced_at&student_id=eq.{uid}&order=mastery_score.asc", token, 100)
     errors = _rest_rows("error_patterns", f"select=subject,skill_key,error_code,occurrences,last_seen_at&student_id=eq.{uid}&order=occurrences.desc", token, 100)
     recommendations = _rest_rows("learning_recommendations", f"select=subject,skill_key,recommendation_type,reason_code,status,created_at&student_id=eq.{uid}&status=eq.pending&order=created_at.desc", token, 50)
