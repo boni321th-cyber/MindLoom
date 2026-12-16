@@ -52,6 +52,14 @@ The optional live topic benchmark is a separate manual GitHub Actions workflow a
 
 ## Development log
 
+### 2026-12-16 — Cross-engine provenance and shared retrieval resilience
+
+- Preserved the uploaded document filename in each source-grounded passage so downstream citations can identify the original file.
+- Tightened document-ingestion provenance types: title and digest must be strings; optional subject and filename metadata must also be correctly typed and bounded.
+- Isolated malformed shared-RAG responses. Non-object responses, malformed match lists, incomplete records, and non-approved shared matches are ignored instead of breaking valid locally reviewed retrieval.
+- Added cross-subject contract tests for all eight engines, including empty knowledge state, pending-review isolation, approval-gated retrieval, source filename citation, malformed document metadata, and malformed shared-store responses.
+- Automated verification for this batch is pending until the GitHub Actions run completes.
+
 ### 2026-12-16 — Global Core reliability and project documentation
 
 - Added this README to document architecture, operating constraints, current capabilities, and ongoing verification status.
