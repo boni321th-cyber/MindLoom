@@ -614,3 +614,14 @@ out-of-sample provenance; this is a contract, not an independently verified
 guarantee. Do not evaluate pyBKT in-sample predictions as unbiased calibration.
 The evaluator stores nothing and is not a public API endpoint. See
 `docs/SHARED_LEARNING_ANALYTICS.md`.
+
+
+### Source-review authorization hardening
+
+The source-grounded engine now fails closed for passage review. A reviewer
+name alone is not trusted: approval/rejection requires a trusted server-side
+`reviewer_authorizer` callback that explicitly returns `True`. Missing or
+failing authorization keeps the passage pending. No public approval route or
+client-side trust path was added; authenticated reviewer integration remains
+a separate requirement. See
+`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`.
