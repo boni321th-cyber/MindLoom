@@ -1,0 +1,80 @@
+# MindLoom
+
+MindLoom is a modular AI learning workspace built around one unified engine per knowledge domain. Its architecture is intended to grow across broad subject areas rather than being restricted to a fixed list of lessons, chapters, or sample topics.
+
+## Core principles
+
+- **No seeded curriculum:** production code must not ship hardcoded demo chapters, example topics, or fabricated subject knowledge.
+- **Broad domain coverage:** each subject is represented by one unified engine. Internal capabilities are implementation units, not separate subject products.
+- **Demand-driven capability growth:** a missing capability is reported as a build proposal requiring specification, trusted evidence, acceptance tests, security review, and human approval. It is never auto-generated and executed.
+- **Evidence-gated knowledge:** imported passages remain pending until an attributable review decision. A source's existence or integrity does not prove that its claims are true.
+- **Fail safely:** malformed inputs, broken adapters, and engine exceptions should produce bounded structured errors rather than crash unrelated requests.
+- **Temporary test prompts only:** test questions may be generated during evaluation, but must not be persisted as product knowledge.
+
+## Architecture
+
+- `src/engines/global_core.py` — lazy, thread-safe routing across the eight subject engines.
+- `src/engines/demand_driven_subject_engine.py` — capability registry, lazy loading, validation, and approval-required build proposals.
+- `src/engines/source_grounded_subject_engine.py` — source passage ingestion, review lifecycle, retrieval, and citation metadata.
+- `src/engines/response_contract.py` — bounded typed response validation.
+- `src/engines/question_router.py` — multilingual question normalization and bounded routing payload validation.
+- `src/engines/voice_engine.py` — multilingual text-to-speech preparation, language selection, caching, and concurrent request handling.
+- Subject engines: Biology, Geography, Chemistry, Physics, Mathematics, ICT, Statistics, and Economics.
+
+Each subject engine combines its domain-wide evidence retrieval interface with reusable computational capabilities where implemented. The capability manifest is the authoritative list of currently executable operations; it should not be mistaken for complete coverage of the entire academic discipline.
+
+## Current subject engine capabilities
+
+The following are implementation capabilities, not a fixed curriculum or a limit on future domain coverage:
+
+| Subject | Current executable examples |
+|---|---|
+| Biology | DNA sequence analysis |
+| Geography | Great-circle distance and spherical polygon area |
+| Chemistry | Formula parsing and optional chemistry-library adapters |
+| Physics | Projectile motion, linear kinematics, work and energy |
+| Mathematics | Bounded symbolic polynomial equation solving |
+| ICT | Number-base conversion, logic truth tables, Boolean expressions |
+| Statistics | Descriptive statistics, frequency tables, Pearson correlation |
+| Economics | Linear market equilibrium and midpoint price elasticity |
+
+All eight engines expose evidence retrieval for their domain. Retrieval only returns reviewed material; no evidence match means the engine must not invent a source-backed factual answer.
+
+## Verification
+
+Run the automated suite from the repository root:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+The optional live topic benchmark is a separate manual GitHub Actions workflow and requires `GROQ_API_KEY`. A skipped benchmark is not a passing live benchmark. Automated tests establish software behaviour, not factual accuracy across every domain; subject-matter review and broader live evaluation remain necessary.
+
+## Development log
+
+### 2026-12-16 — Global Core reliability and project documentation
+
+- Added this README to document architecture, operating constraints, current capabilities, and ongoing verification status.
+- Hardened Global Core so an engine whose `version` property raises an exception cannot turn an otherwise successful engine execution into a failed request. Metadata now falls back to `unknown`.
+- Added a regression test for broken engine version metadata.
+- Existing verification baseline before this change: 240 automated tests passed in GitHub Actions. The live 80-prompt topic benchmark was skipped; it has not been counted as completed.
+- The new regression test still requires a fresh CI run before its result can be reported as verified.
+
+### Earlier completed reliability work
+
+- Voice Engine: request-local error isolation, per-key concurrency locking, bounded lock lifecycle, Bengali/English voice selection, and language-aware speech text preparation.
+- Question routing: Unicode-safe multilingual normalization, bounded model fields and payloads, finite-number checks, and safer handling of malformed model JSON.
+- Global Core: lazy loading of all eight subject engines, synchronized instance creation, structured failure isolation, and router-owned identity fields.
+- Response contract: bounded block counts, text size, table dimensions, and strict source-support typing.
+- Source-grounded ingestion: bounded batches and passage sizes, attributable review decisions, and approved-only retrieval.
+- Teaching prompts: separate direct-answer and teaching behaviours, with natural Bengali and English narration requirements.
+
+## Development rules
+
+1. Inspect the current implementation before changing it.
+2. Do not add hardcoded subject topics, chapters, sample facts, or fake knowledge to production.
+3. Use transient prompts and synthetic input values only inside tests.
+4. Work across all relevant subject engines where a shared architectural change applies.
+5. Add regression tests for every reliability or correctness fix.
+6. Record each meaningful change and its actual verification result in this README.
+7. Do not describe a test as passing until the relevant CI or local test output confirms it.
