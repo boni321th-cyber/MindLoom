@@ -1,44 +1,34 @@
 # Shared Learning Analytics Adapter
 
-MindLoom now has a concrete, optional pyBKT adapter at `src/engines/learning_analytics.py`. It is a **shared cross-subject capability**, not a new subject engine. Callers provide opaque skill identifiers; no chapter, topic, syllabus, example curriculum or fabricated learner history is bundled.
+MindLoom provides two optional, shared learning-science capabilities in `src/engines/learning_analytics.py`. They are cross-subject services, not subject engines. Callers supply opaque skill identifiers; no chapter, topic, syllabus, example curriculum or fabricated learner history is bundled.
 
-## What it does
+## 1. Cohort knowledge estimation (pyBKT)
 
-- Requires explicit `consent_confirmed=True` at the service boundary.
+- Requires explicit `consent_confirmed=True`.
 - Accepts pseudonymous learner IDs, opaque skill IDs, ordered attempts and binary correctness values.
-- Validates event shape, duplicate sequence numbers, response values, event limits and minimum cohort/sequence coverage before fitting.
-- Maps arbitrary skill IDs to safe internal tokens before calling pyBKT. This avoids passing learner-defined names through pyBKT's skill-name matching.
-- Fits one cohort model and returns the latest state/mastery and predicted response probabilities for each learner-skill pair.
-- Does not persist events, log learner payloads, fetch remote data or train from synthetic examples.
+- Validates event shape, duplicate sequence numbers, response values, event limits and minimum cohort/sequence coverage.
+- Maps arbitrary skill IDs to safe internal tokens before calling pyBKT.
+- Fits a cohort model and returns the latest state/mastery and predicted response probabilities for each learner-skill pair.
+- Requires at least two learners per skill and at least two responses per learner-skill pair.
 
-## Data contract
+## 2. Online response-shift monitoring (River ADWIN)
 
-Each event is supplied by the caller:
+Create one `OnlineResponseDriftMonitor` instance per pseudonymous learner and opaque skill stream. Each `update(correct, consent_confirmed=True)` consumes one boolean response outcome, maintains an in-memory observed accuracy/error rate, and feeds the error signal to River's ADWIN detector. The detector's `drift_detected` signal indicates a statistical change in the response-error distribution; it does not identify the cause or prove forgetting.
 
-```python
-{
-    "learner_id": "pseudonymous-id",
-    "skill_id": "opaque-skill-id",
-    "sequence": 1,
-    "correct": True
-}
-```
+The default ADWIN grace period is 30 observations. `detector_ready` remains false before that threshold. Detection may take longer and depends on the configured delta/clock and actual stream. Do not interpret a no-drift signal as proof of mastery or stable learning.
 
-For each skill, the cohort must contain at least two learners; each learner must have at least two observed responses for that skill. Sequence numbers must be unique per learner. A request is limited to 5,000 events by default (and at most 50,000 if explicitly configured by the trusted worker).
+## Installation and execution boundary
 
-## Use
+Install `requirements-optional/learning-science.txt` in a dedicated worker. Both pyBKT and River are imported lazily. Missing optional dependencies produce `LearningAnalyticsUnavailable`; no fake score or silent fallback is generated. Do not run fitting or monitoring in the public Vercel/FastAPI request process. Use worker CPU/memory/time limits and define explicit state lifecycle/retention.
 
-Install `requirements-optional/learning-science.txt` in a dedicated worker, then call `estimate_cohort_mastery(records, consent_confirmed=True)`. The adapter imports pandas and pyBKT lazily. Missing optional dependencies produce an explicit `LearningAnalyticsUnavailable` error; no silent fallback or invented mastery score is returned.
+## Privacy and limitations
 
-## Safety and production boundary
-
-- Do not call this from the public Vercel/FastAPI request process.
-- Run cohort fitting in an isolated worker with resource/time limits.
-- The caller must establish consent, learner ownership, authorization, retention/deletion policy and pseudonymization before invoking the adapter.
-- This adapter does not currently read from Supabase, expose a public API route, store fitted models, or automatically alter a student's learning path.
-- Mastery probability is a model estimate, not a diagnosis, grade, or guarantee. Calibrate on representative, consented data and evaluate subgroup performance before using it for consequential recommendations.
-- pyBKT fitting performance varies by platform; its upstream project documents a substantially slower pure-Python fallback on platforms without a compiled extension. Benchmark the actual worker image before setting concurrency.
+- The caller must establish consent, learner ownership, authorization, retention/deletion policy and pseudonymization before invoking either capability.
+- The adapter does not read from Supabase, expose a public API route, persist learner events, or automatically alter a student's learning path.
+- The online monitor keeps state only in the Python object; restarting or discarding it resets the detector. The caller owns lifecycle and any permitted storage.
+- Mastery probability is a model estimate, not a diagnosis, grade or guarantee. A drift alert is not proof of forgetting, low ability, misconduct or a specific cause.
+- Validate calibration and subgroup performance on representative, consented data before consequential use. Review context and gather additional evidence before changing instruction.
 
 ## Verification
 
-`tests/test_learning_analytics.py` covers consent, schema validation, cohort-size and sequence guards, dependency failure, safe skill tokenization, latest-state selection and output shape using isolated test doubles. These tests do not claim that pyBKT is installed or that a real model has been trained on MindLoom student data.
+`tests/test_learning_analytics.py` tests consent, schema validation, cohort guards, optional dependency failures, safe skill tokenization, latest-state selection, online accuracy updates, drift-signal propagation and invalid updates using test doubles. These tests validate adapter contracts; they do not claim that pyBKT/River are installed in production or trained on MindLoom student data.
