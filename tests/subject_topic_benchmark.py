@@ -163,6 +163,81 @@ ADDITIONAL_SUBJECT_CASES = {
  "engineering":["Explain the engineering design cycle and verification.","Compare stress, strain, stiffness and strength.","Explain safety factors and design uncertainty."],
  "health_sports_science":["Explain aerobic and anaerobic energy systems.","Compare reliability and validity in fitness assessment.","Explain training overload, recovery and adaptation without personal medical advice."],
  "arts_design":["Compare contrast, hierarchy, alignment and proximity.","Explain hue, value and saturation.","Compare raster and vector graphics."],
+      "astronomy": [
+        "Compare stellar parallax, standard candles and redshift as distance indicators, including their uncertainty.",
+        "Explain the evidence for exoplanets from transit and radial-velocity observations.",
+        "Analyze how spectral lines reveal stellar temperature, composition and motion.",
+    ],
+    "electronics": [
+        "Analyze a voltage-divider circuit with a loaded output and explain when the ideal divider formula fails.",
+        "Explain semiconductor doping and how a PN junction behaves under forward and reverse bias.",
+        "Compare series and parallel RLC resonance, bandwidth and quality factor.",
+    ],
+    "music": [
+        "Explain how overtone spectra influence timbre even when two instruments play the same pitch.",
+        "Compare equal temperament with just intonation and explain the trade-offs in modulation.",
+        "Analyze how dynamics, articulation and phrasing shape musical interpretation.",
+    ],
+    "history": [
+        "Explain how archaeology, oral history and written archives can corroborate or contradict one another.",
+        "Analyze how economic structures and institutions shape historical change without reducing events to one cause.",
+        "Compare historical memory, commemoration and academic historiography.",
+    ],
+    "computer_science": [
+        "Explain how memory allocation, stack frames and garbage collection affect program execution.",
+        "Compare process isolation, containers and virtual machines as execution boundaries.",
+        "Analyze how database transactions use atomicity, consistency, isolation and durability.",
+    ],
+    "business_management": [
+        "Compare functional, divisional, matrix and network organizational structures.",
+        "Explain how segmentation, targeting and positioning guide product strategy.",
+        "Analyze the difference between revenue, contribution margin, operating profit and cash flow.",
+    ],
+    "accounting_finance": [
+        "Explain how depreciation methods affect profit, assets and cash flow presentation.",
+        "Compare liquidity, solvency, profitability and efficiency ratios and their limitations.",
+        "Explain risk-return trade-offs, diversification and the time value of money.",
+    ],
+    "psychology": [
+        "Compare reliability, construct validity and criterion validity in psychological measurement.",
+        "Explain cognitive biases in judgment and distinguish heuristics from systematic errors.",
+        "Analyze how research ethics, informed consent and debriefing protect participants.",
+    ],
+    "sociology_anthropology": [
+        "Explain how kinship systems organize social relationships across cultures.",
+        "Compare functionalist, conflict and symbolic-interactionist explanations of institutions.",
+        "Analyze how ethnocentrism and cultural relativism affect interpretation of field evidence.",
+    ],
+    "political_science": [
+        "Compare pluralist, elite and institutional approaches to political power.",
+        "Explain the difference between legitimacy, authority, sovereignty and state capacity.",
+        "Analyze how public policy moves from agenda setting through implementation and evaluation.",
+    ],
+    "philosophy_ethics": [
+        "Compare skepticism, rationalism and empiricism as approaches to knowledge.",
+        "Explain the difference between necessary and sufficient conditions in philosophical argument.",
+        "Analyze moral responsibility when agency is constrained by coercion or limited information.",
+    ],
+    "law": [
+        "Compare civil and criminal proceedings in purpose, burden of proof and remedies at a general level.",
+        "Explain the distinction between substantive and procedural law.",
+        "Analyze how statutory interpretation can use text, context, purpose and precedent.",
+    ],
+    "engineering": [
+        "Compare finite element analysis, analytical models and physical prototyping as validation methods.",
+        "Explain fatigue failure, fracture toughness and the role of cyclic loading.",
+        "Analyze how tolerances, uncertainty and manufacturing variation affect system performance.",
+    ],
+    "health_sports_science": [
+        "Explain how biomechanics uses force, torque and lever arms to analyze movement.",
+        "Compare acute training response with chronic adaptation and explain recovery constraints.",
+        "Analyze how measurement error and protocol design affect sport-performance testing.",
+    ],
+    "arts_design": [
+        "Compare grid systems, typographic hierarchy and responsive layout principles.",
+        "Explain how accessibility contrast, legibility and visual balance interact in interface design.",
+        "Analyze the design process from research and ideation through prototyping and evaluation.",
+    ],
 }
 _LEVEL_STEP_RANGES = {"beginner": (8,11), "intermediate": (6,8), "advanced": (5,7)}
 
@@ -212,7 +287,7 @@ def main() -> int:
     core=GlobalCore()
     all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
     report={"created_at":datetime.now(timezone.utc).isoformat(),
-      "benchmark_version":"2.1","mode":"lesson_structure_plus_human_review",
+      "benchmark_version":"3.0","mode":"lesson_structure_plus_human_review",
       "prompt_count":sum(len(questions) for questions in all_cases.values()),
       "subjects_with_prompt_coverage":sorted(all_cases),
       "subjects_without_prompt_coverage":sorted(set(core.subjects)-set(all_cases)),
