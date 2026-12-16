@@ -45,7 +45,7 @@ def _orchestrator() -> ExecutionOrchestrator:
 
 class LessonRequest(BaseModel):
     question: str = Field(min_length=1, max_length=6000)
-    subject: str = Field(default="general", pattern="^(general|mathematics|physics|chemistry|biology|english|bangla|geography|ict|electronics|astronomy|statistics|economics|history|science|music)$")
+    subject: str = Field(default="general", pattern="^(general|mathematics|physics|chemistry|biology|english|bangla|geography|ict|electronics|astronomy|statistics|economics|history|science|music|computer_science|business_management|accounting_finance|psychology|sociology_anthropology|political_science|philosophy_ethics|law|engineering|health_sports_science|arts_design)$")
     level: str | None = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
 
 
@@ -188,13 +188,16 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
                 "plan": plan, "engine_execution": execution}
 
     result = {"ok": True, "route": route, "plan": plan, "engine_execution": execution,
-              "lesson": lesson, "engine_architecture": "thirteen_subject_engines_plus_shared_global_ai_and_tools"}
+              "lesson": lesson, "engine_architecture": "twenty_five_subject_engines_plus_shared_global_ai_and_tools"}
     if token and user:
         title = str(lesson.get("title") or payload.question[:160])[:180]
         topic = str(route.get("topic") or payload.question[:120]).strip()[:120] or "lesson"
         subject_value = subject if subject in {
             "mathematics", "physics", "chemistry", "biology", "geography", "ict",
-            "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music"
+            "statistics", "economics", "bangla", "english", "electronics", "astronomy", "music",
+            "history", "computer_science", "business_management", "accounting_finance",
+            "psychology", "sociology_anthropology", "political_science", "philosophy_ethics",
+            "law", "engineering", "health_sports_science", "arts_design"
         } else "general"
         saved, _ = _sb_request(
             "/rest/v1/learning_sessions",
