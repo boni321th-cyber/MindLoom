@@ -42,6 +42,11 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
             version="1.0",
         ))
 
+    def library_status(self) -> dict[str, Any]:
+        """Describe optional scientific adapters without importing them at startup."""
+        from src.engines.library_registry import inspect_libraries
+        return inspect_libraries(self.subject_id)
+
     def ingest_source_passages(self, passages: list[dict[str, Any]]) -> dict[str, Any]:
         if not isinstance(passages, list):
             return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": len(self._knowledge)}
