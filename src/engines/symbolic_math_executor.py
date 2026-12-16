@@ -57,7 +57,10 @@ class SymbolicMathExecutor:
     """Solve a single-variable polynomial equation of degree at most four."""
 
     def solve(self, equation: str) -> dict:
-        source = str(equation or "").strip()
+        if not isinstance(equation, str):
+            return {"ok": False, "status": "invalid_input",
+                    "error": "equation_must_be_text"}
+        source = equation.strip()
         if not source or len(source) > _MAX_LENGTH or source.count("=") != 1:
             return {"ok": False, "status": "unsupported_equation", "error": "একটি সংক্ষিপ্ত সমীকরণ দিন, যেখানে একটি মাত্র '=' থাকবে।"}
         normalized = _normalise(source)
