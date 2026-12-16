@@ -68,6 +68,7 @@ class VoiceEngine:
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
             clean = clean.replace(old, new)
+        clean = re.sub(r"[ \t]{2,}", " ", clean)
         return clean.strip()
 
     @contextmanager
