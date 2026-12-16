@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -129,6 +129,15 @@ def _rest_rows(table: str, query: str, token: str, limit: int = 100) -> list[dic
     path = f"/rest/v1/{table}?{query}&limit={limit}"
     rows, _ = _sb_request(path, token)
     return rows if isinstance(rows, list) else []
+
+
+@app.get("/api/health/libraries")
+async def library_health(subject: str | None = Query(default=None, max_length=64)) -> dict[str, Any]:
+    """Inspect optional dependency discoverability without importing heavy packages."""
+    selected = (subject or "").strip().lower()
+    if selected and selected not in get_global_core().subjects:
+        raise HTTPException(status_code=422, detail="Unknown subject engine.")
+    return library_readiness(selected or None)
 
 
 @app.get("/api/health")
