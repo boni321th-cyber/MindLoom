@@ -43,6 +43,6 @@ reported as passed until the workflow completes and its artifact is reviewed.
 
 ## Architecture policy correction
 
-The earlier prototype registered eight subject engines. Production routing has now been narrowed to exactly Mathematics, Physics and Chemistry. Biology, Geography, ICT, Statistics, Economics, Bangla, English, History and general questions use the shared Global AI Engine. Legacy adapter modules remain unregistered and are not part of production dispatch.
+GlobalCore currently registers 25 dedicated subject-engine modules alongside the shared AI and cross-domain tools. Registration is not equivalent to complete subject expertise: inspect `docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md` for the implemented capability inventory and the limits of each engine.
 
-The benchmark suite now contains 100 complex prompts across ten subject contexts. A live run requires the configured Groq secret and records structured response validity only; it does not certify factual correctness.
+The live lesson benchmark now covers 25 subject contexts with 145 ephemeral prompts. It exercises `AIEngine.generate_lesson` (the shared lesson generator), not direct execution of each subject engine. It checks lesson structure and provides a 10-dimension human expert rubric; it does not certify factual correctness or actual learning gain. A live run requires the configured Groq secret. The benchmark report must be reviewed before making quality claims.
