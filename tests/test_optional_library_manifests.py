@@ -11,6 +11,8 @@ class OptionalLibraryManifestPolicyTests(unittest.TestCase):
         "data-analytics.txt", "language-nlp.txt", "documents-ocr.txt",
         "visualization.txt", "audio-worker.txt", "astronomy.txt",
         "music.txt", "embedding-worker.txt", "engineering.txt", "geospatial.txt", "computer-vision.txt", "accessible-content.txt",
+        "learning-science.txt", "multimodal-models.txt", "animation-rendering.txt",
+        "notebook-sandbox.txt", "readability-accessibility.txt",
     }
 
     def test_all_optional_groups_exist_and_are_nonempty(self):
@@ -30,7 +32,7 @@ class OptionalLibraryManifestPolicyTests(unittest.TestCase):
         base = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
         for package in (
             "sympy", "numpy", "scipy", "rdkit", "cantera", "spacy",
-            "scikit-learn", "faster-whisper", "sentence-transformers",
+            "scikit-learn", "faster-whisper", "sentence-transformers", "pybkt", "transformers", "manim", "jupyterlab",
         ):
             with self.subTest(package=package):
                 self.assertNotIn(package, base)
