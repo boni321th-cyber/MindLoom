@@ -3,22 +3,42 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "chemistry": {
-        "domain_query": ({"query"}, set()),
-        "molecule_analysis": ({"smiles"}, set()),
-        "reaction_balance": ({"reactants", "products"}, set()),
-        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
-    },
+    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set())},
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
         "linear_kinematics": ({"initial_velocity_m_s", "acceleration_m_s2", "time_s"}, set()),
         "work_and_energy": ({"force_n", "displacement_m", "mass_kg", "speed_m_s"}, {"angle_deg"}),
     },
-    "mathematics": {
-        "domain_query": ({"query"}, set()),
-        "linear_equation": ({"equation"}, set()),
+    "chemistry": {
+        "domain_query": ({"query"}, set()), "molecule_analysis": ({"smiles"}, set()),
+        "reaction_balance": ({"reactants", "products"}, set()),
+        "chemical_equilibrium": ({"temperature_k", "pressure_atm", "composition"}, {"mechanism"}),
     },
+    "biology": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                "dna_sequence_analysis": ({"sequence"}, set())},
+    "geography": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                  "great_circle_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
+                  "spherical_polygon_area": ({"coordinates"}, set())},
+    "ict": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+            "base_conversion": ({"value", "source_base", "target_base"}, set()),
+            "truth_table": ({"operator"}, set()),
+            "boolean_expression_truth_table": ({"expression"}, set())},
+    "economics": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                  "market_equilibrium": ({"demand_intercept", "demand_slope", "supply_intercept", "supply_slope"}, set()),
+                  "price_elasticity": ({"quantity_initial", "quantity_final", "price_initial", "price_final"}, set())},
+    "statistics": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                   "descriptive_statistics": ({"values"}, set())},
+    "electronics": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                    "ohms_law": ({"voltage_v", "current_a", "resistance_ohm"}, set())},
+    "astronomy": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                  "kepler_orbital_period": ({"semi_major_axis_au", "central_mass_solar"}, set())},
+    "english": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+                "text_profile": ({"text"}, set())},
+    "bangla": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+               "text_profile": ({"text"}, set())},
+    "music": {"domain_query": ({"query"}, set()), "knowledge_search": ({"query"}, set()),
+              "midi_pitch_frequency": ({"midi_note"}, {"concert_a_hz"})},
 }
 
 
@@ -70,11 +90,11 @@ class QuestionRouter:
             "otherwise use beginner. language should identify the student's language. "
             "topic should preserve the complete task/question in concise form. "
             "Use clarification_needed=true only when essential information is missing.\n"
-            "Only Mathematics, Physics and Chemistry have dedicated subject engines. For conceptual questions in these three subjects, select domain_query and copy the complete student question into query. For supported calculations, select the matching calculation capability. For every other subject, leave engine_capability and engine_payload empty; the single shared Global AI engine handles those subjects. "
+            "All thirteen supported domains have dedicated subject engines. For conceptual questions, select domain_query and copy the complete student question into query. For a calculation, select a capability only when its full required inputs are explicitly present in the student's question; otherwise use domain_query with the complete question. Shared graph, diagram, arithmetic, OCR and document capabilities are global tools and must not be treated as separate subject engines. "
             "engine_capability must be an exact ID from the contracts below only. "
             "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
             "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
-            "Core subject-engine contracts only (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
+            "Registered subject-engine contracts only (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
 
