@@ -264,3 +264,117 @@ class OnlineResponseDriftMonitor:
                 "collect more evidence before changing instruction."
             ),
         }
+
+
+def evaluate_prediction_calibration(
+    records: Iterable[dict[str, Any]],
+    *,
+    consent_confirmed: bool,
+    out_of_sample_confirmed: bool,
+    bins: int = 10,
+    max_records: int = 50000,
+) -> dict[str, Any]:
+    """Evaluate probability forecasts against held-out outcomes.
+
+    The caller must guarantee that each probability was generated without
+    training on its corresponding outcome. This function cannot establish
+    that provenance itself. Equal-width reliability bins are used for ECE.
+    """
+    if consent_confirmed is not True:
+        raise LearningAnalyticsInputError("Explicit learner-data consent is required.")
+    if out_of_sample_confirmed is not True:
+        raise LearningAnalyticsInputError(
+            "Calibration requires caller-confirmed out-of-sample predictions."
+        )
+    if isinstance(bins, bool) or not isinstance(bins, int) or not 2 <= bins <= 50:
+        raise LearningAnalyticsInputError("bins must be an integer between 2 and 50.")
+    if isinstance(max_records, bool) or not isinstance(max_records, int) or not 1 <= max_records <= 50000:
+        raise LearningAnalyticsInputError("max_records must be between 1 and 50000.")
+    if isinstance(records, (str, bytes, dict)):
+        raise LearningAnalyticsInputError("records must be an iterable of prediction objects.")
+
+    observations: list[tuple[float, int]] = []
+    try:
+        iterator = iter(records)
+    except TypeError as exc:
+        raise LearningAnalyticsInputError("records must be iterable.") from exc
+
+    for index, item in enumerate(iterator):
+        if index >= max_records:
+            raise LearningAnalyticsInputError("Prediction limit exceeded.")
+        if not isinstance(item, dict):
+            raise LearningAnalyticsInputError("Every prediction must be an object.")
+        probability = item.get("predicted_probability")
+        actual = item.get("actual")
+        if (
+            isinstance(probability, bool)
+            or not isinstance(probability, (int, float))
+            or not math.isfinite(probability)
+            or not 0 <= probability <= 1
+        ):
+            raise LearningAnalyticsInputError(
+                "predicted_probability must be a finite number from 0 to 1."
+            )
+        if not (
+            isinstance(actual, bool)
+            or (isinstance(actual, int) and not isinstance(actual, bool) and actual in (0, 1))
+        ):
+            raise LearningAnalyticsInputError("actual must be a boolean or integer 0/1.")
+        observations.append((float(probability), int(actual)))
+
+    if not observations:
+        raise LearningAnalyticsInputError("At least one held-out prediction is required.")
+
+    count = len(observations)
+    brier = sum((probability - actual) ** 2 for probability, actual in observations) / count
+    epsilon = 1e-15
+    log_loss = -sum(
+        actual * math.log(max(probability, epsilon))
+        + (1 - actual) * math.log(max(1 - probability, epsilon))
+        for probability, actual in observations
+    ) / count
+
+    bucket_rows = [{
+        "bin": index,
+        "lower_bound": index / bins,
+        "upper_bound": (index + 1) / bins,
+        "count": 0,
+        "mean_predicted_probability": None,
+        "observed_positive_rate": None,
+    } for index in range(bins)]
+
+    for probability, actual in observations:
+        bucket_index = min(int(probability * bins), bins - 1)
+        bucket = bucket_rows[bucket_index]
+        bucket["count"] += 1
+        if bucket["_probability_sum"] if "_probability_sum" in bucket else False:
+            pass
+        bucket["_probability_sum"] = bucket.get("_probability_sum", 0.0) + probability
+        bucket["_actual_sum"] = bucket.get("_actual_sum", 0) + actual
+
+    ece = 0.0
+    for bucket in bucket_rows:
+        if bucket["count"]:
+            mean_probability = bucket.pop("_probability_sum") / bucket["count"]
+            observed_rate = bucket.pop("_actual_sum") / bucket["count"]
+            bucket["mean_predicted_probability"] = mean_probability
+            bucket["observed_positive_rate"] = observed_rate
+            ece += (bucket["count"] / count) * abs(mean_probability - observed_rate)
+        else:
+            bucket.pop("_probability_sum", None)
+            bucket.pop("_actual_sum", None)
+
+    return {
+        "status": "evaluated",
+        "evaluation": "out_of_sample_probability_calibration",
+        "observations": count,
+        "brier_score": brier,
+        "log_loss": log_loss,
+        "expected_calibration_error": ece,
+        "reliability_bins": bucket_rows,
+        "limitations": (
+            "Metrics describe this supplied evaluation sample only. They do not "
+            "prove generalization, subgroup fairness or causal learning gains. "
+            "Use representative held-out data and report sample size and uncertainty."
+        ),
+    }
