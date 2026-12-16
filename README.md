@@ -107,8 +107,9 @@ server-only; this implementation does not invent scores from lesson generation.
 
 The admin API requires a verified Auth user with server-managed
 `app_metadata.role = "admin"`. It never trusts user-editable `user_metadata`.
-Admin overview queries additionally require `SUPABASE_SERVICE_ROLE_KEY` on the
-backend host only. Grant the app_metadata role only through a trusted Supabase
+Admin overview queries additionally require the server-only
+`SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) on the backend
+host only. Grant the app_metadata role only through a trusted Supabase
 administrator workflow; refresh the user's session after the change. Missing
 role or server key fails closed.
 
@@ -231,8 +232,9 @@ Lesson generation requires an authenticated Supabase session. The browser client
 uses the public publishable key and PKCE session flow; sign-up, sign-in, email
 verification handling, session refresh and sign-out are provided by Supabase Auth.
 The API receives the user's access token for protected progress, completion and
-assessment operations. Configure `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_SUPABASE_PUBLISHABLE_KEY` in the hosting environment, and configure
+assessment operations. Configure `NEXT_SUPABASE_PUBLISHABLE_KEY` in the hosting environment. The
+current public Supabase project URL is supplied by `next.config.ts` by default;
+`NEXT_PUBLIC_SUPABASE_URL` remains available as an optional override. Configure
 email confirmation plus the production redirect URL in Supabase Auth settings.
 
 
@@ -256,8 +258,8 @@ project exists and is healthy, but the currently connected Vercel team exposes
 no project linked to this repository, so its production environment variables
 could not be configured from the available Vercel connection. Do not claim
 production authentication is live until the correct Vercel project is linked,
-the two public variables are configured, and a real email-verification/sign-in
-test passes. The Supabase service-role key must remain server-side and must
+the publishable key is configured, and a real email-verification/sign-in test
+passes. The Supabase service-role key must remain server-side and must
 never be placed in a NEXT_PUBLIC variable.
 
 
