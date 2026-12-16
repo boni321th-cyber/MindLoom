@@ -639,8 +639,8 @@ source approval.
 MindLoom currently registers 25 dedicated subject engines. Registration is not
 the same as expert-level coverage. The audited inventory and exact implemented
 capability IDs are documented in
-`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`. Twelve engines currently provide
-shared source-grounded retrieval but no dedicated domain-specific capability;
+`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`. At the time of the earlier audit, eleven engines provided
+shared source-grounded retrieval but no dedicated domain-specific capability; a later batch has added one or more bounded deterministic tools to each.
 the remaining engines also have narrow, selected tool coverage. The next
 engineering batches should expand actual sector capabilities and test their
 correctness rather than adding more empty registrations or optional packages.
@@ -752,8 +752,7 @@ or a high structural score. No learner cohort has been tested by this code.
 A new cross-subject integration test invokes 24 real deterministic capability
 calls through `GlobalCore.route` across 14 subject engines. It covers
 calculation, language profiling, source analysis, logic, and statistics
-handlers. The test also verifies that the 11 source-only subject engines return
-an explicit `build_required` proposal for an unimplemented domain capability
+handlers. The test also verifies that previously source-only engines execute their newly added deterministic capabilities and that unknown capabilities return an explicit `build_required` proposal
 instead of fabricating output. These are test-only inputs, not curriculum or
 student data. See `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for exact scope and
 limitations. A passing integration test is not evidence of complete
@@ -807,3 +806,30 @@ New tests exercise the common contracts across all 25 registered engines.
 These changes improve safety and consistency; they do not falsely add domain
 expertise to source-only engines. See
 `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`.
+
+
+## Eleven additional subject-engine capabilities (2026-12-16)
+
+Added deterministic input-driven capabilities to all eleven previously
+source-only engines: financial ratios; WCAG colour contrast; break-even and
+unit economics; axial member mechanics; session-RPE training-load summaries;
+historical chronology sorting with source locators; legal citation-field
+completeness; philosophical argument structure; D'Hondt seat allocation;
+reverse-keyed Likert scoring; and categorical survey cross-tabulation.
+
+The tools use only caller-supplied inputs and do not seed curriculum, sample
+facts, legal authorities, historical events, validated psychological scales,
+or student records. Each response carries explicit assumptions and limitations.
+For example, legal citation completeness is not legal research or advice;
+Likert scoring is not a validated clinical instrument; axial member analysis
+does not assess buckling or fatigue; session-RPE is descriptive, not injury
+prediction; chronology sorting does not verify history; and crosstabs do not
+establish causation. Unknown capabilities remain fail-closed.
+
+Verification:
+- `tests/test_cross_discipline_capabilities.py`: positive, negative and
+  boundary tests for the eleven new domains.
+- `tests/test_subject_engine_capability_matrix.py`: cross-engine execution
+  through `GlobalCore.route` across all 25 registered engines.
+- `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`: exact capability inventory
+  and scope limitations.
