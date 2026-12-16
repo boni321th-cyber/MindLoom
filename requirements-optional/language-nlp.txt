@@ -1,0 +1,5 @@
+# NLP worker dependencies. spaCy language models are installed separately.
+spacy>=3.8,<4
+nltk>=3.9,<4
+rapidfuzz>=3.10,<4
+language-tool-python>=2.8,<3
