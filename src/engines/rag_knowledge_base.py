@@ -269,7 +269,7 @@ class RAGKnowledgeBase:
         terms = terms[:MAX_QUERY_TERMS]
         subject_key = str(subject or "").strip().lower().replace(" ", "_")
         subject_key = {"math": "mathematics", "geo": "geography",
-                       "computer_science": "ict", "computer_ict": "ict"}.get(subject_key, subject_key)
+                       "computer_ict": "ict", "computer/ict": "ict"}.get(subject_key, subject_key)
         clauses, params = ["c.review_status='approved'"], []
         if subject_key:
             clauses.append("(c.subject=? OR c.subject='general')")
