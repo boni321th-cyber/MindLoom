@@ -47,6 +47,7 @@ export default function Home() {
   const [quizScore, setQuizScore] = useState(0);
   const [quizError, setQuizError] = useState("");
   const [quizBusy, setQuizBusy] = useState(false);
+  const [chatOpen, setChatOpen] = useState(true);
 
   const steps = lesson?.lesson?.steps ?? [];
   const current = steps[step];
@@ -135,6 +136,8 @@ export default function Home() {
   async function ask(event: FormEvent) {
     event.preventDefault();
     if (!question.trim()) return;
+    if (!sb || !session) { setChatOpen(true); setError("পাঠ শুরু করতে Supabase অ্যাকাউন্টে sign in করো।"); return; }
+    setChatOpen(false);
     setBusy(true); setError(""); setLesson(null); setStep(0); setPlaying(false);
     setQuiz([]); setFeedback(null);
     try {
@@ -208,8 +211,8 @@ export default function Home() {
   const boardLines = useMemo(() => steps.slice(0, step + 1), [steps, step]);
 
   return (
-    <main className="workspace">
-      <aside className="chat-sidebar">
+    <main className={`workspace${chatOpen ? "" : " chat-closed"}`}>
+      {chatOpen && <aside className="chat-sidebar">
         <header className="workspace-brand">
           <div className="brand-mark">M</div>
           <div><strong>MindLoom</strong><span>AI Learning Workspace</span></div>
@@ -276,30 +279,19 @@ export default function Home() {
           )}
           <div className="privacy-note"><span>●</span> তোমার শেখার অগ্রগতি ব্যক্তিগতভাবে সংরক্ষিত থাকে।</div>
         </div>
-      </aside>
+      </aside>}
 
       <section className="teaching-stage" aria-label="Teaching board">
-        <header className="board-toolbar">
-          <div><span className="live-dot" /> TEACHING BOARD <span className="toolbar-divider">/</span> {lesson?.route?.subject || "READY TO LEARN"}</div>
+        <header className={`board-toolbar${lesson?.lesson ? "" : " board-toolbar-empty"}`}>
+          <button type="button" className="chat-toggle" onClick={() => setChatOpen((open) => !open)} aria-label={chatOpen ? "চ্যাট বন্ধ করো" : "চ্যাট খোলো"} title={chatOpen ? "চ্যাট বন্ধ করো" : "চ্যাট খোলো"}>{chatOpen ? "×" : "☰"}</button>
+          {lesson?.lesson && <><div><span className="live-dot" /> TEACHING BOARD <span className="toolbar-divider">/</span> {lesson?.route?.subject || "LESSON"}</div>
           <div className="board-toolbar-right">
             {lesson?.saved && <span className="saved-label">পাঠ সংরক্ষিত</span>}
             {lesson && <span className="step-counter">{Math.min(step + 1, total)} / {total} ধাপ</span>}
-          </div>
+          </div></>}
         </header>
 
-        {!lesson?.lesson ? (
-          <div className="board-empty">
-            <div className="empty-symbol">∑</div>
-            <p className="eyebrow">YOUR LEARNING SPACE</p>
-            <h2>বোর্ড প্রস্তুত।</h2>
-            <p>বাম পাশের Chat-এ প্রশ্ন লিখলে এখানে ধাপে ধাপে পাঠ তৈরি হবে।</p>
-            <div className="example-prompts">
-              <button onClick={() => setQuestion("দুই চলকবিশিষ্ট সরল সমীকরণ কীভাবে সমাধান করতে হয়?")}>দুই চলকের সমীকরণ <span>↗</span></button>
-              <button onClick={() => setQuestion("সালোকসংশ্লেষণ প্রক্রিয়াটি ধাপে ধাপে বুঝিয়ে দাও।")}>সালোকসংশ্লেষণ <span>↗</span></button>
-              <button onClick={() => setQuestion("নিউটনের গতির দ্বিতীয় সূত্র উদাহরণসহ বুঝিয়ে দাও।")}>নিউটনের দ্বিতীয় সূত্র <span>↗</span></button>
-            </div>
-          </div>
-        ) : (
+        {lesson?.lesson ? (
           <div className="board-content">
             <div className="lesson-heading">
               <p className="eyebrow">{lesson.route?.subject || "LESSON"} · {lesson.route?.level || "BEGINNER"}</p>
