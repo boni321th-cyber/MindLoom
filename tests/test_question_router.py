@@ -2,7 +2,7 @@ import unittest
 import json
 from types import SimpleNamespace
 
-from src.engines.question_router import QuestionRouter
+from src.engines.question_router import QuestionRouter, normalize_student_question
 
 
 class FakeCompletions:
@@ -132,6 +132,26 @@ class QuestionRouterTests(unittest.TestCase):
         result = QuestionRouter(ai).understand("Calculate 2 + 2")
         self.assertFalse(result["ok"])
 
+
+    def test_normalizes_unicode_and_mixed_whitespace_without_changing_words(self):
+        value = "  বাংলা   text\\r\\n  x²   =  4  "
+        self.assertEqual(normalize_student_question(value), "বাংলা text\\nx² = 4")
+
+    def test_removes_bidi_and_null_controls_but_preserves_bengali_joiners(self):
+        value = "প্রশ্ন\\u202e test\\x00 বাংলা\\u200cশব্দ"
+        self.assertEqual(normalize_student_question(value), "প্রশ্ন test বাংলা\\u200cশব্দ")
+
+    def test_router_uses_normalized_text_for_grounded_domain_query(self):
+        question = "  Explain\\u200e   photosynthesis  "
+        ai = FakeAI(
+            '{"subject":"biology","intent":"explain","topic":"photosynthesis",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"clarification":"","expression":"","equation":"","graph_expression":"",'
+            '"engine_capability":"domain_query","engine_payload":{"query":"Explain photosynthesis"}}'
+        )
+        result = QuestionRouter(ai).understand(question)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["original_question"], "Explain photosynthesis")
 
 if __name__ == "__main__":
     unittest.main()
