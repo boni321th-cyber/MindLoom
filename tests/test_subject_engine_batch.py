@@ -25,7 +25,7 @@ class SubjectEnginePolicyTests(unittest.TestCase):
         "law", "engineering", "health_sports_science", "arts_design",
     }
 
-    def test_all_thirteen_subject_engines_are_registered(self):
+    def test_all_twenty_five_subject_engines_are_registered(self):
         core = GlobalCore()
         self.assertEqual(set(core.subjects), self.EXPECTED_SUBJECTS)
         self.assertEqual(set(core.global_ai_subjects), {"general", "science"})
