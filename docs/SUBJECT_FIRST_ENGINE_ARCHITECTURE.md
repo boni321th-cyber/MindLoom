@@ -1,41 +1,75 @@
-# MindLoom engine architecture
+# MindLoom subject-engine architecture
 
-## Production routing policy
+## Actual architecture
 
-MindLoom has exactly **three dedicated subject engines**:
+MindLoom registers **25 dedicated subject engines** and a separate shared
+Global AI route for the general and science contexts. The shared diagram,
+voice, OCR, graph, symbolic mathematics, ingestion and learning-analytics
+capabilities are reusable tools, not extra subject engines.
 
-- Mathematics Engine
-- Physics Engine
-- Chemistry Engine
+All subject engines are lazy-loaded through `src/engines/global_core.py`.
+Registration and routing do not imply that every engine has broad expert
+capability. The capability inventory below records the code currently
+implemented; it is not a claim of complete sector coverage.
 
-All other subjects—including Biology, Geography, ICT, Statistics, Economics,
-Bangla, English, History, and general topics—are handled by one shared,
-autonomous Global AI Engine. Subject buttons select context, curriculum and
-relevant reusable libraries; they do not instantiate or route to separate
-subject engines.
+## Audited subject capability inventory
+
+| Subject engine | Implemented domain-specific capability IDs | Current scope |
+|---|---|---|
+| Mathematics | `linear_equation` | One symbolic equation capability plus shared evidence retrieval |
+| Physics | `projectile_motion`, `linear_kinematics`, `work_and_energy` | Selected mechanics calculations |
+| Chemistry | `molecule_analysis`, `reaction_balance`, `chemical_equilibrium` | Selected molecular and reaction calculations |
+| Biology | `dna_sequence_analysis` | Sequence analysis capability |
+| Geography | `great_circle_distance`, `spherical_polygon_area` | Spherical coordinate calculations |
+| ICT | `base_conversion`, `truth_table`, `boolean_expression_truth_table` | Number systems and Boolean logic |
+| Economics | `market_equilibrium`, `price_elasticity` | Selected microeconomics calculations |
+| Statistics | `descriptive_statistics`, `frequency_table`, `pearson_correlation`, `one_sample_t_test` | Descriptive and selected inferential statistics |
+| Electronics | `ohms_law` | Basic DC circuit relation |
+| Astronomy | `kepler_orbital_period` | Idealized Kepler period calculation |
+| English | `text_profile` | Supplied-text profiling, not comprehensive language tutoring |
+| Bangla | `text_profile` | Supplied-text profiling, not comprehensive Bangla NLP |
+| Music | `midi_pitch_frequency` | MIDI pitch-to-frequency conversion |
+| History | None beyond shared source-grounded retrieval | No dedicated historical analysis tools yet |
+| Computer Science | None beyond shared source-grounded retrieval | No dedicated CS tools yet |
+| Business & Management | None beyond shared source-grounded retrieval | No dedicated business tools yet |
+| Accounting & Finance | None beyond shared source-grounded retrieval | No dedicated accounting/finance tools yet |
+| Psychology | None beyond shared source-grounded retrieval | No dedicated psychology tools yet |
+| Sociology & Anthropology | None beyond shared source-grounded retrieval | No dedicated sociology/anthropology tools yet |
+| Political Science | None beyond shared source-grounded retrieval | No dedicated political-science tools yet |
+| Philosophy & Ethics | None beyond shared source-grounded retrieval | No dedicated philosophy/ethics tools yet |
+| Law | None beyond shared source-grounded retrieval | No dedicated legal-analysis tools yet |
+| Engineering | None beyond shared source-grounded retrieval | No dedicated engineering tools yet |
+| Health & Sports Science | None beyond shared source-grounded retrieval | No dedicated health/sports-science tools yet |
+| Arts & Design | None beyond shared source-grounded retrieval | No dedicated arts/design tools yet |
+
+Every engine also inherits `domain_query` and `knowledge_search` from
+`SourceGroundedSubjectEngine`. Those capabilities search approved, attributable
+source passages; they are not a substitute for dedicated domain methods.
+
+## Evidence review and authorization
+
+Passage review is default-deny. A reviewer name and rationale are not
+authentication. The base engine exposes `configure_reviewer_authorizer` for
+trusted server-side setup. The callback must return literal boolean `True`;
+missing callbacks, false/non-boolean results and callback exceptions reject
+review. The callback must validate an authenticated reviewer and permission
+for the specific subject and document.
+
+`GlobalCore(reviewer_authorizer=...)` can inject a subject-scoped policy into
+all lazily-created engines. Its callback signature is
+`(subject_id, reviewer, passage_id, approved, rationale) -> bool`.
+The default remains deny-all. Never accept a client-controlled callback or
+treat user-supplied reviewer text as identity. The public API does not currently
+provide an authenticated approval workflow; no such workflow is implied by
+this dependency-injection capability.
 
 ## Shared capabilities
 
 Safe arithmetic, symbolic math utilities, graph rendering, document ingestion,
-OCR, audio, diagram rendering, retrieval and output validation are reusable
-capabilities. They are not additional subject engines. A shared capability may
-be invoked only when the request contains validated inputs and the output
-passes its contract.
-
-## Core engine lifecycle
-
-The Mathematics, Physics and Chemistry engines load lazily. Each exposes
-internal capabilities, validates required inputs, fails closed when a
-dependency is unavailable, and returns an explicit execution status. The
-Global AI Engine remains responsible for natural-language teaching and lesson
-generation across every subject.
-
-## Evidence and correctness
-
-A curriculum map or model-generated answer is not proof of source verification.
-MindLoom must distinguish deterministic calculations, retrieved reviewed
-evidence, and unverified model knowledge. Never fabricate citations or claim
-that a calculation has been independently checked when it has not.
+OCR, audio, diagram rendering, retrieval, learning analytics and output
+validation are reusable capabilities. They are not additional subject engines.
+A shared capability may be invoked only with validated inputs and outputs that
+satisfy its contract.
 
 ## Student data and security
 
@@ -52,28 +86,13 @@ to main. Live model benchmarks are separate because they require a configured
 model secret and incur provider usage. Report benchmark totals and pass rates
 only after a completed run.
 
+## Improvement priorities from this audit
 
-## Review authorization boundary
-
-Source passage review is default-deny. A reviewer name and rationale are not
-authentication. `SourceGroundedSubjectEngine` accepts an optional
-`reviewer_authorizer` callback from a trusted server-side boundary; it must
-return the literal boolean `True` for the reviewer, passage, decision and
-rationale. Missing callbacks, false/non-boolean results and callback exceptions
-reject the review. The callback must validate an authenticated reviewer and
-permission for the relevant subject/document. Never inject a client-controlled
-callback or treat user-supplied reviewer text as identity.
-
-The current public API does not expose passage approval. Until an authenticated
-reviewer workflow injects this authorizer, imported passages remain pending.
-
-
-### Geography engine reviewer injection
-
-The Geography engine constructor now accepts the same optional trusted
-`reviewer_authorizer` dependency as the shared source-grounded engine. Its
-default remains deny-all. Tests inject a deterministic test-only authorizer;
-production callers must inject an authorization callback backed by a real
-authenticated reviewer identity and subject/document permission. This keeps
-the review policy consistent across all subject engines without weakening the
-default security boundary.
+1. Add broad, mathematically verified capabilities to the 12 source-only
+   engines, using temporary test inputs and no bundled curriculum.
+2. Expand the 13 existing engines beyond their current narrow capability set;
+   validate edge cases, units, numerical stability and failure behaviour.
+3. Add cross-engine tests and property-based or reference-value tests where
+   practical.
+4. Integrate a real authenticated reviewer identity and audit trail before
+   enabling any production source approvals.
