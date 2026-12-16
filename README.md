@@ -781,3 +781,16 @@ parsing. Regression tests verify rejection at both Mathematics layers and
 the ICT boundary, while checking that valid equation solving and Boolean
 truth-table output remain correct. See
 `tests/test_engine_input_contracts.py`.
+
+
+### 190-topic all-subject benchmark expansion (2026-12-16)
+
+Expanded ephemeral benchmark coverage from 145 to 190 distinct topic prompts
+across all 25 registered subject contexts, with at least six prompts per
+subject. Added automated checks for exact subject-engine coverage, prompt
+uniqueness, and minimum topic count. This tests the shared lesson generator
+by subject label; it does not falsely claim that all 25 dedicated engines
+executed or achieved expert-level factual accuracy. See
+`tests/subject_topic_benchmark.py`,
+`tests/test_subject_topic_quality.py`, and
+`docs/LEARNING_LIBRARY_CATALOG.md`.
