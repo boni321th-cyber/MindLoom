@@ -21,6 +21,8 @@ def _ohms_law(p):
             if values["current_a"] == 0:
                 raise ValueError
             values["resistance_ohm"] = values["voltage_v"] / values["current_a"]
+            if values["resistance_ohm"] <= 0:
+                raise ValueError("derived_resistance_must_be_positive")
         if not all(math.isfinite(v) for v in values.values()):
             raise ValueError
         return {"ok": True, **values, "equation": "V = I × R", "model": "ideal DC Ohm's law"}
