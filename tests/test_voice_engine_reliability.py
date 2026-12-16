@@ -114,7 +114,7 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(engine.rate, "-5%")
 
     def test_prepare_text_removes_markdown_without_losing_spoken_words(self):
-        self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\\n- x = 2"), "মূল ধারণা\\nx  সমান  2")
+        self.assertEqual(self.engine.prepare_text("## **মূল ধারণা**\n- x = 2"), "মূল ধারণা\nx  সমান  2")
 
 if __name__ == "__main__":
     unittest.main()
