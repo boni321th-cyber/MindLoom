@@ -153,5 +153,63 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["original_question"], "Explain photosynthesis")
 
+    def test_non_object_model_json_is_rejected_cleanly(self):
+        result = QuestionRouter(FakeAI("[]")).understand("Explain a concept")
+        self.assertFalse(result["ok"])
+        self.assertIn("নির্ভরযোগ্যভাবে", result["error"])
+
+    def test_string_false_does_not_trigger_clarification(self):
+        ai = FakeAI(
+            '{"subject":"biology","intent":"explain","topic":"cell function",'
+            '"language":"English","level":"beginner","clarification_needed":"false",'
+            '"clarification":"not a clarification"}'
+        )
+        result = QuestionRouter(ai).understand("Explain cell function")
+        self.assertTrue(result["ok"])
+        self.assertFalse(result.get("needs_clarification", False))
+
+    def test_non_finite_numbers_in_engine_payload_are_rejected(self):
+        ai = FakeAI(
+            '{"subject":"physics","intent":"calculate","topic":"motion",'
+            '"language":"English","level":"beginner","clarification_needed":false,'
+            '"engine_capability":"projectile_motion",'
+            '"engine_payload":{"speed_m_s":NaN,"angle_deg":45}}'
+        )
+        result = QuestionRouter(ai).understand("Calculate projectile motion with speed 20 m/s at angle 45 degrees")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["engine_capability"], "")
+        self.assertEqual(result["engine_payload"], {})
+
+    def test_deeply_nested_engine_payload_is_rejected(self):
+        nested = {"F": 0.2}
+        for key in reversed("ABCDE"):
+            nested = {key: nested}
+        payload = {
+            "temperature_k": 700,
+            "pressure_atm": 1,
+            "composition": nested,
+        }
+        ai = FakeAI(json.dumps({
+            "subject": "chemistry", "intent": "calculate", "topic": "equilibrium",
+            "language": "English", "level": "advanced", "clarification_needed": False,
+            "engine_capability": "chemical_equilibrium", "engine_payload": payload,
+        }))
+        result = QuestionRouter(ai).understand(
+            "Calculate equilibrium at temperature 700 K pressure 1 atm with composition A B C D E F 0.2"
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["engine_capability"], "")
+
+    def test_oversized_model_topic_falls_back_to_original_question(self):
+        long_topic = "x" * 1201
+        ai = FakeAI(json.dumps({
+            "subject": "biology", "intent": "explain", "topic": long_topic,
+            "language": "English", "level": "beginner", "clarification_needed": False,
+        }))
+        question = "Explain cell function"
+        result = QuestionRouter(ai).understand(question)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["topic"], question)
+
 if __name__ == "__main__":
     unittest.main()
