@@ -8,6 +8,7 @@ import math
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
+from src.engines.library_registry import load_library
 
 _EARTH_RADIUS_M = 6_371_008.8
 
@@ -74,11 +75,44 @@ def _polygon_area(payload: dict) -> dict:
         return {"ok": False, "error": "invalid_polygon_coordinates"}
 
 
+def _ellipsoidal_distance(payload: dict) -> dict:
+    try:
+        lat1, lon1 = float(payload["lat1"]), float(payload["lon1"])
+        lat2, lon2 = float(payload["lat2"]), float(payload["lon2"])
+        if any(isinstance(v, bool) for v in (payload["lat1"], payload["lon1"], payload["lat2"], payload["lon2"])):
+            raise ValueError("boolean_coordinate")
+        if not all(math.isfinite(v) for v in (lat1, lon1, lat2, lon2)):
+            raise ValueError("coordinates_must_be_finite")
+        if not (-90 <= lat1 <= 90 and -90 <= lat2 <= 90 and
+                -180 <= lon1 <= 180 and -180 <= lon2 <= 180):
+            raise ValueError("coordinates_out_of_range")
+        geodesic = load_library("pyproj").Geod(ellps="WGS84")
+        azimuth, back_azimuth, distance_m = geodesic.inv(lon1, lat1, lon2, lat2)
+        if not all(math.isfinite(float(v)) for v in (azimuth, back_azimuth, distance_m)):
+            raise ValueError("geodesic_result_not_finite")
+        return {"ok": True, "ellipsoidal_distance_m": float(distance_m),
+                "ellipsoidal_distance_km": float(distance_m) / 1000,
+                "initial_bearing_deg": (float(azimuth) + 360) % 360,
+                "back_azimuth_deg": (float(back_azimuth) + 360) % 360,
+                "ellipsoid": "WGS84", "tool": "PyProj"}
+    except ImportError:
+        return {"ok": False, "error": "optional_dependency_unavailable",
+                "library": "PyProj", "capability": "ellipsoidal_geodesic_distance"}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_geographic_coordinates"}
+    except Exception as exc:
+        return {"ok": False, "error": "geodesic_calculation_failed",
+                "detail": type(exc).__name__}
+
+
 class GeographyEngine(SourceGroundedSubjectEngine):
     """One Geography engine; source knowledge and general geospatial calculations."""
 
     def __init__(self) -> None:
         super().__init__("geography", "Geography", version="1.1.0")
+        self.declare_capability(CapabilitySpec(
+            "ellipsoidal_geodesic_distance", "Calculate WGS84 ellipsoidal geodesic distance using PyProj",
+            lambda: _ellipsoidal_distance, ("lat1", "lon1", "lat2", "lon2"), version="1.0.0"))
         self.declare_capability(CapabilitySpec(
             "great_circle_distance", "Calculate spherical great-circle distance and initial bearing",
             lambda: _distance, ("lat1", "lon1", "lat2", "lon2"), version="1.0.0"))
