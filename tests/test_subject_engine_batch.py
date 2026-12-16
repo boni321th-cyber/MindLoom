@@ -62,11 +62,51 @@ class SubjectEnginePolicyTests(unittest.TestCase):
         }])
         pending = engine.execute("knowledge_search", {"query": "sample concept"})
         self.assertEqual(pending["result"]["status"], "no_approved_evidence")
-        self.assertTrue(engine.review_passage(
+        # Reviewer text is not authentication: the default policy denies review.
+        self.assertFalse(engine.review_passage(
             "temporary-only", True, reviewer="automated-test", rationale="Exercise review gate"
         ))
-        approved = engine.execute("knowledge_search", {"query": "sample concept"})
+        self.assertEqual(engine.execute("knowledge_search", {"query": "sample concept"})["result"]["status"],
+                         "no_approved_evidence")
+
+        authorized_engine = SourceGroundedSubjectEngine(
+            "test_domain", "Test Domain",
+            reviewer_authorizer=lambda reviewer, passage_id, decision, rationale:
+                reviewer == "trusted-test-reviewer" and passage_id == "temporary-only",
+        )
+        authorized_engine.ingest_source_passages([{
+            "id": "temporary-only",
+            "text": "A temporary sample concept for isolated testing.",
+            "source": {"title": "Temporary test source", "locator": "page 1"},
+        }])
+        self.assertTrue(authorized_engine.review_passage(
+            "temporary-only", True, reviewer="trusted-test-reviewer",
+            rationale="Exercise authorized review gate"
+        ))
+        approved = authorized_engine.execute("knowledge_search", {"query": "sample concept"})
         self.assertEqual(approved["result"]["status"], "evidence_found")
+
+    def test_source_review_fails_closed_for_bad_or_failing_authorizer(self):
+        def broken_authorizer(*args):
+            raise RuntimeError("authorization unavailable")
+        engine = SourceGroundedSubjectEngine(
+            "test_domain", "Test Domain", reviewer_authorizer=broken_authorizer
+        )
+        engine.ingest_source_passages([{
+            "id": "temporary-auth-check",
+            "text": "Temporary review authorization check.",
+            "source": {"title": "Temporary test source", "locator": "page 1"},
+        }])
+        self.assertFalse(engine.review_passage(
+            "temporary-auth-check", True, reviewer="reviewer", rationale="test"
+        ))
+        self.assertFalse(engine.review_passage(
+            "temporary-auth-check", "yes", reviewer="reviewer", rationale="test"
+        ))
+        self.assertEqual(
+            engine.execute("knowledge_search", {"query": "authorization check"})["result"]["status"],
+            "no_approved_evidence",
+        )
 
     def test_aliases_route_to_canonical_subject_engines(self):
         core = GlobalCore()
