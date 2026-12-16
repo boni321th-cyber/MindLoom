@@ -625,3 +625,10 @@ failing authorization keeps the passage pending. No public approval route or
 client-side trust path was added; authenticated reviewer integration remains
 a separate requirement. See
 `docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`.
+
+
+The Geography engine now forwards an optional trusted reviewer-authorization
+dependency to the shared source-grounded base. Its default remains deny-all;
+the unit test uses an isolated test-only authorizer. This repairs the
+authorization-policy integration regression without reopening unauthenticated
+source approval.
