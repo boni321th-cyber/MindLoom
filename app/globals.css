@@ -58,6 +58,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .chat-toggle:hover{border-color:#a5bba9;background:#f7faf7}
 .board-toolbar-empty{height:58px;justify-content:flex-start;padding:0 18px;background:transparent;border:0}
 .board-toolbar-empty .chat-toggle{position:fixed;top:14px;left:14px;z-index:20;box-shadow:0 3px 14px rgba(25,45,32,.08)}
+.workspace:not(.chat-closed) .board-toolbar-empty .chat-toggle{position:static;box-shadow:none}
 .workspace:not(.chat-closed) .board-toolbar .chat-toggle{margin-right:14px}
 .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5c9b70;margin-right:8px;box-shadow:0 0 0 3px #e8f2e9}
 .toolbar-divider{color:#c1c9c2;margin:0 9px}
