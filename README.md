@@ -654,3 +654,23 @@ deny-all. The callback receives subject ID, reviewer, passage ID, decision and
 rationale, and must return literal `True`. This is dependency injection only:
 there is still no authenticated public approval route. See
 `docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md`.
+
+
+## Computer Science Engine: Python static analysis
+
+Added a deterministic `python_static_analysis` capability to the Computer
+Science engine. It parses caller-supplied Python source into an AST without
+importing or executing it, and reports syntax validity, structural metrics,
+function-level cyclomatic complexity, imports, and selected sensitive API
+calls (dynamic execution, shell/process execution, unsafe deserialization,
+native-library loading and raw socket use).
+
+The analyzer rejects empty/non-text and oversized source, bounds AST traversal
+to 20,000 nodes, and limits detailed function/class listings. Findings are
+review indicators, not proof of exploitability or a security certification.
+It is not a code runner, linter replacement, dependency scanner, or sandbox.
+No student source is persisted and no curriculum/topic/sample knowledge is
+bundled. Tests cover valid/invalid syntax, complexity, sensitive-call detection,
+input bounds and capability registration. See
+`src/engines/python_static_analysis.py` and
+`tests/test_python_static_analysis.py`.
