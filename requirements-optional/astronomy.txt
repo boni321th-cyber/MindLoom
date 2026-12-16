@@ -1,0 +1,3 @@
+# Astronomy worker dependencies; validate native dependencies and data downloads.
+astropy>=6.1,<8
+skyfield>=1.49,<2
