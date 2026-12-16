@@ -58,10 +58,12 @@ This backup is retained for recovery and historical reference.
 
 ## Engine architecture policy
 
-MindLoom has thirteen dedicated subject engines: Mathematics, Physics,
-Chemistry, Biology, Geography/Environment, Computer/ICT, Economics, Statistics,
-Electronics, Astronomy, English, Bangla and Music. History, general science and
-open-ended cross-domain requests can use the shared Global AI Engine.
+MindLoom has **25 dedicated subject engines**: Mathematics, Physics, Chemistry,
+Biology, Geography/Environment, Computer/ICT, Economics, Statistics, Electronics,
+Astronomy, English, Bangla, Music, History, Computer Science, Business & Management,
+Accounting & Finance, Psychology, Sociology & Anthropology, Political Science,
+Philosophy & Ethics, Law, Engineering, Health & Sports Science, and Arts & Design.
+The shared Global AI Engine handles general and cross-domain science requests.
 
 Each subject engine owns its domain-specific capabilities and reviewed source
 knowledge lifecycle. Shared arithmetic, symbolic mathematics, graphing,
@@ -393,3 +395,135 @@ the existing Vercel API fallback. Render's free web service can sleep when
 idle, so expect cold-start delay; use an always-on plan for production latency
 requirements. Background workers are intentionally not provisioned until
 there are measured long-running jobs and a queue contract.
+
+
+## Detailed implementation record — 16 December 2026
+
+This section records the repository work completed in the current engine and
+Render preparation batches. It distinguishes registered architecture from
+fully implemented subject expertise.
+
+### Subject engine registry and routing
+
+- Preserved the original thirteen engine modules:
+  `mathematics_engine.py`, `physics_engine.py`, `chemistry_engine.py`,
+  `biology_engine.py`, `geography_engine.py`, `ict_engine.py`,
+  `economics_engine.py`, `statistics_engine.py`, `electronics_engine.py`,
+  `astronomy_engine.py`, `english_engine.py`, `bangla_engine.py`,
+  and `music_engine.py`.
+- Added twelve independent modules:
+  `history_engine.py`, `computer_science_engine.py`,
+  `business_management_engine.py`, `accounting_finance_engine.py`,
+  `psychology_engine.py`, `sociology_anthropology_engine.py`,
+  `political_science_engine.py`, `philosophy_ethics_engine.py`,
+  `law_engine.py`, `engineering_engine.py`,
+  `health_sports_science_engine.py`, and `arts_design_engine.py`.
+- Updated `src/engines/global_core.py` to register all 25 engines through
+  lazy factories. Optional science packages are not imported during registry
+  creation or API startup.
+- Updated `src/engines/question_router.py` so all 25 subjects are accepted and
+  described in the routing contract. Conceptual questions route to the selected
+  domain's `domain_query`; missing calculation inputs are not invented.
+- Updated `api/index.py` request validation, selected-subject dispatch and
+  student-session subject allowlist for the 25 domains.
+- Kept general and cross-domain science on the shared Global AI path.
+  Diagram/graph/OCR/document/voice capabilities remain shared tools, not
+  separate subject engines.
+- Fixed the shared RAG subject normalization so Computer Science documents
+  remain in the `computer_science` scope rather than being silently mapped
+  into the separate Computer/ICT scope.
+
+### Evidence and knowledge handling
+
+- Every new domain engine inherits the shared source-grounded capability
+  contract: `domain_query` and `knowledge_search`.
+- Imported source passages start pending; a passage is not retrieved until a
+  reviewer, decision and rationale are recorded.
+- Source title, locator, content digest and review metadata are preserved for
+  citation. Retrieval overlap is not treated as proof of factual truth.
+- The repository contains no preloaded subject chapters, fixed topic banks or
+  dummy curriculum added by these batches. Test-only text is temporary and
+  isolated in unit tests.
+- The twelve newly added domains are currently routing/retrieval foundations.
+  They are not yet complete subject expert systems and do not yet have all
+  domain-specific scientific adapters or evaluated teaching capabilities.
+
+### Library and dependency work in this batch
+
+Added separate optional dependency manifests under `requirements-optional/`:
+
+- `science-core.txt`: SymPy, NumPy, SciPy, Pint, Pymunk.
+- `chemistry.txt`: ChemPy, Cantera, RDKit.
+- `biology.txt`: Biopython, scikit-bio.
+- `data-analytics.txt`: pandas, statsmodels, scikit-learn, NetworkX.
+- `language-nlp.txt`: spaCy, NLTK, RapidFuzz, LanguageTool.
+- `documents-ocr.txt`: pypdf, python-docx, python-pptx, openpyxl, Pillow,
+  pytesseract.
+- `visualization.txt`: Matplotlib, Plotly, Altair, Seaborn, Schemdraw.
+- `audio-worker.txt`: edge-tts, faster-whisper, soundfile, librosa.
+- `astronomy.txt`: Astropy, Skyfield.
+- `music.txt`: music21, pretty_midi.
+- `embedding-worker.txt`: sentence-transformers, qdrant-client, rank-bm25.
+- `engineering.txt`: PySpice, PyBullet.
+
+These manifests are optional dependency groups, not automatic installations.
+The base `requirements.txt` remains deliberately small for Render. Native
+packages, speech models, OCR binaries, ngspice and embedding models need their
+own compatible worker image, licence checks and resource measurements.
+
+See [docs/LEARNING_LIBRARY_CATALOG.md](docs/LEARNING_LIBRARY_CATALOG.md) for
+the complete subject-by-subject library catalogue, learning outcomes,
+implementation status, guardrails and acceptance criteria. The catalogue also
+covers browser-only tools such as Pyodide, JupyterLite, Blockly, math.js,
+Three.js, Leaflet, Tone.js and interactive science visualizers; these do not
+belong in Python requirements files.
+
+### Commands for optional groups
+
+From the repository root on Windows PowerShell, install only the group needed
+for the local worker being developed:
+
+```powershell
+python -m pip install -r requirements-optional/science-core.txt
+python -m pip install -r requirements-optional/documents-ocr.txt
+```
+
+Do not install every group into the Render API service. After an adapter is
+implemented, add a locked, tested worker image and CI job for that specific
+group. The manifests added in this batch have not been collectively installed
+or runtime-benchmarked, so they are not labelled production-ready.
+
+### Render backend preparation
+
+- Added `render.yaml` for a Python 3.12 FastAPI web service with Uvicorn,
+  Render's assigned `PORT`, and `/api/health` health check.
+- Added Uvicorn to the base API `requirements.txt`.
+- Added configurable `NEXT_PUBLIC_API_BASE_URL` support to the Next.js
+  frontend. When set, API requests can target the Render service; when empty,
+  existing relative API routing remains available.
+- Documented `GROQ_API_KEY`, Supabase server-side keys and
+  `MINDLOOM_ALLOWED_ORIGINS` as host environment variables.
+- Render has **not** been deployed or connected to the live frontend by this
+  repository change. Create the Render service from the Blueprint, configure
+  secrets and CORS origins, set the frontend API base URL, then test health,
+  authenticated lesson generation, progress and assessment end-to-end.
+- Render's local filesystem is not a durable shared database by default.
+  The SQLite RAG store must be moved to managed persistent storage (preferably
+  the existing managed Postgres/Supabase stack or a managed vector service)
+  before relying on it across restarts or multiple instances.
+- Keep CPU/memory-heavy OCR, speech, embeddings, code execution and scientific
+  simulation in separate background workers once a real queue and job-status
+  contract are in place. Do not create idle workers without measured need.
+
+### Verification policy
+
+- Unit tests cover the 25-engine registry, lazy routing, aliases, source-review
+  gate, deterministic capabilities in the original engines, and shared RAG
+  behavior.
+- The live 100-prompt Groq benchmark is a separate manual workflow requiring
+  `GROQ_API_KEY`. A skipped benchmark is not a pass.
+- Optional package manifests are not installed by the base CI job; each adapter
+  must receive tests in its own dependency/runtime environment before it is
+  called integrated.
+- A successful GitHub Actions run does not itself prove Render or Vercel
+  production deployment. Live health and student-flow tests are still required.
