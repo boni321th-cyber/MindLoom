@@ -9,6 +9,36 @@ class StudentAccessBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
 
+    def test_lesson_generation_requires_a_verified_bearer_session(self):
+        response = self.client.post(
+            "/api/lesson", json={"question": "Explain a concept"}
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_lesson_generation_rejects_non_bearer_authorization(self):
+        with patch("api.index._create_lesson") as create_lesson:
+            response = self.client.post(
+                "/api/lesson", json={"question": "Explain a concept"},
+                headers={"Authorization": "Basic not-a-student-token"},
+            )
+        self.assertEqual(response.status_code, 401)
+        create_lesson.assert_not_called()
+
+    def test_lesson_generation_passes_verified_student_to_handler(self):
+        student = {"id": "student-123", "email": "student@example.test"}
+        expected = {"ok": True, "lesson": {"steps": []}}
+        with patch("api.index._authenticated_user", return_value=(student, "verified-jwt")):
+            with patch("api.index._create_lesson", return_value=expected) as create_lesson:
+                response = self.client.post(
+                    "/api/lesson", json={"question": "Explain a concept"},
+                    headers={"Authorization": "bEaReR verified-jwt"},
+                )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), expected)
+        args = create_lesson.call_args.args
+        self.assertEqual(args[1], "verified-jwt")
+        self.assertEqual(args[2], student)
+
     def test_progress_requires_a_bearer_session(self):
         response = self.client.get("/api/progress")
         self.assertEqual(response.status_code, 401)
