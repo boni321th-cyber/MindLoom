@@ -115,7 +115,7 @@ role or server key fails closed.
 ## Environment variables
 
 - Next.js/Vercel: `NEXT_PUBLIC_SUPABASE_URL`,
-  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+  `NEXT_SUPABASE_PUBLISHABLE_KEY`.
 - FastAPI: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
 - Admin-only FastAPI secret: `SUPABASE_SERVICE_ROLE_KEY`.
 - Existing AI/CORS: `GROQ_API_KEY`, `MINDLOOM_ALLOWED_ORIGINS`.
@@ -232,7 +232,7 @@ uses the public publishable key and PKCE session flow; sign-up, sign-in, email
 verification handling, session refresh and sign-out are provided by Supabase Auth.
 The API receives the user's access token for protected progress, completion and
 assessment operations. Configure `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the hosting environment, and configure
+`NEXT_SUPABASE_PUBLISHABLE_KEY` in the hosting environment, and configure
 email confirmation plus the production redirect URL in Supabase Auth settings.
 
 
@@ -251,7 +251,7 @@ URL or publishable key is missing, the sidebar now displays a visible setup
 notice instead of silently hiding the account area. This notice is not a working
 sign-up form: account creation and sign-in become available only after the
 deployment receives NEXT_PUBLIC_SUPABASE_URL and
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and is rebuilt. The connected Supabase
+NEXT_SUPABASE_PUBLISHABLE_KEY and is rebuilt. The connected Supabase
 project exists and is healthy, but the currently connected Vercel team exposes
 no project linked to this repository, so its production environment variables
 could not be configured from the available Vercel connection. Do not claim
