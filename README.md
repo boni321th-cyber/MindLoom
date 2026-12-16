@@ -1,38 +1,67 @@
 # MindLoom User
 
-## Deployment architecture
+MindLoom User is deployed as a Next.js frontend with a FastAPI serverless API.
 
-MindLoom User uses a Next.js frontend and a FastAPI backend for the Vercel deployment.
+## Application architecture
 
-- Frontend: Next.js (root `package.json`)
-- API: FastAPI application in `api/index.py`
-- Vercel routes `/api/*` to `api/index.py` through `vercel.json`.
-- The legacy Streamlit interface is retained as `streamlit_app.py`; it must not be named `app.py` at the repository root because Vercel may detect that filename as a Python Function entrypoint.
+- **Frontend:** Next.js 15 / React 19, rooted at `app/`.
+- **Backend:** FastAPI entry point at `api/index.py`.
+- **API routing:** Vercel rewrites `/api/*` to the FastAPI function.
+- **Legacy interface:** The previous Streamlit entry point is retained as `streamlit_app.py` for optional separate hosting. It is not the Vercel frontend.
+- **Deployment source:** `main` is now the Next.js + FastAPI deployment branch.
 
-## Vercel settings
+## Vercel project configuration
+
+Use these settings for this repository:
 
 - Repository: `boni321th-cyber/MindLoom-user`
-- Production branch: merge the Vercel migration/fix branch into `main`, then deploy `main`.
+- Production branch: `main`
+- Root directory: `./`
 - Framework preset: Next.js
-- Root directory: repository root
 - Install command: `npm install`
 - Build command: `npm run build`
+- Output directory: leave the Next.js default.
 
-Keep API credentials in Vercel Project Environment Variables. Never commit secrets to Git.
+The root `app.py` entry point has been removed from the deployment tree to prevent Vercel from mis-detecting the legacy Streamlit application as a Python Function.
 
-## Optional Streamlit run
+## Environment variables
 
-If the legacy Streamlit interface is hosted separately, use:
+Configure secrets in the Vercel project settings; never commit them to Git:
+
+- `GROQ_API_KEY` — required when using the Groq-backed AI provider.
+- `MINDLOOM_ALLOWED_ORIGINS` — comma-separated allowed frontend origins for the API. Set this to the deployed site origin.
+
+## Local development
+
+Install dependencies and run the frontend:
+
+```bash
+npm install
+npm run dev
+```
+
+Run the FastAPI application separately when developing the backend:
+
+```bash
+pip install -r requirements.txt
+uvicorn api.index:app --host 0.0.0.0 --port 8000
+```
+
+## Optional legacy Streamlit run
+
+The legacy interface can be hosted separately if needed:
 
 ```bash
 pip install -r requirements.txt
 streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
 ```
 
-The existing FastAPI service uses:
+Do not use the Streamlit start command for the Vercel Next.js deployment.
 
-```bash
-uvicorn api.index:app --host 0.0.0.0 --port $PORT
-```
+## Migration safety
 
-Do not use the Streamlit start command for the FastAPI service, or vice versa.
+Before replacing the old `main` branch, its previous head was preserved in:
+
+`backup/main-before-nextjs-replacement-2026-12-16`
+
+This backup is retained for recovery and historical reference.
