@@ -15,8 +15,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install symbolic math test dependency
-        run: python -m pip install sympy numpy Pint pymunk pypdf fastapi pydantic groq python-dotenv httpx
+      - name: Install API and test dependencies
+        run: python -m pip install -r requirements.txt sympy numpy Pint pymunk pypdf httpx
+      - name: Verify Vercel FastAPI entrypoint and routes
+        run: python -c "from api.index import app; paths={getattr(route, 'path', '') for route in app.routes}; required={'/api/health','/api/lesson','/api/progress','/api/assessment/generate','/api/assessment/submit'}; missing=required-paths; assert not missing, f'Missing API routes: {sorted(missing)}'; print('FastAPI entrypoint import and required routes: OK')"
       - name: Run standard-library unit tests
         run: python -m unittest discover -s tests -v
 
