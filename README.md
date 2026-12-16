@@ -191,3 +191,8 @@ The script updates server-managed `app_metadata.role`, matches the exact
 email, and never exposes the key to the browser. Sign out and sign in again
 after the role change so the JWT includes the refreshed claim. Do not commit
 the secret or run this script in a public web endpoint.
+
+The follow-up migration `supabase/migrations/20261216050500_mindloom_adaptive_recommendations.sql`
+keeps roadmap recommendations aligned with changing mastery: low mastery prompts
+practice; once the learner improves, the low-mastery recommendation is completed;
+and sustained mastery can produce a next-topic recommendation.
