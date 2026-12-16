@@ -24,6 +24,11 @@ type Progress = {
 type QuizQuestion = { id: string; question: string; options: string[] };
 type QuizFeedback = { is_correct: boolean; explanation: string; mastery?: { mastery_score: number } };
 
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\\/+$/, "");
+function apiUrl(path: string) {
+  return `${API_BASE_URL}${path}`;
+}
+
 export default function Home() {
   const sb = getSupabase();
   const [session, setSession] = useState<Session | null>(null);
@@ -57,7 +62,7 @@ export default function Home() {
   const supabaseReady = Boolean(sb);
 
   async function load(token: string) {
-    const response = await fetch("/api/progress", {
+    const response = await fetch(apiUrl("/api/progress"), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
@@ -143,7 +148,7 @@ export default function Home() {
     setQuiz([]); setFeedback(null);
     try {
       const token = session?.access_token;
-      const response = await fetch("/api/lesson", {
+      const response = await fetch(apiUrl("/api/lesson"), {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ question: question.trim(), subject: selectedSubject }),
@@ -160,7 +165,7 @@ export default function Home() {
 
   async function complete() {
     if (!lesson?.session || !session) return;
-    const response = await fetch(`/api/sessions/${lesson.session.id}/complete`, {
+    const response = await fetch(apiUrl(`/api/sessions/${lesson.session.id}/complete`), {
       method: "PATCH", headers: { Authorization: `Bearer ${session.access_token}` },
     });
     const data = await response.json();
@@ -173,7 +178,7 @@ export default function Home() {
     if (!lesson?.session || !session) return;
     setQuizBusy(true); setQuizError(""); setFeedback(null); setQuiz([]);
     try {
-      const response = await fetch("/api/assessment/generate", {
+      const response = await fetch(apiUrl("/api/assessment/generate"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ session_id: lesson.session.id }),
@@ -190,7 +195,7 @@ export default function Home() {
     if (!item || !selected || !session) return;
     setQuizBusy(true); setQuizError("");
     try {
-      const response = await fetch("/api/assessment/submit", {
+      const response = await fetch(apiUrl("/api/assessment/submit"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ question_id: item.id, selected_option: selected }),
