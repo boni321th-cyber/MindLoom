@@ -214,33 +214,26 @@ export default function Home() {
     <main className={`workspace${chatOpen ? "" : " chat-closed"}`}>
       {chatOpen && <aside className="chat-sidebar">
         <header className="workspace-brand">
-          <div className="brand-mark">M</div>
-          <div><strong>MindLoom</strong><span>AI Learning Workspace</span></div>
+          <button type="button" className="chat-toggle sidebar-toggle" onClick={() => setChatOpen(false)} aria-label="সাইডবার বন্ধ করুন" title="সাইডবার বন্ধ করুন">☰</button>
+          <strong>MindLoom</strong>
         </header>
 
-        <section className="chat-intro">
-          <p className="eyebrow">PERSONAL AI TEACHER</p>
-          <h1>আজ কী শিখবে?</h1>
-          <p>প্রশ্ন করো। MindLoom বিষয় বুঝে ধাপে ধাপে বোর্ডে শেখাবে।</p>
-        </section>
-
         <form className="composer" onSubmit={ask}>
-          <label htmlFor="question">তোমার প্রশ্ন</label>
           <textarea id="question" maxLength={6000} value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="যেমন: x² − 6x + 30 সমাধান করো…"
+            placeholder="এখানে বার্তা লিখুন…"
+            aria-label="বার্তা লিখুন"
           />
-          <button className="send-button" disabled={busy || !question.trim()}>
-            {busy ? "প্রস্তুত হচ্ছে…" : "পাঠ শুরু করো"} <span aria-hidden="true">↗</span>
+          <button className="send-button" aria-label="পাঠান" title="পাঠান" disabled={busy || !question.trim()}>
+            {busy ? "…" : "↑"}
           </button>
           {error && <p className="inline-error" role="alert">{error}</p>}
         </form>
 
         <div className="sidebar-scroll">
-          {!ready ? <p className="subtle">অ্যাকাউন্ট যাচাই হচ্ছে…</p> : !session ? (
+          {!ready ? null : !session ? (
             <section className="account-card">
-              <div className="section-heading"><strong>Supabase শিক্ষার্থী অ্যাকাউন্ট</strong><span>প্রবেশ</span></div>
-              {!supabaseReady ? <p className="inline-error">Supabase environment configuration প্রয়োজন।</p> : (
+              {supabaseReady ? (
                 <form onSubmit={auth}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
                   <input type="password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="পাসওয়ার্ড" aria-label="পাসওয়ার্ড" />
@@ -250,7 +243,7 @@ export default function Home() {
                   </div>
                   {authMsg && <p className="subtle">{authMsg}</p>}
                 </form>
-              )}
+              ) : null}
             </section>
           ) : (
             <section className="account-card">
@@ -277,13 +270,12 @@ export default function Home() {
               {session.user.app_metadata?.role === "admin" && <a className="admin-link" href="/admin">Admin panel</a>}
             </section>
           )}
-          <div className="privacy-note"><span>●</span> তোমার শেখার অগ্রগতি ব্যক্তিগতভাবে সংরক্ষিত থাকে।</div>
         </div>
       </aside>}
 
       <section className="teaching-stage" aria-label="Teaching board">
         <header className={`board-toolbar${lesson?.lesson ? "" : " board-toolbar-empty"}`}>
-          <button type="button" className="chat-toggle" onClick={() => setChatOpen((open) => !open)} aria-label={chatOpen ? "চ্যাট বন্ধ করো" : "চ্যাট খোলো"} title={chatOpen ? "চ্যাট বন্ধ করো" : "চ্যাট খোলো"}>{chatOpen ? "×" : "☰"}</button>
+          {!chatOpen && <button type="button" className="chat-toggle" onClick={() => setChatOpen(true)} aria-label="সাইডবার খুলুন" title="সাইডবার খুলুন">☰</button>}
           {lesson?.lesson && <><div><span className="live-dot" /> TEACHING BOARD <span className="toolbar-divider">/</span> {lesson?.route?.subject || "LESSON"}</div>
           <div className="board-toolbar-right">
             {lesson?.saved && <span className="saved-label">পাঠ সংরক্ষিত</span>}
