@@ -674,3 +674,30 @@ bundled. Tests cover valid/invalid syntax, complexity, sensitive-call detection,
 input bounds and capability registration. See
 `src/engines/python_static_analysis.py` and
 `tests/test_python_static_analysis.py`.
+
+
+## Statistics Engine: probability and hypothesis testing
+
+Expanded the Statistics engine with two lazy SciPy-backed capabilities:
+
+- `probability_distribution`: six discrete distributions (Bernoulli,
+  binomial, geometric, Poisson, hypergeometric, negative binomial) and ten
+  continuous distributions (uniform, normal, exponential, gamma, beta,
+  log-normal, Weibull, chi-square, Student-t, F). Operations include PDF/PMF,
+  log density/mass, CDF, survival, quantiles, moments and central intervals.
+- `hypothesis_test`: one-sample/independent/paired t-tests, Mann–Whitney U,
+  Wilcoxon, one-way ANOVA, Kruskal–Wallis, Shapiro–Wilk, chi-square goodness
+  of fit/independence, Fisher exact and exact binomial tests.
+
+Inputs are validated for parameter domains, finite numbers, sample sizes,
+paired observations, contingency-table structure and alternative hypotheses.
+T-test confidence intervals and degrees of freedom are returned when the
+SciPy result supports them. Outputs carry interpretation warnings: a p-value
+is not the probability that the null hypothesis is true; assumptions,
+sampling design, multiple testing and practical effect sizes matter.
+
+Verification is added in `tests/test_statistics_probability.py`, including
+all 16 distributions, all 12 test families, operation coverage and invalid
+input boundaries. The code does not add fixed curriculum, topic seeds, fake
+learner data or persist submitted datasets. SciPy remains an optional
+science-core dependency for the Render API.
