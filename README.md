@@ -880,3 +880,16 @@ invalid-input and boundary tests are maintained in
 These tools do not turn an engine into a complete professional expert system.
 They operate only on caller-supplied values, do not seed chapters or topics, and
 do not infer factual, clinical, legal, electoral or engineering conclusions.
+
+
+## 200 new independent regression tests (2026-12-17)
+
+`tests/test_engine_regression_200.py` adds exactly 200 separately discoverable
+unittest cases: 25 each for cash conversion cycle, palette contrast auditing,
+inventory turnover, thermal expansion, propositional argument validity,
+voter-turnout arithmetic, z-score standardization and Gini coefficient.
+The cases use reference calculations, independent contrast comparisons,
+logical counterexample checks, zero-vote handling and mathematical invariants.
+They run through the public `GlobalCore.route` interface. Fixtures exist only
+in memory and do not add curriculum, topics, learner records or dummy knowledge.
+CI is responsible for confirming the final test count and frontend build.
