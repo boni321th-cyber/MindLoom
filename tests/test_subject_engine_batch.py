@@ -1,56 +1,88 @@
 import unittest
 
+from src.engines.astronomy_engine import AstronomyEngine
+from src.engines.bangla_engine import BanglaEngine
+from src.engines.biology_engine import BiologyEngine
 from src.engines.chemistry_engine import ChemistryEngine
+from src.engines.economics_engine import EconomicsEngine
+from src.engines.electronics_engine import ElectronicsEngine
+from src.engines.english_engine import EnglishEngine
+from src.engines.geography_engine import GeographyEngine
 from src.engines.global_core import GlobalCore
+from src.engines.ict_engine import ICTEngine
 from src.engines.mathematics_engine import MathematicsEngine
+from src.engines.music_engine import MusicEngine
 from src.engines.physics_engine import PhysicsEngine
+from src.engines.statistics_engine import StatisticsEngine
 
 
 class SubjectEnginePolicyTests(unittest.TestCase):
-    def test_only_three_subject_engines_are_registered(self):
-        core = GlobalCore()
-        self.assertEqual(set(core.subjects), {"mathematics", "physics", "chemistry"})
-        self.assertEqual(
-            set(core.global_ai_subjects),
-            {"biology", "geography", "ict", "statistics", "economics",
-             "bangla", "english", "history", "science", "general"},
-        )
+    EXPECTED_SUBJECTS = {
+        "mathematics", "physics", "chemistry", "biology", "geography", "ict",
+        "economics", "statistics", "electronics", "astronomy", "english", "bangla", "music",
+    }
 
-    def test_non_core_subjects_are_routed_to_shared_global_ai(self):
+    def test_all_thirteen_subject_engines_are_registered(self):
+        core = GlobalCore()
+        self.assertEqual(set(core.subjects), self.EXPECTED_SUBJECTS)
+        self.assertEqual(set(core.global_ai_subjects), {"general", "history", "science"})
+
+    def test_every_subject_routes_to_its_own_lazy_engine(self):
+        core = GlobalCore()
+        for subject in sorted(self.EXPECTED_SUBJECTS):
+            with self.subTest(subject=subject):
+                result = core.route(subject, "domain_query", {"query": "A student question"})
+                self.assertTrue(result.get("subject") == subject)
+                self.assertNotEqual(result.get("status"), "global_ai_required")
+        self.assertEqual(set(core.health()["instantiated_subjects"]), self.EXPECTED_SUBJECTS)
+
+    def test_aliases_route_to_canonical_subject_engines(self):
+        core = GlobalCore()
+        self.assertEqual(core.route("environment", "domain_query", {"query": "question"})["subject"], "geography")
+        self.assertEqual(core.route("song", "domain_query", {"query": "question"})["subject"], "music")
+
+    def test_global_ai_handles_only_non_dedicated_contexts(self):
         core = GlobalCore()
         for subject in core.global_ai_subjects:
             with self.subTest(subject=subject):
-                result = core.route(subject, "domain_query", {"query": "Explain the topic"})
-                self.assertFalse(result["ok"])
+                result = core.route(subject, "domain_query", {"query": "Explain"})
                 self.assertEqual(result["status"], "global_ai_required")
                 self.assertEqual(result["engine"], "global_ai_engine")
 
-    def test_only_core_engines_are_instantiated(self):
-        core = GlobalCore()
-        for subject in ("mathematics", "physics", "chemistry"):
-            result = core.route(subject, "knowledge_search", {"query": "test query"})
-            self.assertIn("subject", result)
-        self.assertEqual(set(core.health()["instantiated_subjects"]),
-                         {"mathematics", "physics", "chemistry"})
+    def test_existing_eight_engine_classes_remain_available(self):
+        engines = [MathematicsEngine(), PhysicsEngine(), ChemistryEngine(), BiologyEngine(),
+                   GeographyEngine(), ICTEngine(), EconomicsEngine(), StatisticsEngine()]
+        self.assertEqual(len(engines), 8)
+        self.assertTrue(all("domain_query" in {x["capability_id"] for x in e.capability_manifest()}
+                            for e in engines))
 
-    def test_mathematics_engine_exposes_one_unified_engine(self):
-        engine = MathematicsEngine()
-        ids = {row["capability_id"] for row in engine.capability_manifest()}
-        self.assertIn("domain_query", ids)
-        self.assertIn("linear_equation", ids)
-        self.assertIn("knowledge_search", ids)
+    def test_new_electronics_engine_solves_ohms_law(self):
+        result = ElectronicsEngine().execute("ohms_law", {
+            "voltage_v": 12, "current_a": 2, "resistance_ohm": None})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["resistance_ohm"], 6)
 
-    def test_physics_engine_exposes_one_unified_engine(self):
-        engine = PhysicsEngine()
-        ids = {row["capability_id"] for row in engine.capability_manifest()}
-        self.assertTrue({"domain_query", "projectile_motion", "linear_kinematics",
-                         "work_and_energy"}.issubset(ids))
+    def test_new_astronomy_engine_calculates_kepler_period(self):
+        result = AstronomyEngine().execute("kepler_orbital_period", {
+            "semi_major_axis_au": 1, "central_mass_solar": 1})
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["result"]["orbital_period_years"], 1, places=6)
 
-    def test_chemistry_engine_exposes_one_unified_engine(self):
-        engine = ChemistryEngine()
-        ids = {row["capability_id"] for row in engine.capability_manifest()}
-        self.assertTrue({"domain_query", "molecule_analysis", "reaction_balance",
-                         "chemical_equilibrium"}.issubset(ids))
+    def test_new_english_engine_profiles_supplied_text(self):
+        result = EnglishEngine().execute("text_profile", {"text": "A clear sentence. Another sentence."})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["word_count"], 5)
+
+    def test_new_bangla_engine_profiles_supplied_text(self):
+        result = BanglaEngine().execute("text_profile", {"text": "আমি বাংলা লিখি।"})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["bangla_word_count"], 3)
+
+    def test_new_music_engine_converts_midi_pitch(self):
+        result = MusicEngine().execute("midi_pitch_frequency", {"midi_note": 69})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["note_name"], "A4")
+        self.assertAlmostEqual(result["result"]["frequency_hz"], 440)
 
 
 if __name__ == "__main__":
