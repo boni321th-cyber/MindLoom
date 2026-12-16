@@ -60,6 +60,13 @@ The optional live topic benchmark is a separate manual GitHub Actions workflow a
 - Existing verification baseline before this change: 240 automated tests passed in GitHub Actions. The live 80-prompt topic benchmark was skipped; it has not been counted as completed.
 - The new regression test still requires a fresh CI run before its result can be reported as verified.
 
+### 2026-12-16 — Strict source-review identity and provenance validation
+
+- Changed passage review to require a string passage ID, reviewer identity, and rationale; arbitrary objects are no longer silently converted into audit metadata.
+- Optional source provenance fields must now be strings within the documented length bound. Malformed provenance rejects that passage rather than being stringified into citation metadata.
+- Added regression tests for invalid reviewer/rationale types, invalid passage ID types, and malformed optional provenance.
+- Automated verification is pending for this change; see the linked GitHub Actions run before treating the tests as passing.
+
 ### Earlier completed reliability work
 
 - Voice Engine: request-local error isolation, per-key concurrency locking, bounded lock lifecycle, Bengali/English voice selection, and language-aware speech text preparation.
