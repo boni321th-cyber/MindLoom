@@ -95,3 +95,30 @@ evaluation remain covered by positive regression cases.
 
 Tests: `tests/test_engine_input_contracts.py`. These checks use ephemeral
 invalid values only and add no stored examples, topics or curriculum.
+
+
+## Cross-engine contract and source-ingestion hardening (2026-12-16)
+
+A shared-base audit found that passage ingestion and PDF-page ingestion were
+silently stringifying arbitrary caller values. This could turn structured
+objects or invalid page metadata into plausible-looking source records.
+All 25 subject engines inherit the affected source-grounded lifecycle, so the
+fix is shared rather than duplicated in each wrapper.
+
+Changes:
+- Source passage IDs, text, title, locator and optional provenance fields now
+  require actual text values and have explicit size bounds.
+- A single ingestion batch is capped at 1,000 passages; each passage text is
+  capped at 200,000 characters.
+- PDF ingestion rejects non-text titles, hashes, subjects and page content;
+  boolean page numbers are rejected even though Python treats bool as int.
+- Original filename provenance is now preserved in stored passage metadata.
+- Capability declarations validate typed specs, normalized text IDs,
+  descriptions, required-field tuples, duplicate fields and versions.
+- Capability execution/planning rejects non-text capability IDs rather than
+  stringifying arbitrary values. Registration remains lazy and unsupported
+  capabilities still require an approved build proposal.
+
+Tests cover all 25 engines' shared query contract and manifest, malformed source
+records, PDF page boundaries, and strict capability metadata. Test passages
+are ephemeral and never become seeded curriculum or learner data.
