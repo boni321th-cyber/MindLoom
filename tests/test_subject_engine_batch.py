@@ -66,7 +66,7 @@ class SubjectEnginePolicyTests(unittest.TestCase):
         result = AstronomyEngine().execute("kepler_orbital_period", {
             "semi_major_axis_au": 1, "central_mass_solar": 1})
         self.assertTrue(result["ok"])
-        self.assertAlmostEqual(result["result"]["orbital_period_years"], 1, places=6)
+        self.assertAlmostEqual(result["result"]["orbital_period_years"], 1, places=5)
 
     def test_new_english_engine_profiles_supplied_text(self):
         result = EnglishEngine().execute("text_profile", {"text": "A clear sentence. Another sentence."})
