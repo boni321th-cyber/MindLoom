@@ -222,7 +222,7 @@ async def student_progress(authorization: str | None = Header(default=None)) -> 
     user, token = await run_in_threadpool(_authenticated_user, authorization)
     uid = urllib.parse.quote(user["id"])
     profile = _rest_rows("student_profiles", f"select=user_id,display_name,grade_level,preferred_language,created_at&user_id=eq.{uid}", token, 1)
-    sessions = _rest_rows("learning_sessions", f"select=id,subject,topic_key,topic_title,lesson_content,level,status,started_at,completed_at&student_id=eq.{uid}&order=started_at.desc", token, 100)
+    sessions = _rest_rows("learning_sessions", f"select=id,subject,topic_key,topic_title,level,status,started_at,completed_at&student_id=eq.{uid}&order=started_at.desc", token, 100)
     mastery = _rest_rows("skill_mastery", f"select=subject,skill_key,attempts_total,correct_total,mastery_score,last_practiced_at&student_id=eq.{uid}&order=mastery_score.asc", token, 100)
     errors = _rest_rows("error_patterns", f"select=subject,skill_key,error_code,occurrences,last_seen_at&student_id=eq.{uid}&order=occurrences.desc", token, 100)
     recommendations = _rest_rows("learning_recommendations", f"select=subject,skill_key,recommendation_type,reason_code,status,created_at&student_id=eq.{uid}&status=eq.pending&order=created_at.desc", token, 50)
@@ -339,23 +339,26 @@ async def generate_assessment(payload: AssessmentGenerateRequest,
         raise HTTPException(status_code=503, detail="এই পাঠ থেকে নির্ভরযোগ্য অনুশীলনী তৈরি করা যায়নি।")
     if not _service_key():
         raise HTTPException(status_code=503, detail="Assessment storage is not configured on the API server.")
-    created = []
-    for item in generated:
-        row, _ = await run_in_threadpool(
-            _sb_request, "/rest/v1/assessment_questions", "",
-            method="POST",
-            body={"student_id": user["id"], "session_id": str(payload.session_id),
-                  "subject": session["subject"], "topic_key": session["topic_key"],
-                  "skill_key": skill_key, "question": item["question"],
-                  "options": item["options"], "correct_option": item["correct_option"],
-                  "explanation": item["explanation"], "error_code": item["error_code"],
-                  "difficulty": session.get("level") or "beginner"},
-            service=True, prefer="return=representation",
-        )
-        if not isinstance(row, list) or not row:
-            raise HTTPException(status_code=502, detail="Assessment question could not be saved.")
-        saved = row[0]
-        created.append({"id": saved["id"], "question": item["question"], "options": item["options"]})
+    rows_to_save = [
+        {"student_id": user["id"], "session_id": str(payload.session_id),
+         "subject": session["subject"], "topic_key": session["topic_key"],
+         "skill_key": skill_key, "question": item["question"],
+         "options": item["options"], "correct_option": item["correct_option"],
+         "explanation": item["explanation"], "error_code": item["error_code"],
+         "difficulty": session.get("level") or "beginner"}
+        for item in generated
+    ]
+    saved_rows, _ = await run_in_threadpool(
+        _sb_request, "/rest/v1/assessment_questions", "",
+        method="POST", body=rows_to_save, service=True,
+        prefer="return=representation",
+    )
+    if not isinstance(saved_rows, list) or len(saved_rows) != 5:
+        raise HTTPException(status_code=502, detail="Assessment questions could not be saved.")
+    created = [
+        {"id": row["id"], "question": row["question"], "options": row["options"]}
+        for row in saved_rows
+    ]
     return {"ok": True, "session_id": str(payload.session_id), "skill_key": skill_key,
             "questions": created}
 
