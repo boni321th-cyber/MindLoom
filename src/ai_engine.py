@@ -71,7 +71,7 @@ _SUBJECT_GUIDE = {
     "history": (
         "Teach it as cause, then event, then result, and state the cause of each event in words. Put the essential "
         "dates and names the textbook uses on the board as a small timeline. Use only dates, names and numbers you "
-        "are certain of from the standard Bangladesh textbook account; if unsure, describe the event without the "
+        "are certain of from the relevant source or established context; if unsure, describe the event without the "
         "number. Keep facts apart from opinions, and end with why it matters."
     ),
     "geography": (
@@ -201,13 +201,17 @@ class AIEngine:
 
     # ------------------------------------------------------------------ prompt
 
-    def _level_rules(self, level: str) -> str:
+    def _level_rules(self, level: str, intent: str = "explain") -> str:
         lo, hi = _STEP_RANGE.get(level, _STEP_RANGE["beginner"])
         common = (
-            "TEACHING RULES FOR EVERY STEP: before any calculation or action, say WHY you are doing it, "
-            "not only what you do. Name the idea in plain words. The last step must give the student one "
-            "practice question to try (still exactly one say and one draw) and must NOT reveal its answer. "
+            "TEACHING RULES: before any calculation or action, say WHY you are doing it, not only what you do. "
+            "Name the idea in plain words. "
         )
+        if intent in ("explain", "teach"):
+            common += (
+                "The final step must give one practice question the student can answer from this lesson, "
+                "and must NOT reveal its answer. "
+            )
         levels = {
             "beginner": (
                 "STUDENT LEVEL: complete beginner with no prior knowledge. Define every term in plain words the first "
@@ -308,7 +312,7 @@ LESSON ARC (follow this order when the task is explanation or teaching; for othe
      (new term, sign rule, unit, easy-to-confuse pair), slow down and explain that spot again in its own step.
   e. A warning about the most common mistake, with how to avoid it.
   f. A one-line recap.
-  g. One practice question.
+  g. One practice question (only for explain/teach; omit for other task types unless requested).
 
 STRICT RULES:
 1. Each step MUST contain exactly one "say" and one "draw".
@@ -335,7 +339,7 @@ STRICT RULES:
    topic is important. The everyday example must be a situation the student can imagine happening to himself.
 9. PRACTICE QUESTION: it must be answerable using only what this lesson taught, and must not use any term the
    lesson did not explain.
-{self._level_rules(level)}
+{self._level_rules(level, intent)}
 SUBJECT GUIDANCE ({subject}): {guide}
 Subject: {subject}
 Topic: {topic}
