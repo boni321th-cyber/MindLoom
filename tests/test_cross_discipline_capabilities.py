@@ -445,7 +445,8 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
         self.assertFalse(invalid["valid"])
         self.assertEqual(invalid["counterexamples"], [
-            {"A": False, "B": True, "premises": [True], "conclusion": False}
+            {"A": False, "B": False, "premises": [True], "conclusion": False},
+            {"A": False, "B": True, "premises": [True], "conclusion": False},
         ])
 
     def test_voter_turnout_counts_and_inconsistent_boundaries(self):
