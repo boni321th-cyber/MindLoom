@@ -146,3 +146,14 @@ The learning-session record also stores the generated lesson body as bounded
 JSONB (`lesson_content`, maximum 256 KiB) so a student's actual lesson—not
 only its title and timestamp—persists with their session. The student owns
 and can read that row under the existing RLS policy.
+
+The lesson-content migration is tracked at
+`supabase/migrations/20261216043500_mindloom_persist_lesson_content.sql`.
+It adds bounded JSONB storage for the actual generated lesson in each student
+session and grants authenticated users insert access only to that additional
+session column, with row ownership still enforced by RLS.
+
+For the existing Render backend, the API accepts either
+`SUPABASE_SERVICE_ROLE_KEY` or the existing server-only
+`SUPABASE_SECRET_KEY` name for privileged admin queries. Neither belongs in
+the browser.
