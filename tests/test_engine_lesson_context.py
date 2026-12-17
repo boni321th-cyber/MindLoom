@@ -63,6 +63,40 @@ class EngineLessonContextTests(unittest.TestCase):
         )
         self.assertIn("needs_review", prompt)
         self.assertIn("not been independently verified", prompt)
+    def test_api_passes_validated_engine_context_into_live_lesson_generation(self):
+        from unittest.mock import Mock, patch
+        from api.index import LessonRequest, _create_lesson
+
+        ai = Mock()
+        ai.generate_lesson.return_value = {
+            "title": "Kinematics", "steps": [
+                {"say": "First.", "draw": {"type": "text", "content": "u = 0"}},
+                {"say": "Then.", "draw": {"type": "text", "content": "v = u + at"}},
+                {"say": "Try it.", "draw": {"type": "text", "content": "Practice"}},
+            ],
+        }
+        route = {
+            "ok": True, "subject": "physics", "topic": "kinematics",
+            "language": "English", "level": "beginner", "intent": "calculate",
+            "original_question": "Calculate final velocity",
+            "engine_capability": "linear_kinematics",
+            "engine_payload": {"initial_velocity_m_s": 0, "acceleration_m_s2": 2, "time_s": 5},
+        }
+        orchestrator = Mock()
+        orchestrator.execute.return_value = self._execution()
+        with patch("api.index._ai", return_value=ai), \
+             patch("api.index.QuestionRouter") as router_cls, \
+             patch("api.index.TaskPlanner") as planner_cls, \
+             patch("api.index._orchestrator", return_value=orchestrator):
+            router_cls.return_value.understand.return_value = route
+            planner_cls.return_value.plan.return_value = {"steps": []}
+            response = _create_lesson(LessonRequest(
+                question="Calculate final velocity", subject="general", level="beginner"
+            ))
+        self.assertTrue(response["ok"])
+        kwargs = ai.generate_lesson.call_args.kwargs
+        self.assertIn("linear_kinematics", kwargs["engine_context"])
+        self.assertIn("final_velocity_m_s", kwargs["engine_context"])
 
 
 if __name__ == "__main__":
