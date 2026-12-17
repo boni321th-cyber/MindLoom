@@ -1,5 +1,6 @@
 import os
 import json
+import math
 import re
 import unicodedata
 from pathlib import Path
@@ -491,8 +492,9 @@ Return strictly valid JSON matching this schema:
                     graphs += 1
                     for key, default in (("xmin", -5), ("xmax", 5)):
                         try:
-                            draw[key] = float(draw.get(key, default))
-                        except Exception:
+                            axis_value = float(draw.get(key, default))
+                            draw[key] = axis_value if math.isfinite(axis_value) else default
+                        except (TypeError, ValueError, OverflowError):
                             draw[key] = default
                     if not draw["xmin"] < draw["xmax"]:
                         draw["xmin"], draw["xmax"] = -5, 5
