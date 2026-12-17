@@ -1011,3 +1011,8 @@ environment variables, redeploy the production deployment for the new
 configuration to take effect. The API health endpoint reports whether the
 publishable Supabase configuration is present; it does not validate database
 connectivity or user permissions.
+
+
+## Guest access (no sign-in)
+
+MindLoom allows visitors to generate AI lessons without creating an account or signing in. Guest lessons are processed through the public lesson endpoint and are not associated with a student profile. Student-specific progress, mastery tracking, saved learning history, and authenticated assessment submission remain available only after sign-in. Do not enter personal or sensitive information into guest prompts; guest lesson history is not guaranteed to persist.
