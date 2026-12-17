@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from src.ai_engine import AIEngine
+from src.ai_engine import AIEngine, format_engine_context
 from src.engines.execution_orchestrator import ExecutionOrchestrator
 from src.engines.global_core import get_global_core
 from src.engines.library_readiness import library_readiness
@@ -192,6 +192,7 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
         "math" if subject == "mathematics" else subject,
         payload.question, route.get("language") or "Bengali", level,
         intent=route.get("intent", "explain"),
+        engine_context=format_engine_context(execution),
     )
     if not isinstance(lesson, dict) or len(lesson.get("steps", [])) < 3:
         return {"ok": False, "stage": "lesson_generation",
