@@ -4,6 +4,8 @@ from __future__ import annotations
 _ALLOWED = {"paragraph", "heading", "math", "table", "code", "bullet_list", "numbered_list", "warning"}
 _MAX_BLOCKS = 30
 _MAX_TEXT = 12000
+_MAX_TOTAL_CHARS = 30000
+_MAX_TABLE_CELLS = 300
 
 
 def _failure(message: str) -> dict:
@@ -33,6 +35,7 @@ def validate_response(payload: dict) -> dict:
         return _failure("Response must contain 1 to 30 content blocks.")
 
     clean = []
+    total_chars = len(title)
     for block in blocks:
         if not isinstance(block, dict) or not isinstance(block.get("type"), str) or block.get("type") not in _ALLOWED:
             return _failure("Unsupported response block.")
@@ -42,14 +45,19 @@ def validate_response(payload: dict) -> dict:
                 headers, rows = block.get("headers"), block.get("rows")
                 if not isinstance(headers, list) or not 1 <= len(headers) <= 12:
                     return _failure("Invalid table headers.")
-                if not isinstance(rows, list) or len(rows) > 50:
-                    return _failure("Invalid table rows.")
+                if not isinstance(rows, list) or len(rows) > 50 or len(rows) * len(headers) > _MAX_TABLE_CELLS:
+                    return _failure("Invalid table rows or excessive table size.")
                 clean_headers = [_text(value, maximum=120) for value in headers]
+                total_chars += sum(map(len, clean_headers))
                 clean_rows = []
                 for row in rows:
                     if not isinstance(row, list) or len(row) != len(headers):
                         return _failure("Table row width does not match headers.")
-                    clean_rows.append([_text(value, maximum=300) for value in row])
+                    clean_row = [_text(value, maximum=300) for value in row]
+                    total_chars += sum(map(len, clean_row))
+                    clean_rows.append(clean_row)
+                if total_chars > _MAX_TOTAL_CHARS:
+                    return _failure("Response exceeds the total text budget.")
                 clean.append({"type": kind, "headers": clean_headers, "rows": clean_rows})
                 continue
 
@@ -57,13 +65,20 @@ def validate_response(payload: dict) -> dict:
                 items = block.get("items")
                 if not isinstance(items, list) or not 1 <= len(items) <= 30:
                     return _failure("List blocks need 1 to 30 items.")
+                clean_items = [_text(value, maximum=500) for value in items]
+                total_chars += sum(map(len, clean_items))
+                if total_chars > _MAX_TOTAL_CHARS:
+                    return _failure("Response exceeds the total text budget.")
                 clean.append({
                     "type": kind,
-                    "items": [_text(value, maximum=500) for value in items],
+                    "items": clean_items,
                 })
                 continue
 
             content = _text(block.get("content"), maximum=_MAX_TEXT)
+            total_chars += len(content)
+            if total_chars > _MAX_TOTAL_CHARS:
+                return _failure("Response exceeds the total text budget.")
             item = {"type": kind, "content": content}
             if kind == "code":
                 raw_language = block.get("language", "text")
