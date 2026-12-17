@@ -62,8 +62,20 @@ class AssessmentSubmitRequest(BaseModel):
 
 
 def _supabase_config() -> tuple[str, str]:
-    url = os.getenv("SUPABASE_URL", "").rstrip("/")
-    key = os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY", "")
+    # Vercel's existing project configuration uses the NEXT_PUBLIC_* names.
+    # These values are also safe for server-side PostgREST apikey use; the
+    # Supabase secret/service-role key is deliberately not used here.
+    url = (
+        os.getenv("SUPABASE_URL")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+        or ""
+    ).rstrip("/")
+    key = (
+        os.getenv("SUPABASE_PUBLISHABLE_KEY")
+        or os.getenv("SUPABASE_ANON_KEY")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+        or ""
+    )
     if not url or not key:
         raise HTTPException(status_code=503, detail="Supabase is not configured on the API server.")
     return url, key
@@ -148,8 +160,11 @@ async def health() -> dict[str, Any]:
         "service": "mindloom-api",
         "version": "1.2.0",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
-        "supabase_configured": bool(os.getenv("SUPABASE_URL") and
-            (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY"))),
+        "supabase_configured": bool(
+            (os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")) and
+            (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY")
+             or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"))
+        ),
         "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY")),
         "engine_architecture": core.health(),
         "optional_library_readiness": library_readiness(),
