@@ -1,6 +1,6 @@
 "use client";
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { lessonSpeechConfig } from "./lesson-voice.mjs";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createLessonSpeechController } from "./lesson-voice.mjs";
 
 type Step = { say: string; draw?: { type?: string; content?: string; expression?: string } };
 type Result = { ok: boolean; error?: string; detail?: string; lesson?: { title?: string; steps: Step[] }; route?: { subject?: string; level?: string } };
@@ -15,16 +15,19 @@ export default function Home() {
   const [error, setError] = useState("");
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [voiceError, setVoiceError] = useState("");
+  const voiceController = useRef<ReturnType<typeof createLessonSpeechController> | null>(null);
   const current = result?.lesson?.steps?.[step];
   const count = result?.lesson?.steps?.length || 0;
   const progress = useMemo(() => count ? Math.round((step + 1) / count * 100) : 0, [step, count]);
 
   function stopSpeech() {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (voiceController.current) voiceController.current.stop();
+    else if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     setVoiceState("idle");
   }
 
   useEffect(() => () => {
+    voiceController.current?.dispose();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }, []);
 
@@ -60,24 +63,14 @@ export default function Home() {
       return;
     }
     try {
-      const config = lessonSpeechConfig(current);
-      window.speechSynthesis.cancel();
-      setVoiceError("");
-      const utterance = new SpeechSynthesisUtterance(config.text);
-      utterance.lang = config.language;
-      utterance.rate = 0.88;
-      const preferredVoice = window.speechSynthesis.getVoices()
-        .find((voice) => voice.lang.toLowerCase().startsWith(config.language.slice(0, 2)));
-      if (preferredVoice) utterance.voice = preferredVoice;
-      utterance.onstart = () => setVoiceState("speaking");
-      utterance.onend = () => setVoiceState("idle");
-      utterance.onerror = (event) => {
-        setVoiceState("idle");
-        if (event.error !== "canceled" && event.error !== "interrupted") {
-          setVoiceError("Voice playback চালানো যায়নি। আবার চেষ্টা করো।");
-        }
-      };
-      window.speechSynthesis.speak(utterance);
+      if (!voiceController.current) {
+        voiceController.current = createLessonSpeechController(
+          window.speechSynthesis,
+          (text) => new SpeechSynthesisUtterance(text),
+          { onState: setVoiceState, onError: setVoiceError },
+        );
+      }
+      voiceController.current.speak(current);
     } catch (err) {
       setVoiceState("idle");
       setVoiceError(err instanceof Error ? err.message : "Voice playback চালানো যায়নি।");
@@ -85,14 +78,8 @@ export default function Home() {
   }
 
   function togglePause() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (voiceState === "speaking") {
-      window.speechSynthesis.pause();
-      setVoiceState("paused");
-    } else if (voiceState === "paused") {
-      window.speechSynthesis.resume();
-      setVoiceState("speaking");
-    }
+    if (voiceState === "speaking") voiceController.current?.pause();
+    else if (voiceState === "paused") voiceController.current?.resume();
   }
 
   function changeStep(next: number) {
