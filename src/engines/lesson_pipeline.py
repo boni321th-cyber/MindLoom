@@ -9,10 +9,21 @@ from pathlib import Path
 from typing import Any
 
 
-def _audio_payload(text: str, voice_engine: Any) -> tuple[str, str]:
+def _audio_payload(text: str, voice_engine: Any, language: str = "bengali") -> tuple[str, str]:
     if not text.strip():
         return "", ""
-    path = voice_engine.generate_voice(text, lang="bengali")
+    path = voice_engine.generate_voice(text, lang=language)
+
+
+def _voice_language(value: Any) -> str:
+    if not isinstance(value, str):
+        raise ValueError("The voice language must be text.")
+    language = value.strip().lower()
+    if language in {"bengali", "bangla", "bn", "bn-bd", "বাংলা"}:
+        return "bengali"
+    if language in {"english", "en", "en-us", "en-gb", "ইংরেজি"}:
+        return "english"
+    raise ValueError("Voice language must be Bengali or English.")
     if not path:
         return "", ""
     audio_path = Path(path)
@@ -44,7 +55,8 @@ def prepare_lesson_step(item: dict[str, Any], voice_engine: Any) -> dict[str, An
         if "lines" in more and not isinstance(more["lines"], list):
             raise ValueError("More explanation lines must be a list.")
 
-    audio, audio_mime = _audio_payload(say, voice_engine)
+    language = _voice_language(item.get("voice_language", item.get("language", "bengali")))
+    audio, audio_mime = _audio_payload(say, voice_engine, language)
     result = {
         **item,
         "audio": audio,
@@ -52,6 +64,7 @@ def prepare_lesson_step(item: dict[str, Any], voice_engine: Any) -> dict[str, An
         "handwriting": {"text": text, "audio": audio},
     }
     if more is not None:
-        more_audio, more_mime = _audio_payload(more["say"], voice_engine)
+        more_language = _voice_language(more.get("voice_language", language))
+        more_audio, more_mime = _audio_payload(more["say"], voice_engine, more_language)
         result["more"] = {**more, "audio": more_audio, "audio_mime": more_mime}
     return result
