@@ -193,7 +193,10 @@ def format_engine_context(execution: Any, max_chars: int = 6000) -> str:
         })
     if not accepted:
         return ""
-    encoded = json.dumps(accepted[:3], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    try:
+        encoded = json.dumps(accepted[:3], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    except (TypeError, ValueError, OverflowError):
+        return ""
     return encoded if len(encoded) <= max_chars else ""
 
 _ODD = {"\u2010": "-", "\u2011": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ",
