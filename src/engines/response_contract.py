@@ -6,52 +6,81 @@ _MAX_BLOCKS = 30
 _MAX_TEXT = 12000
 
 
+def _failure(message: str) -> dict:
+    return {"ok": False, "error": message}
+
+
+def _text(value, *, maximum: int, strip: bool = True):
+    if not isinstance(value, str):
+        raise ValueError("Expected text content.")
+    clean = value.strip() if strip else value
+    if not clean or len(clean) > maximum:
+        raise ValueError("Text content is empty or too long.")
+    return clean
+
+
 def validate_response(payload: dict) -> dict:
     if not isinstance(payload, dict):
-        return {"ok": False, "error": "Response must be a JSON object."}
-    title = str(payload.get("title") or "").strip()[:180]
+        return _failure("Response must be a JSON object.")
+    raw_title = payload.get("title", "")
+    if not isinstance(raw_title, str):
+        return _failure("Response title must be text.")
+    title = raw_title.strip()[:180]
+    if "source_supported" in payload and not isinstance(payload["source_supported"], bool):
+        return _failure("source_supported must be a boolean.")
     blocks = payload.get("blocks")
     if not isinstance(blocks, list) or not 1 <= len(blocks) <= _MAX_BLOCKS:
-        return {"ok": False, "error": "Response must contain 1 to 30 content blocks."}
+        return _failure("Response must contain 1 to 30 content blocks.")
+
     clean = []
     for block in blocks:
         if not isinstance(block, dict) or not isinstance(block.get("type"), str) or block.get("type") not in _ALLOWED:
-            return {"ok": False, "error": "Unsupported response block."}
+            return _failure("Unsupported response block.")
         kind = block["type"]
-        if kind == "table":
-            headers, rows = block.get("headers"), block.get("rows")
-            if not isinstance(headers, list) or not headers or len(headers) > 12:
-                return {"ok": False, "error": "Invalid table headers."}
-            if not isinstance(rows, list) or len(rows) > 50:
-                return {"ok": False, "error": "Invalid table rows."}
-            if any(not isinstance(row, list) or len(row) != len(headers) for row in rows):
-                return {"ok": False, "error": "Table row width does not match headers."}
-            clean.append({
-                "type": kind,
-                "headers": [str(v)[:120] for v in headers],
-                "rows": [[str(v)[:300] for v in row] for row in rows],
-            })
-            continue
-        if kind in {"bullet_list", "numbered_list"}:
-            items = block.get("items")
-            if not isinstance(items, list) or not 1 <= len(items) <= 30:
-                return {"ok": False, "error": "List blocks need 1 to 30 items."}
-            clean.append({"type": kind, "items": [str(v)[:500] for v in items]})
-            continue
-        content = str(block.get("content") or "").strip()
-        if not content or len(content) > _MAX_TEXT:
-            return {"ok": False, "error": "Text block is empty or too long."}
-        item = {"type": kind, "content": content}
-        if kind == "code":
-            language = str(block.get("language") or "text").lower()
-            if not language.replace("-", "").replace("_", "").isalnum():
-                language = "text"
-            item["language"] = language[:30]
-        clean.append(item)
+        try:
+            if kind == "table":
+                headers, rows = block.get("headers"), block.get("rows")
+                if not isinstance(headers, list) or not 1 <= len(headers) <= 12:
+                    return _failure("Invalid table headers.")
+                if not isinstance(rows, list) or len(rows) > 50:
+                    return _failure("Invalid table rows.")
+                clean_headers = [_text(value, maximum=120) for value in headers]
+                clean_rows = []
+                for row in rows:
+                    if not isinstance(row, list) or len(row) != len(headers):
+                        return _failure("Table row width does not match headers.")
+                    clean_rows.append([_text(value, maximum=300) for value in row])
+                clean.append({"type": kind, "headers": clean_headers, "rows": clean_rows})
+                continue
+
+            if kind in {"bullet_list", "numbered_list"}:
+                items = block.get("items")
+                if not isinstance(items, list) or not 1 <= len(items) <= 30:
+                    return _failure("List blocks need 1 to 30 items.")
+                clean.append({
+                    "type": kind,
+                    "items": [_text(value, maximum=500) for value in items],
+                })
+                continue
+
+            content = _text(block.get("content"), maximum=_MAX_TEXT)
+            item = {"type": kind, "content": content}
+            if kind == "code":
+                raw_language = block.get("language", "text")
+                if not isinstance(raw_language, str):
+                    return _failure("Code language must be text.")
+                language = raw_language.strip().lower() or "text"
+                if not language.replace("-", "").replace("_", "").isalnum():
+                    language = "text"
+                item["language"] = language[:30]
+            clean.append(item)
+        except ValueError:
+            return _failure("Response contains a non-text or invalid content value.")
+
     return {
         "ok": True,
         "title": title or "MindLoom উত্তর",
         "blocks": clean,
         "verification": "AI-generated; no independent factual verification is claimed.",
-        "source_supported": bool(payload.get("source_supported")),
+        "source_supported": payload.get("source_supported", False),
     }
