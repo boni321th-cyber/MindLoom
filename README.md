@@ -898,3 +898,8 @@ CI is responsible for confirming the final test count and frontend build.
 ## Deterministic engine regression suite
 
 `tests/test_engine_regression_200.py` adds 200 separately discovered deterministic regression cases across eight domain capabilities: accounting cash conversion, design palette contrast, business inventory turnover, engineering thermal expansion, formal argument validity, election turnout, z-score standardization and the Gini coefficient. Expected values are independently calculated in test code; fixtures exist only in memory and are not persisted as curriculum or student data. The suite checks numerical consistency over multiple inputs but does not establish professional validation or real-world learning gain. The latest verified GitHub Actions run executed 476 unit tests successfully and completed the Next.js production build; the live Groq benchmark was skipped because it is a separate manual workflow.
+
+
+## Metamorphic property regression tests
+
+`tests/test_engine_metamorphic_properties.py` adds 40 metamorphic checks across eight domain capabilities. It verifies scale invariance for accounting cash-conversion days and inventory turnover, foreground/background symmetry for colour contrast, linear length scaling for thermal expansion, premise-order and duplicate-premise invariance for propositional validity, scale invariance for voter turnout, translation/positive-scale invariance for z-scores, and permutation/positive-scale invariance for the Gini coefficient. The checks use deterministic in-memory fixtures and do not persist topics, curriculum or learner records. Metamorphic tests complement reference-value tests; they do not prove all domain correctness or professional suitability.
