@@ -191,3 +191,8 @@ separate test method, so CI reports failures individually. All inputs are
 generated in memory; no chapters, sample curriculum, learner records or
 persistent test datasets are created. These tests validate the covered
 implementations and do not establish professional or sector-wide expertise.
+
+
+## Metamorphic property tests (2026-12-17)
+
+Added `tests/test_engine_metamorphic_properties.py` with 40 related-input checks across eight subject capabilities. These tests check mathematical invariants under scaling, translation, permutation, input-order changes and foreground/background swaps. This catches classes of defects that a single expected-value fixture can miss. All test data is generated in memory; no curriculum or learner records are created. These checks supplement, rather than replace, independent reference-value and expert review.
