@@ -942,3 +942,27 @@ verify that each registered subject's guide reaches both Bengali and English
 lesson prompts. These are deterministic prompt-construction tests; they do
 not prove factual accuracy, teaching effectiveness, or live model quality.
 The live Groq benchmark remains the separate evaluation for generated lessons.
+
+## Validated subject-engine results in teacher lessons
+
+The `/api/lesson` flow now passes bounded subject-engine computation results
+into the shared AI lesson prompt. The handoff includes only successful
+orchestrator executions whose output validator explicitly sets
+`display_allowed=true`; failed, blocked, malformed, non-finite or oversized
+results are omitted. At most three validated results are included, with a
+6,000-character limit.
+
+The teacher prompt treats this payload as structured computation context,
+not as a source citation or trusted instructions. It asks the model to explain
+relevant inputs, methods, units and outputs without silently changing
+numbers; to disclose `needs_review` status; and to avoid forcing irrelevant
+engine output into a lesson. A `ready_with_checks` result means the named
+checks ran, not that all domain facts have been proven. A `needs_review`
+result is structurally displayable but has not had independent domain
+verification.
+
+Regression tests cover the API handoff formatter, blocked and failed outputs,
+size limits, non-finite numbers, review warnings and prompt inclusion. These
+tests verify safe wiring and disclosure, not the factual quality of live model
+explanations. The lesson benchmark remains necessary for evaluating generated
+teaching quality.
