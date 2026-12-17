@@ -96,7 +96,75 @@ _SUBJECT_GUIDE = {
     ),
     "statistics": (
         "Give a tiny data set, compute each quantity step by step with the formula written first, and explain "
-        "what the number means in words."
+        "what the number means in words. Distinguish population from sample and describe uncertainty where relevant."
+    ),
+    "electronics": (
+        "Identify the circuit topology and reference direction before calculating. Explain voltage, current, "
+        "resistance and power with units; show the applicable law, substitutions and a check. Never imply a "
+        "circuit is safe to build without voltage, current, component-rating and isolation checks."
+    ),
+    "astronomy": (
+        "Separate observed evidence from the model used to explain it. Establish scale and reference frame, "
+        "explain the physical mechanism, and use units for distances and times. Distinguish apparent sky motion "
+        "from actual motion when relevant."
+    ),
+    "music": (
+        "Connect listening to the musical idea: identify rhythm, meter, pitch, interval, harmony or form as "
+        "relevant. Use short countable or singable examples in words, explain notation symbols, and avoid "
+        "assuming access to an instrument."
+    ),
+    "computer_science": (
+        "Explain the computational problem first, then the data representation and algorithm. Trace a small "
+        "input by hand, state time and space complexity when meaningful, and discuss edge cases and correctness."
+    ),
+    "business_management": (
+        "Frame the decision, stakeholders and objective before recommending a method. Use a realistic but "
+        "clearly labelled example, show the relevant metric or trade-off, and distinguish assumptions from facts."
+    ),
+    "accounting_finance": (
+        "State the accounting or finance convention being used, define each term, and show the calculation "
+        "with currency, period and sign conventions. Explain what the result means and identify common "
+        "classification or timing errors; do not present educational examples as personal financial advice."
+    ),
+    "psychology": (
+        "Distinguish observable behaviour, reported experience and theoretical interpretation. Explain the "
+        "study design or psychological concept, note sampling and measurement limits, and avoid diagnosing "
+        "a person from a short description."
+    ),
+    "sociology_anthropology": (
+        "Connect individual experience with social structures, institutions and cultural context. Define the "
+        "unit of analysis, avoid treating one group as homogeneous, and distinguish correlation, interpretation "
+        "and causal evidence."
+    ),
+    "political_science": (
+        "Identify the political institution, actors and rules involved. Explain the process in sequence, "
+        "compare relevant perspectives fairly, and distinguish constitutional or empirical facts from "
+        "normative arguments."
+    ),
+    "philosophy_ethics": (
+        "State the question and define key terms before evaluating arguments. Separate premises from "
+        "conclusions, test validity and hidden assumptions, present a serious counterargument, and explain "
+        "what would change the conclusion."
+    ),
+    "law": (
+        "Identify the jurisdiction and area of law before discussing a rule. Separate legal issue, rule, "
+        "application and conclusion; flag missing facts and uncertainty. Teach legal concepts only, not "
+        "individualized legal advice or a claim that the rule applies in every jurisdiction."
+    ),
+    "engineering": (
+        "Define the system boundary, requirements and assumptions. Show governing principles, units and "
+        "calculation steps, then check dimensions, constraints, tolerances and failure modes. Distinguish a "
+        "classroom model from a design certified for real-world use."
+    ),
+    "health_sports_science": (
+        "Explain the relevant anatomy, physiology or performance principle in plain language. Distinguish "
+        "general education from individual diagnosis or prescription, note safety limits, and avoid making "
+        "medical claims from insufficient information."
+    ),
+    "arts_design": (
+        "Explain the visual or design principle through composition, hierarchy, contrast, proportion, colour "
+        "or material as relevant. Describe the effect on the viewer, compare alternatives, and give a practical "
+        "iteration exercise rather than presenting taste as an objective fact."
     ),
 }
 
