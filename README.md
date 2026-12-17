@@ -978,3 +978,13 @@ returned to the student. Boundary tests cover exactly-at-budget acceptance,
 over-budget rejection and excessive table-cell rejection. These are output
 shape/resource safeguards; they do not verify factual correctness, pedagogical
 quality, citation truth, or actual learning gains.
+
+
+## Lesson graph numeric safety
+
+Lesson normalization now rejects non-finite graph axis bounds (NaN and positive or
+negative infinity) and replaces them with finite defaults before the graph reaches
+the student-facing board. Valid finite axis ranges are preserved. Regression tests
+cover NaN, infinities, numeric strings that overflow to infinity, and valid bounds.
+This protects graph rendering inputs; it does not establish that a plotted equation
+or its mathematical interpretation is correct.
