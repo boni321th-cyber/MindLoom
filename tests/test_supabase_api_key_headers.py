@@ -62,6 +62,40 @@ class SupabaseApiKeyHeaderTests(unittest.TestCase):
         self.assertEqual(request.get_header("Apikey"), "sb_publishable_test")
         self.assertEqual(request.get_header("Authorization"), "Bearer student.jwt")
 
+    def test_existing_vercel_next_public_variables_configure_api(self):
+        from api.index import _supabase_config
+
+        with patch.dict(
+            os.environ,
+            {
+                "NEXT_PUBLIC_SUPABASE_URL": "https://vercel-project.supabase.co/",
+                "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_vercel",
+            },
+            clear=True,
+        ):
+            self.assertEqual(
+                _supabase_config(),
+                ("https://vercel-project.supabase.co", "sb_publishable_vercel"),
+            )
+
+    def test_server_only_variables_take_precedence_over_next_public_fallbacks(self):
+        from api.index import _supabase_config
+
+        with patch.dict(
+            os.environ,
+            {
+                "SUPABASE_URL": "https://server-project.supabase.co",
+                "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_server",
+                "NEXT_PUBLIC_SUPABASE_URL": "https://fallback-project.supabase.co",
+                "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_fallback",
+            },
+            clear=True,
+        ):
+            self.assertEqual(
+                _supabase_config(),
+                ("https://server-project.supabase.co", "sb_publishable_server"),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
