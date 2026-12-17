@@ -9,12 +9,6 @@ from pathlib import Path
 from typing import Any
 
 
-def _audio_payload(text: str, voice_engine: Any, language: str = "bengali") -> tuple[str, str]:
-    if not text.strip():
-        return "", ""
-    path = voice_engine.generate_voice(text, lang=language)
-
-
 def _voice_language(value: Any) -> str:
     if not isinstance(value, str):
         raise ValueError("The voice language must be text.")
@@ -24,6 +18,12 @@ def _voice_language(value: Any) -> str:
     if language in {"english", "en", "en-us", "en-gb", "ইংরেজি"}:
         return "english"
     raise ValueError("Voice language must be Bengali or English.")
+
+
+def _audio_payload(text: str, voice_engine: Any, language: str = "bengali") -> tuple[str, str]:
+    if not text.strip():
+        return "", ""
+    path = voice_engine.generate_voice(text, lang=language)
     if not path:
         return "", ""
     audio_path = Path(path)
