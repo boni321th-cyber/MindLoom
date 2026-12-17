@@ -69,5 +69,7 @@ jobs:
           node-version: "22"
       - name: Install frontend dependencies
         run: npm install
+      - name: Test browser lesson voice mapping
+        run: npm run test:voice
       - name: Build Next.js frontend
         run: npm run build
