@@ -116,3 +116,23 @@ test("speech controller marks naturally completed audio as idle", () => {
   assert.equal(controller.pause(), false);
 });
 
+test("late events from a canceled step cannot change the newer step state", () => {
+  const { synthesis, utterances } = fakeSpeechEnvironment();
+  const states = [];
+  const errors = [];
+  const controller = createLessonSpeechController(
+    synthesis, (text) => ({ text }), {
+      onState: (state) => states.push(state),
+      onError: (message) => errors.push(message),
+    },
+  );
+  controller.speak({ say: "First step." });
+  controller.speak({ say: "Second step." });
+  const stateCount = states.length;
+  utterances[0].onend();
+  utterances[0].onerror({ error: "network" });
+  assert.equal(states.length, stateCount);
+  assert.equal(states.at(-1), "speaking");
+  assert.equal(errors.at(-1), "");
+});
+
