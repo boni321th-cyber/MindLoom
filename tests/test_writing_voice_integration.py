@@ -44,7 +44,7 @@ class WritingVoiceIntegrationTests(unittest.TestCase):
 
     def test_writing_contract_rejects_malformed_table_and_empty_list(self):
         malformed_table = validate_response({
-            "blocks": [{"type": "table", "headers": ["A", "B"], "rows": [["only A"]}]
+            "blocks": [{"type": "table", "headers": ["A", "B"], "rows": [["only A"]]}]}
         })
         empty_list = validate_response({
             "blocks": [{"type": "bullet_list", "items": []}]
