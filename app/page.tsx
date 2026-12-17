@@ -60,6 +60,9 @@ export default function Home() {
   const total = steps.length;
   const progressPercent = total ? Math.round(((step + 1) / total) * 100) : 0;
   const supabaseReady = Boolean(sb);
+  const localGuestMode =
+    process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_LOCAL_GUEST_MODE === "1";
 
   async function load(token: string) {
     const response = await fetch(apiUrl("/api/progress"), {
@@ -148,6 +151,11 @@ export default function Home() {
     setQuiz([]); setFeedback(null);
     try {
       const token = session?.access_token;
+      if (!token && !localGuestMode) {
+        setError("পাঠ তৈরি করতে প্রথমে sign in করো।");
+        setChatOpen(true);
+        return;
+      }
       const response = await fetch(apiUrl("/api/lesson"), {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -227,7 +235,11 @@ export default function Home() {
         <div className="sidebar-scroll">
           {!ready ? null : !session ? (
             <section className="account-card">
-              <p className="subtle">Guest mode: sign in ছাড়াই AI lesson ব্যবহার করা যাবে। Guest lesson বা অগ্রগতি কোনো student account-এ সংরক্ষণ হবে না।</p>
+              <p className="subtle">
+                {localGuestMode
+                  ? "Local Guest Mode চালু। Sign in ছাড়াই AI lesson ব্যবহার করা যাবে। Guest lesson বা অগ্রগতি কোনো student account-এ সংরক্ষণ হবে না।"
+                  : "ব্যক্তিগত অগ্রগতি ও সংরক্ষিত পাঠ ব্যবহারের জন্য sign in করো।"}
+              </p>
               {supabaseReady ? (
                 <form onSubmit={auth}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
