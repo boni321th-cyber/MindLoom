@@ -59,11 +59,14 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
             with self.subTest(factor=factor):
                 base = {"cost_of_goods_sold": 1200, "opening_inventory": 100,
                         "closing_inventory": 300, "period_days": 360}
-                scaled = {key: value * factor for key, value in base.items()}
+                scaled = {key: value * factor if key != "period_days" else value
+                          for key, value in base.items()}
                 a = self.run_tool("business_management", "inventory_turnover", base)
                 b = self.run_tool("business_management", "inventory_turnover", scaled)
-                for field in ("inventory_turnover", "days_inventory_outstanding"):
-                    self.assertTrue(math.isclose(a[field], b[field], rel_tol=1e-12))
+                for field in ("inventory_turnover", "days_inventory_outstanding", "average_inventory"):
+                    self.assertTrue(math.isclose(a[field] * factor, b[field], rel_tol=1e-12, abs_tol=1e-12)
+                                    if field == "average_inventory"
+                                    else math.isclose(a[field], b[field], rel_tol=1e-12, abs_tol=1e-12))
 
     def test_thermal_expansion_scales_linearly_with_original_length(self):
         for factor in (0.1, 0.5, 2, 10, 100):
