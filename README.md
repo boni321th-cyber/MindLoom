@@ -917,3 +917,28 @@ The learner UI now keeps each lesson step's spoken text and board/handwriting te
 The shared writing response validator now rejects non-text titles, paragraphs, table cells, list items and code-language fields instead of silently converting arbitrary objects/numbers into strings. It also requires `source_supported` to be a real boolean when supplied. New negative tests cover these malformed payloads; the validator remains a structural contract and does not independently fact-check generated prose.
 
 The browser speech state machine is factored into a small injectable controller so it can be tested without pretending to have a physical audio device. Additional tests cover locale-specific voice selection, speak/pause/resume/stop transitions, natural completion, provider error handling, and stale events arriving from a canceled previous step. Stale utterance callbacks are ignored once a newer step becomes active.
+
+
+## Subject-specific teacher guidance (25-engine coverage)
+
+The lesson generator now has a dedicated teaching guide for every registered
+subject engine. These guides are injected into the same lesson prompt used by
+the live lesson route; they are not hardcoded chapters, topics, curriculum
+content or sample lessons. The guide tells the model which disciplinary
+reasoning and checks matter (for example: units and dimensional checks in
+engineering, algorithm tracing and complexity in computer science, circuit
+ratings in electronics, jurisdiction and IRAC structure in legal education,
+and evidence-versus-interpretation in social sciences).
+
+The shared teaching arc remains level-aware: purpose and prerequisites, an
+everyday example, plain-language concept, justified small steps, a common
+mistake, recap and an answerable practice question. Bengali and English
+spoken-teacher instructions are both tested. The guides also include safety
+boundaries for domains where a generated lesson must not be mistaken for
+clinical diagnosis, legal advice, or a certified engineering design.
+
+Coverage tests compare the live Global Core registry against the guide map and
+verify that each registered subject's guide reaches both Bengali and English
+lesson prompts. These are deterministic prompt-construction tests; they do
+not prove factual accuracy, teaching effectiveness, or live model quality.
+The live Groq benchmark remains the separate evaluation for generated lessons.
