@@ -3,6 +3,7 @@ import json
 import re
 import unicodedata
 from pathlib import Path
+from typing import Any
 
 # Safe .env loader (Works with or without python-dotenv library)
 def _load_env_fallback():
