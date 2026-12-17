@@ -142,7 +142,7 @@ export default function Home() {
   async function ask(event: FormEvent) {
     event.preventDefault();
     if (!question.trim()) return;
-    if (!sb || !session) { setChatOpen(true); setError("পাঠ শুরু করতে Supabase অ্যাকাউন্টে sign in করো।"); return; }
+    // Guest lessons are public and are not attached to a student profile.
     setChatOpen(false);
     setBusy(true); setError(""); setLesson(null); setStep(0); setPlaying(false);
     setQuiz([]); setFeedback(null);
@@ -227,6 +227,7 @@ export default function Home() {
         <div className="sidebar-scroll">
           {!ready ? null : !session ? (
             <section className="account-card">
+              <p className="subtle">Guest mode: sign in ছাড়াই AI lesson ব্যবহার করা যাবে। Guest lesson বা অগ্রগতি কোনো student account-এ সংরক্ষণ হবে না।</p>
               {supabaseReady ? (
                 <form onSubmit={auth}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
