@@ -8,7 +8,9 @@ from src.engines.global_core import get_global_core
 class SubjectTeachingGuideTests(unittest.TestCase):
     def test_every_registered_subject_has_domain_specific_teaching_guidance(self):
         registered = set(get_global_core().subjects)
-        self.assertEqual(registered, set(_SUBJECT_GUIDE) - {"science"})
+        guide_subjects = {"mathematics" if item == "math" else item
+                          for item in _SUBJECT_GUIDE if item != "science"}
+        self.assertEqual(registered, guide_subjects)
         for subject, guide in _SUBJECT_GUIDE.items():
             with self.subTest(subject=subject):
                 self.assertGreaterEqual(len(guide), 100)
@@ -17,12 +19,13 @@ class SubjectTeachingGuideTests(unittest.TestCase):
         engine = AIEngine()
         for subject in get_global_core().subjects:
             with self.subTest(subject=subject):
-                guide = _SUBJECT_GUIDE[subject]
+                guide_key = "math" if subject == "mathematics" else subject
+                guide = _SUBJECT_GUIDE[guide_key]
                 for language in ("Bengali", "English"):
                     _, prompt = engine._build_prompt(
-                        subject, "temporary test concept", language, "beginner"
+                        guide_key, "temporary test concept", language, "beginner"
                     )
-                    self.assertIn(f"SUBJECT GUIDANCE ({subject}): {guide}", prompt)
+                    self.assertIn(f"SUBJECT GUIDANCE ({guide_key}): {guide}", prompt)
                     self.assertIn("LESSON ARC", prompt)
                     self.assertIn("PRACTICE QUESTION", prompt)
 
