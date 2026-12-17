@@ -236,7 +236,7 @@ automatically; the board's accessible menu button lets the learner open or close
 the chat manually at any time. The chat panel can be reopened even after a lesson
 has started.
 
-Lesson generation requires an authenticated Supabase session. The browser client
+Guest AI lesson generation works without a Supabase session. Only signed-in students can save lesson history, progress, completion and assessment data. The browser client
 uses the public publishable key and PKCE session flow; sign-up, sign-in, email
 verification handling, session refresh and sign-out are provided by Supabase Auth.
 The API receives the user's access token for protected progress, completion and
@@ -300,13 +300,7 @@ publishable key remains configured using the existing
 
 ## API authentication boundary hardening
 
-Lesson generation now verifies the Supabase Auth bearer token at the FastAPI
-boundary for every non-empty `/api/lesson` request. The browser's sign-in guard
-is only a user-experience measure; it is not treated as authorization. Missing,
-malformed or invalid credentials cannot invoke lesson generation. Bearer scheme
-matching is case-insensitive, and token values containing whitespace or
-exceeding the configured length bound are rejected. Empty questions continue
-to fail request validation before authentication.
+The `/api/lesson` endpoint allows requests with no Authorization header as guest lessons; these are never saved to student records. If an Authorization header is supplied, the API validates the Supabase Auth bearer token and rejects malformed or invalid credentials rather than falling back to guest mode. Bearer scheme matching is case-insensitive, and token values containing whitespace or exceeding the configured length bound are rejected. Empty questions continue to fail request validation.
 
 Regression tests cover unauthenticated access, non-Bearer credentials,
 case-insensitive Bearer handling, and passing the verified student identity to
