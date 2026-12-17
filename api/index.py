@@ -253,9 +253,13 @@ async def create_lesson(payload: LessonRequest,
                         authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
-    # Keep the API boundary authoritative: browser-side sign-in checks are not
-    # a substitute for validating the student's Supabase access token here.
-    user, token = await run_in_threadpool(_authenticated_user, authorization)
+    # Guest lesson generation is public. Only requests that include an
+    # Authorization header are treated as authenticated and validated; an
+    # invalid supplied token must never silently fall back to guest access.
+    if authorization is None:
+        user, token = None, None
+    else:
+        user, token = await run_in_threadpool(_authenticated_user, authorization)
     try:
         return await run_in_threadpool(_create_lesson, payload, token, user)
     except HTTPException:
