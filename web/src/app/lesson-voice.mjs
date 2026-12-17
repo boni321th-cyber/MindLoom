@@ -47,11 +47,13 @@ export function createLessonSpeechController(synthesis, createUtterance, callbac
     if (preferred) utterance.voice = preferred;
     utterance.onstart = () => onState("speaking");
     utterance.onend = () => {
-      if (activeUtterance === utterance) activeUtterance = null;
+      if (activeUtterance !== utterance) return;
+      activeUtterance = null;
       onState("idle");
     };
     utterance.onerror = (event = {}) => {
-      if (activeUtterance === utterance) activeUtterance = null;
+      if (activeUtterance !== utterance) return;
+      activeUtterance = null;
       onState("idle");
       if (event.error !== "canceled" && event.error !== "interrupted") {
         onError("Voice playback চালানো যায়নি। আবার চেষ্টা করো।");
