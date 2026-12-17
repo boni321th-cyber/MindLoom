@@ -46,6 +46,36 @@ class ResponseContractTests(unittest.TestCase):
             "blocks": [{"type": "bullet_list", "items": ["valid", 123]}],
         })["ok"])
 
+    def test_rejects_response_exceeding_aggregate_text_budget(self):
+        result = validate_response({
+            "blocks": [
+                {"type": "paragraph", "content": "x" * 12000},
+                {"type": "paragraph", "content": "y" * 12000},
+                {"type": "paragraph", "content": "z" * 7000},
+            ],
+        })
+        self.assertFalse(result["ok"])
+        self.assertIn("total text budget", result["error"])
+
+    def test_rejects_excessive_table_cell_count(self):
+        result = validate_response({
+            "blocks": [{
+                "type": "table",
+                "headers": [f"H{i}" for i in range(12)],
+                "rows": [["x"] * 12 for _ in range(26)],
+            }],
+        })
+        self.assertFalse(result["ok"])
+
+    def test_accepts_response_at_aggregate_text_boundary(self):
+        result = validate_response({
+            "title": "",
+            "blocks": [{"type": "paragraph", "content": "x" * 12000},
+                       {"type": "paragraph", "content": "y" * 12000},
+                       {"type": "paragraph", "content": "z" * 6000}],
+        })
+        self.assertTrue(result["ok"])
+
     def test_rejects_non_boolean_source_support_claim(self):
         self.assertFalse(validate_response({
             "source_supported": "yes",
