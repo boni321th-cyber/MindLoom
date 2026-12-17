@@ -66,6 +66,40 @@ class WritingVoiceIntegrationTests(unittest.TestCase):
             self.assertEqual(result["audio_mime"], "audio/mpeg")
             self.assertTrue(result["audio"])
 
+    def test_english_lesson_selects_english_voice(self):
+        with tempfile.TemporaryDirectory() as root:
+            voice = FakeVoiceEngine(root)
+            result = prepare_lesson_step({
+                "say": "First, compare both sides of the equation.",
+                "text": "x + 2 = 5",
+                "voice_language": "en",
+            }, voice)
+            self.assertTrue(result["audio"])
+            self.assertEqual(voice.calls, [
+                ("First, compare both sides of the equation.", "english")
+            ])
+
+    def test_expanded_explanation_inherits_language_unless_overridden(self):
+        with tempfile.TemporaryDirectory() as root:
+            voice = FakeVoiceEngine(root)
+            prepare_lesson_step({
+                "say": "Main explanation.",
+                "text": "Board text",
+                "language": "english",
+                "more": {"say": "Additional explanation."},
+            }, voice)
+            self.assertEqual([language for _, language in voice.calls],
+                             ["english", "english"])
+
+    def test_unknown_voice_language_is_rejected_instead_of_silently_using_english(self):
+        with tempfile.TemporaryDirectory() as root:
+            voice = FakeVoiceEngine(root)
+            with self.assertRaises(ValueError):
+                prepare_lesson_step({
+                    "say": "Text", "text": "Board", "voice_language": "unknown"
+                }, voice)
+            self.assertEqual(voice.calls, [])
+
     def test_more_explanation_gets_its_own_synchronized_audio(self):
         with tempfile.TemporaryDirectory() as root:
             voice = FakeVoiceEngine(root)
