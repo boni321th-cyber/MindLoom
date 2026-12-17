@@ -13,3 +13,68 @@ export function lessonSpeechConfig(step) {
     language: /[\u0980-\u09FF]/.test(text) ? "bn-BD" : "en-US",
   };
 }
+
+
+export function createLessonSpeechController(synthesis, createUtterance, callbacks = {}) {
+  if (!synthesis || typeof synthesis.speak !== "function" || typeof synthesis.cancel !== "function") {
+    throw new TypeError("A speech synthesis controller is required.");
+  }
+  if (typeof createUtterance !== "function") {
+    throw new TypeError("An utterance factory is required.");
+  }
+  let activeUtterance = null;
+  const onState = typeof callbacks.onState === "function" ? callbacks.onState : () => {};
+  const onError = typeof callbacks.onError === "function" ? callbacks.onError : () => {};
+
+  function stop() {
+    synthesis.cancel();
+    activeUtterance = null;
+    onState("idle");
+  }
+
+  function speak(step) {
+    const config = lessonSpeechConfig(step);
+    stop();
+    onError("");
+    const utterance = createUtterance(config.text);
+    utterance.lang = config.language;
+    utterance.rate = 0.88;
+    const voices = typeof synthesis.getVoices === "function" ? synthesis.getVoices() : [];
+    const preferred = voices.find((voice) =>
+      typeof voice.lang === "string" &&
+      voice.lang.toLowerCase().startsWith(config.language.slice(0, 2))
+    );
+    if (preferred) utterance.voice = preferred;
+    utterance.onstart = () => onState("speaking");
+    utterance.onend = () => {
+      if (activeUtterance === utterance) activeUtterance = null;
+      onState("idle");
+    };
+    utterance.onerror = (event = {}) => {
+      if (activeUtterance === utterance) activeUtterance = null;
+      onState("idle");
+      if (event.error !== "canceled" && event.error !== "interrupted") {
+        onError("Voice playback চালানো যায়নি। আবার চেষ্টা করো।");
+      }
+    };
+    activeUtterance = utterance;
+    synthesis.speak(utterance);
+    return config;
+  }
+
+  function pause() {
+    if (!activeUtterance || !synthesis.speaking) return false;
+    synthesis.pause();
+    onState("paused");
+    return true;
+  }
+
+  function resume() {
+    if (!activeUtterance || !synthesis.paused) return false;
+    synthesis.resume();
+    onState("speaking");
+    return true;
+  }
+
+  return Object.freeze({ speak, pause, resume, stop, dispose: stop });
+}
