@@ -196,3 +196,7 @@ implementations and do not establish professional or sector-wide expertise.
 ## Metamorphic property tests (2026-12-17)
 
 Added `tests/test_engine_metamorphic_properties.py` with 40 related-input checks across eight subject capabilities. These tests check mathematical invariants under scaling, translation, permutation, input-order changes and foreground/background swaps. This catches classes of defects that a single expected-value fixture can miss. All test data is generated in memory; no curriculum or learner records are created. These checks supplement, rather than replace, independent reference-value and expert review.
+
+## Writing and voice integration coverage (2026-12-17)
+
+Six new deterministic tests in `tests/test_writing_voice_integration.py` exercise structured Bengali/English response blocks and the shared lesson pipeline that connects spoken narration to handwriting/board text. They verify separate audio for expanded explanations, preservation of written lesson content when audio generation fails, and rejection of malformed lesson payloads. A fake local provider is used for integration-contract tests; external Edge TTS audio quality, pronunciation, latency and real playback remain unverified. Existing voice reliability tests cover language selection, text normalization, SHA-256 cache identity/reuse, and provider failure handling.
