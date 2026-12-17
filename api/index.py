@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -122,6 +122,24 @@ def _service_rows(table: str, query: str, limit: int = 100) -> list[dict[str, An
 
 def _service_key() -> str:
     return os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY", "")
+
+
+def _local_guest_allowed(request: Request) -> bool:
+    """Allow guest lessons only for explicitly enabled loopback development requests."""
+    import ipaddress
+
+    if os.getenv("ENVIRONMENT", "").strip().lower() != "development":
+        return False
+    if os.getenv("MINDLOOM_LOCAL_GUEST_MODE") != "1":
+        return False
+
+    client = request.client
+    if client is None:
+        return False
+    try:
+        return ipaddress.ip_address(client.host).is_loopback
+    except ValueError:
+        return False
 
 
 def _authenticated_user(authorization: str | None) -> tuple[dict[str, Any], str]:
@@ -249,20 +267,35 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
 
 
 @app.post("/api/lesson")
-async def create_lesson(payload: LessonRequest,
-                        authorization: str | None = Header(default=None)) -> dict[str, Any]:
+async def create_lesson(
+    payload: LessonRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
-    # Keep the API boundary authoritative: browser-side sign-in checks are not
-    # a substitute for validating the student's Supabase access token here.
-    user, token = await run_in_threadpool(_authenticated_user, authorization)
+
+    # Guest access is allowed only when the header is absent and the request
+    # originates from loopback while explicit development flags are enabled.
+    # Invalid or malformed credentials never fall back to guest access.
+    if authorization is None and _local_guest_allowed(request):
+        user, token = None, None
+    else:
+        user, token = await run_in_threadpool(_authenticated_user, authorization)
+
     try:
-        return await run_in_threadpool(_create_lesson, payload, token, user)
+        result = await run_in_threadpool(_create_lesson, payload, token, user)
+        if user is None and isinstance(result, dict):
+            result["saved"] = False
+            result.pop("session", None)
+        return result
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=503,
-            detail=f"MindLoom lesson service unavailable ({type(exc).__name__}).") from exc
+        raise HTTPException(
+            status_code=503,
+            detail=f"MindLoom lesson service unavailable ({type(exc).__name__}).",
+        ) from exc
 
 
 @app.get("/api/progress")

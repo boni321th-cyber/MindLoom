@@ -1013,6 +1013,33 @@ publishable Supabase configuration is present; it does not validate database
 connectivity or user permissions.
 
 
-## Guest access (no sign-in)
+## Local development guest mode
 
-MindLoom allows visitors to generate AI lessons without creating an account or signing in. Guest lessons are processed through the public lesson endpoint and are not associated with a student profile. Student-specific progress, mastery tracking, saved learning history, and authenticated assessment submission remain available only after sign-in. Do not enter personal or sensitive information into guest prompts; guest lesson history is not guaranteed to persist.
+Unauthenticated lesson generation is available only during local development.
+It is deliberately not a public production feature.
+
+Start the backend in a PowerShell terminal:
+
+```powershell
+$env:ENVIRONMENT = "development"
+$env:MINDLOOM_LOCAL_GUEST_MODE = "1"
+.\.venv\Scripts\python.exe -m uvicorn api.index:app --host 127.0.0.1 --port 8000
+```
+
+Start the frontend in a second PowerShell terminal:
+
+```powershell
+$env:NEXT_PUBLIC_LOCAL_GUEST_MODE = "1"
+npm run dev
+```
+
+Security boundaries:
+
+- The API requires both backend environment flags and a loopback client address.
+- The guest path is available only when the Authorization header is absent.
+- Invalid or malformed Authorization headers are rejected; they never fall back to guest mode.
+- Guest lessons are not persisted and do not create student, session, or activity records.
+- Progress, session completion, assessments, and admin routes continue to require a verified student session.
+- Do not set these guest-mode variables in Render, Vercel, or any production environment.
+- Supabase remains required for sign-in and persistent student features.
+- Do not enter personal or sensitive information into guest prompts.
