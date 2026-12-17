@@ -966,3 +966,15 @@ size limits, non-finite numbers, review warnings and prompt inclusion. These
 tests verify safe wiring and disclosure, not the factual quality of live model
 explanations. The lesson benchmark remains necessary for evaluating generated
 teaching quality.
+
+## Generated response size and complexity guardrails
+
+The typed response contract now applies an aggregate 30,000-character budget across
+the title, prose, code, table headers/cells and list items, rather than relying
+only on per-field limits. Tables are additionally capped at 300 total cells
+(while retaining the existing 12-column and 50-row limits). This bounds
+worst-case generated payload size and table-rendering work before a response is
+returned to the student. Boundary tests cover exactly-at-budget acceptance,
+over-budget rejection and excessive table-cell rejection. These are output
+shape/resource safeguards; they do not verify factual correctness, pedagogical
+quality, citation truth, or actual learning gains.
