@@ -46,6 +46,43 @@ _GENERIC_GUIDE = (
     "Go from something the student already knows to the new idea. Name each idea in plain words, give one concrete "
     "example, and say what mistake students usually make."
 )
+_DISCIPLINARY_PRACTICE_GUIDES = {
+    "math": (
+        "MATHEMATICS PRACTICE: set a clear learning goal; use a reasoning-rich task with more than one valid "
+        "representation or strategy when appropriate; connect words, symbols, tables, diagrams and graphs; "
+        "ask purposeful questions that expose the learner's reasoning; build procedural fluency from conceptual "
+        "understanding; allow productive struggle without withholding needed scaffolding; and use the learner's "
+        "work to decide the next teaching step. Do not equate speed or memorized steps with understanding."
+    ),
+    "mathematics": (
+        "MATHEMATICS PRACTICE: set a clear learning goal; use a reasoning-rich task with more than one valid "
+        "representation or strategy when appropriate; connect words, symbols, tables, diagrams and graphs; "
+        "ask purposeful questions that expose the learner's reasoning; build procedural fluency from conceptual "
+        "understanding; allow productive struggle without withholding needed scaffolding; and use the learner's "
+        "work to decide the next teaching step. Do not equate speed or memorized steps with understanding."
+    ),
+    "science": (
+        "SCIENCE AND ENGINEERING PRACTICE: integrate the core idea with what scientists or engineers actually do. "
+        "When relevant, have the learner ask a question or define a problem, build or use a model, plan an investigation, "
+        "analyze evidence and uncertainty, use mathematics or computation, construct an explanation or solution, "
+        "and communicate the reasoning. Connect the idea to useful crosscutting lenses such as patterns, cause and "
+        "effect, scale, systems, energy and matter, structure and function, or stability and change. Do not force "
+        "every practice into every lesson; select the ones that fit the student's task."
+    ),
+}
+
+
+def _disciplinary_practice_guidance(subject: str) -> str:
+    key = subject.strip().lower().replace("-", "_").replace(" ", "_")
+    if key in {"math", "mathematics"}:
+        return _DISCIPLINARY_PRACTICE_GUIDES[key]
+    science_subjects = {
+        "biology", "chemistry", "physics", "geography", "astronomy",
+        "engineering", "electronics", "science", "health_sports_science",
+    }
+    return _DISCIPLINARY_PRACTICE_GUIDES["science"] if key in science_subjects else ""
+
+
 _SUBJECT_GUIDE = {
     "math": (
         "Show every calculation as its own small step and say why that move is allowed. Work a numerical example "
@@ -328,6 +365,7 @@ class AIEngine:
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
         guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
+        disciplinary_guidance = _disciplinary_practice_guidance(subject)
         ref_block, extra_fields = "", ""
         if reference:
             ref_block = (
@@ -392,6 +430,7 @@ class AIEngine:
         user = f"""
 You are a cross-disciplinary expert educator. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
 TASK-SPECIFIC OBJECTIVE: {intent_guidance}
+DISCIPLINARY PRACTICE GUIDANCE: {disciplinary_guidance or "Use the relevant discipline's authentic methods, evidence standards and representations; do not force an unrelated framework."}
 Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
 
 LESSON ARC (follow this order when the task is explanation or teaching; for other intents, prioritize the task-specific objective above):
