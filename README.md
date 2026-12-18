@@ -1183,3 +1183,14 @@ not impose one universal spacing interval. Tests verify the guidance appears
 in both Bengali and English prompt construction for every registered subject.
 This is prompt-level guidance; generated lessons still require factual and
 human pedagogical review, and student learning gain has not been measured.
+
+
+## Statistics numeric input validation (2026-12-18)
+
+Statistics descriptive samples, one-sample t-test parameters, SciPy distribution
+parameters, probability arguments and interval confidence levels now require
+actual finite JSON numeric values; strings, booleans and structured values are
+rejected rather than coerced. Six offline tests cover negative inputs and a
+known binomial PMF reference result. Statistical assumptions and interpretation
+limits remain explicit; input validation does not make an observational sample
+representative or establish causation.
