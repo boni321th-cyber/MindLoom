@@ -74,6 +74,44 @@ class VoiceEngineTests(unittest.TestCase):
                 self.assertIsNotNone(self.engine.generate_voice(f"Unique narration {index}", "english"))
         self.assertEqual(self.engine._key_locks, {})
 
+    def test_timeout_keeps_same_key_locked_until_worker_finishes(self):
+        import threading
+
+        started = threading.Event()
+        finish = threading.Event()
+        calls = []
+
+        def slow_generate(text, voice, path):
+            calls.append(text)
+            started.set()
+            finish.wait(3)
+            path.write_bytes(b"audio")
+
+        self.engine.timeout = 1
+        first_result = []
+        second_result = []
+        with patch.object(self.engine, "_generate", side_effect=slow_generate):
+            first = threading.Thread(
+                target=lambda: first_result.append(self.engine.generate_voice("same text", "english"))
+            )
+            first.start()
+            self.assertTrue(started.wait(1.5))
+            first.join(1.5)
+            self.assertFalse(first.is_alive())
+            self.assertEqual(first_result, [None])
+            second = threading.Thread(
+                target=lambda: second_result.append(self.engine.generate_voice("same text", "english"))
+            )
+            second.start()
+            threading.Event().wait(0.1)
+            self.assertEqual(len(calls), 1, "retry must wait for timed-out worker cleanup")
+            finish.set()
+            second.join(2)
+            self.assertFalse(second.is_alive())
+        self.assertEqual(len(calls), 2)
+        self.assertIsNotNone(second_result[0])
+        self.assertEqual(self.engine._key_locks, {})
+
 
 if __name__ == "__main__":
     unittest.main()
