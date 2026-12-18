@@ -43,6 +43,8 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
             numerator_scale, numerator_factor,
             denominator_scale, denominator_factor,
         )
+        if not math.isfinite(price) or (numerator_factor != 0 and price == 0):
+            raise ValueError("equilibrium_price_outside_finite_precision")
         quantity = a - b * price
         if not math.isfinite(price) or not math.isfinite(quantity):
             raise ValueError
