@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from math import isfinite, sqrt
-from statistics import mean, median, multimode
+from statistics import mean, multimode
 from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
