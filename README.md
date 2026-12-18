@@ -1136,3 +1136,8 @@ Added 1,000 further individually discoverable deterministic cases across 20 addi
 ## Biology IUPAC ambiguity-code correction (2026-12-18)
 
 A subject-engine audit found that DNA sequence validation accepted only A/C/G/T/N, rejecting the other standard IUPAC nucleotide ambiguity symbols (R, Y, S, W, K, M, B, D, H and V). The adapter now accepts the full standard DNA ambiguity alphabet, preserves ambiguity through complement/reverse-complement operations in both Biopython and standard-library fallback modes, and calculates GC percentage using only unambiguous A/C/G/T bases. The response's ambiguity count now includes every ambiguity symbol, not only N. Added regression checks for all-symbol complement involution, GC denominator semantics and fully ambiguous sequences. This is sequence-alphabet correctness, not a broader genomics capability or clinical interpretation.
+
+
+## 10,000 additional deterministic engine regression cases (2026-12-18)
+
+Expanded the two existing 20-capability suites from 50 to 300 independently discoverable scenarios per capability. This adds exactly 10,000 new test methods across 40 real capabilities and retains the original 2,000 scenarios. Inputs vary over broader numeric ranges, sign/direction changes, date ranges, colour channels, allocation sizes, sample patterns and count distributions; each scenario retains its independent formula, invariant or oracle checks. Legal-citation year fixtures are kept inside the engine's documented supported range. The expanded suite is a parameter/property regression layer over these 40 capabilities—not 10,000 new capabilities, not exhaustive coverage of all 25 subjects, and not evidence of measured learning gains. CI results will determine the verified count.
