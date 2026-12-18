@@ -96,6 +96,25 @@ class LessonGraphNormalizationSafetyTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["steps"][0]["draw"], {"type": "text", "content": "Board text"})
 
+    def test_graph_expression_is_normalized_by_the_shared_graph_validator(self):
+        result = self._normalize_graph(-5, 5)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["steps"][0]["draw"]["expression"], "x**2")
+
+    def test_graph_becomes_text_when_shared_graph_validator_is_unavailable(self):
+        from unittest.mock import patch
+        lesson = self._normalize_graph(-5, 5)
+        with patch("src.ai_engine._clean_expr", None):
+            result = AIEngine._normalize(lesson)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["steps"][0]["draw"]["type"], "text")
+
+    def test_excessively_wide_graph_range_uses_bounded_defaults(self):
+        result = self._normalize_graph(-500, 500)
+        self.assertIsNotNone(result)
+        graph = result["steps"][0]["draw"]
+        self.assertEqual((graph["xmin"], graph["xmax"]), (-5.0, 5.0))
+
 
 if __name__ == "__main__":
     unittest.main()
