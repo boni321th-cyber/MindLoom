@@ -174,27 +174,26 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
                 self.assertAlmostEqual(same["great_circle_distance_m"], 0.0, places=7)
                 self.assertIsNone(same["initial_bearing_deg"])
 
-    def test_geography_distance_is_invariant_to_longitude_wrap(self):
-        cases = [
-            ((0, 10), (0, 20)),
-            ((35, -170), (-20, 175)),
-            ((89, 179), (80, -179)),
-        ]
-        for start, end in cases:
-            with self.subTest(start=start, end=end):
-                baseline = self.run_tool("geography", "great_circle_distance", {
-                    "lat1": start[0], "lon1": start[1],
-                    "lat2": end[0], "lon2": end[1],
-                })
-                wrapped = self.run_tool("geography", "great_circle_distance", {
-                    "lat1": start[0], "lon1": start[1] + 360,
-                    "lat2": end[0], "lon2": end[1] - 360,
-                })
-                self.assertTrue(math.isclose(
-                    baseline["great_circle_distance_m"],
-                    wrapped["great_circle_distance_m"],
-                    rel_tol=1e-12, abs_tol=1e-7,
-                ))
+    def test_geography_antimeridian_uses_shortest_spherical_arc(self):
+        result = self.run_tool("geography", "great_circle_distance", {
+            "lat1": 0, "lon1": 179.5, "lat2": 0, "lon2": -179.5,
+        })
+        # One degree along the equator, using the configured mean Earth radius.
+        expected = 2 * math.pi * 6_371_008.8 / 360
+        self.assertTrue(math.isclose(
+            result["great_circle_distance_m"], expected,
+            rel_tol=1e-12, abs_tol=1e-7,
+        ))
+
+    def test_geography_initial_bearing_tracks_east_and_west_direction(self):
+        east = self.run_tool("geography", "great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1,
+        })
+        west = self.run_tool("geography", "great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": -1,
+        })
+        self.assertAlmostEqual(east["initial_bearing_deg"], 90.0, places=10)
+        self.assertAlmostEqual(west["initial_bearing_deg"], 270.0, places=10)
 
     def test_geography_polygon_area_is_invariant_to_winding_and_ring_closure(self):
         polygons = [
