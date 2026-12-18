@@ -8,12 +8,15 @@ from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _rdkit(p:dict[str,Any])->dict[str,Any]:
+    raw_smiles = p.get("smiles")
+    if not isinstance(raw_smiles, str):
+        return {"ok": False, "error": "smiles_must_be_text"}
+    smiles = raw_smiles.strip()
+    if not smiles or len(smiles) > 10000:
+        return {"ok": False, "error": "invalid_smiles_length"}
     try:
         from rdkit import Chem
         from rdkit.Chem import Descriptors, rdMolDescriptors
-        smiles = str(p["smiles"]).strip()
-        if not smiles or len(smiles) > 10000:
-            return {"ok": False, "error": "invalid_smiles_length"}
         mol=Chem.MolFromSmiles(smiles)
         if mol is None: return {"ok":False,"error":"invalid_smiles"}
         return {"ok":True,"canonical_smiles":Chem.MolToSmiles(mol),"formula":rdMolDescriptors.CalcMolFormula(mol),"molar_mass_g_mol":Descriptors.MolWt(mol),"atom_count":mol.GetNumAtoms(),"bond_count":mol.GetNumBonds(),"tool":"RDKit"}
@@ -36,7 +39,9 @@ def _is_known_element_symbol(symbol: str) -> bool:
 
 def _parse_formula(formula: str) -> dict[str, int]:
     """Parse a molecular formula with nested () or [] groups and integer subscripts."""
-    value = str(formula or "").strip()
+    if not isinstance(formula, str):
+        raise ValueError("formula_must_be_text")
+    value = formula.strip()
     if not value or len(value) > 120:
         raise ValueError("invalid_formula")
     index = 0
@@ -98,8 +103,11 @@ def _balance_internal(reactants, products) -> dict[str, Any]:
         raise ValueError("reactants_and_products_must_be_lists")
     if not reactants or not products or len(reactants) + len(products) > 24:
         raise ValueError("invalid_reaction_size")
-    formulas = [str(x).strip() for x in reactants] + [str(x).strip() for x in products]
-    if any(not x for x in formulas) or len(set(formulas)) != len(formulas):
+    raw_formulas = [*reactants, *products]
+    if any(not isinstance(item, str) for item in raw_formulas):
+        raise ValueError("reaction_formulas_must_be_text")
+    formulas = [item.strip() for item in raw_formulas]
+    if any(not x or len(x) > 120 for x in formulas) or len(set(formulas)) != len(formulas):
         raise ValueError("empty_or_duplicate_formula")
     compositions = [_parse_formula(formula) for formula in formulas]
     elements = sorted({element for composition in compositions for element in composition})
@@ -137,27 +145,31 @@ def _balance_internal(reactants, products) -> dict[str, Any]:
 
 def _chempy(p:dict[str,Any])->dict[str,Any]:
     try:
+        left_values, right_values = p["reactants"], p["products"]
+        if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
+                or not left_values or not right_values or len(left_values) + len(right_values) > 24):
+            raise ValueError("invalid_reaction_size")
+        raw_formulas = [*left_values, *right_values]
+        if any(not isinstance(item, str) for item in raw_formulas):
+            raise ValueError("reaction_formulas_must_be_text")
+        left_values = [item.strip() for item in left_values]
+        right_values = [item.strip() for item in right_values]
+        formulas = [*left_values, *right_values]
+        if any(not item or len(item) > 120 for item in formulas):
+            raise ValueError("invalid_reaction_formula_list")
+        if len(set(formulas)) != len(formulas):
+            raise ValueError("empty_or_duplicate_formula")
+        # Validate element symbols before either library or fallback solver runs.
+        for formula in formulas:
+            _parse_formula(formula)
         try:
             from chempy import balance_stoichiometry
-            left_values, right_values = p["reactants"], p["products"]
-            if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
-                or not left_values or not right_values or len(left_values) + len(right_values) > 24):
-                raise ValueError("invalid_reaction_size")
-            # Validate every element against the maintained periodic table before
-            # either ChemPy or the SymPy fallback is allowed to balance the input.
-            for formula in (*left_values, *right_values):
-                _parse_formula(str(formula).strip())
-            left=set(str(item).strip() for item in left_values)
-            right=set(str(item).strip() for item in right_values)
-            if "" in left or "" in right or len(left) != len(left_values) or len(right) != len(right_values):
-                raise ValueError("invalid_reaction_formula_list")
-            r,prod=balance_stoichiometry(left,right)
-            return {"ok":True,"reactants":dict(r),"products":dict(prod),"tool":"ChemPy"}
         except ImportError:
-            return _balance_internal(p["reactants"], p["products"])
+            return _balance_internal(left_values, right_values)
+        r, prod = balance_stoichiometry(set(left_values), set(right_values))
+        return {"ok": True, "reactants": dict(r), "products": dict(prod), "tool": "ChemPy"}
     except (ImportError, KeyError, TypeError, ValueError, ArithmeticError, RecursionError) as exc:
-        return {"ok":False,"error":"reaction_balance_failed","detail":str(exc)[:160]}
-
+        return {"ok": False, "error": "reaction_balance_failed", "detail": str(exc)[:160]}
 
 def _cantera(p:dict[str,Any])->dict[str,Any]:
     if isinstance(p.get("temperature_k"), bool) or isinstance(p.get("pressure_atm"), bool):
