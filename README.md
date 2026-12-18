@@ -1152,3 +1152,8 @@ Biology adapter parity tests also force the optional Biopython import to fail an
 
 
 The IUPAC GC audit also identified that Biopython's `gc_fraction(..., ambiguous="remove")` does not implement the engine's stricter denominator contract for every IUPAC symbol (for example, S is counted as GC by that helper). The adapter now computes GC percentage directly from canonical G+C counts divided by canonical A+C+G+T counts, independent of which sequence-transform backend is active. The existing mixed-IUPAC regression case catches this distinction.
+
+
+## Break-even overflow correction (2026-12-18)
+
+An adversarial finite-input check found that break-even revenue could overflow even when each input and the whole-unit break-even count were finite (for example, fixed cost and unit price near 1e308). The capability now checks contribution, exact units, contribution-margin ratio and whole-unit revenue for finite representability before returning success. Added a regression case for the overflowing revenue output. This keeps the API from emitting non-JSON-safe infinity values.
