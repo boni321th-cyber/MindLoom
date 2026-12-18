@@ -558,3 +558,17 @@ This is the ordered engineering backlog for making subject engines more capable.
 - Biology: full IUPAC ambiguity alphabet, canonical-only GC denominator and Biopython/fallback parity.
 - Accounting/Business: valid negative gross margins retained; break-even derived overflow rejected.
 - Test validation: CI run #1507 verified 12,620 tests before the latest Statistics/Chemistry changes. A later run found only three test errors caused by a missing `math` import in the new Statistics test module; that import has been added. The latest Statistics/Chemistry changes must be revalidated by a fresh CI run before being marked complete.
+
+
+## Statistics/Chemistry engine-quality batch CI (2026-12-18)
+
+GitHub Actions run **#1514** passed for this batch:
+- **12,624 Python tests passed**, with one optional native Cantera test skipped.
+- FastAPI entrypoint and required API-route checks passed.
+- Browser lesson voice tests passed.
+- Next.js production build passed.
+- The separate live topic benchmark was skipped.
+
+The passing run includes the Statistics scale-stability changes (Pearson correlation normalization and descriptive-variance overflow/underflow handling), Chemistry empty-formula-group rejection, and their new regression tests. The preceding run #1511 had three test errors from a missing `math` import in the new Statistics test file; that test-only import was corrected before run #1514. No production validation was weakened to make the suite pass.
+
+This is regression validation of the current implemented contracts, not proof that every subject engine is complete or that student learning gains have been measured.
