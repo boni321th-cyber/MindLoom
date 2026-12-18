@@ -1265,3 +1265,8 @@ recorded in the engine quality audit.
 The spherical great-circle calculation now reports an undefined (null) initial
 bearing for exact antipodal coordinates, where no unique shortest great-circle
 direction exists. A nearby non-antipodal case retains a numeric bearing.
+
+
+The spherical central-angle calculation now uses a vector `atan2` formulation
+to retain precision near antipodal points; exact antipodes still correctly
+report no unique initial bearing.
