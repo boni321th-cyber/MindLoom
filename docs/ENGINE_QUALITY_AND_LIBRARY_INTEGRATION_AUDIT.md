@@ -803,3 +803,7 @@ VoiceEngine previously cached any non-empty provider output even though the less
 ## Statistics quantile interpolation stability (2026-12-18)
 
 Review of the quantile interpolation helper found that linear interpolation used a weighted sum for every endpoint pair. Near the finite float boundary, same-sign weighted terms can round outward and overflow even though the mathematical convex combination is bounded by the endpoints. Same-sign values now interpolate relative to one endpoint; opposite-sign values keep the weighted sum because the endpoint difference can overflow. The existing finite-result boundary remains in place. No tests were added; CI is the regression gate.
+
+## Geography distance method metadata (2026-12-18)
+
+The great-circle calculation uses the 3D unit-vector cross-product norm and dot product followed by `atan2` to preserve angular resolution near coincident and antipodal points. Its response metadata incorrectly called this the haversine model. Corrected both the returned model description and capability description to state the implemented vector-angle method. Numeric outputs and public field names are unchanged. No tests were added.
