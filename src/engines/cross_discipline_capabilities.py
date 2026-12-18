@@ -47,8 +47,8 @@ def financial_ratios(p: dict[str, Any]) -> dict[str, Any]:
         for name in ("current_liabilities", "total_equity", "revenue"):
             if v[name] <= 0:
                 raise ValueError(f"{name}_must_be_positive")
-        if v["cost_of_goods_sold"] > v["revenue"]:
-            raise ValueError("cost_of_goods_sold_exceeds_revenue")
+        # COGS may legitimately exceed revenue; that is a negative gross margin,
+        # not malformed accounting data. Preserve the loss signal in the ratio.
         ratios = {
             "current_ratio": v["current_assets"] / v["current_liabilities"],
             "debt_to_equity": v["total_liabilities"] / v["total_equity"],
