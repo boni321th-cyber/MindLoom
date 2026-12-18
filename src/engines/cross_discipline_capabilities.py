@@ -120,6 +120,8 @@ def unit_economics(p: dict[str, Any]) -> dict[str, Any]:
     try:
         spend = _number(p["acquisition_spend"], "acquisition_spend", minimum=0)
         customers = _number(p["new_customers"], "new_customers", minimum=0, strict_minimum=True)
+        if not customers.is_integer():
+            raise ValueError("new_customers_must_be_integer")
         monthly_revenue = _number(p["monthly_revenue_per_customer"], "monthly_revenue_per_customer", minimum=0)
         monthly_variable = _number(p["monthly_variable_cost_per_customer"], "monthly_variable_cost_per_customer", minimum=0)
         churn = _number(p["monthly_customer_churn_rate"], "monthly_customer_churn_rate", minimum=0, maximum=1)
