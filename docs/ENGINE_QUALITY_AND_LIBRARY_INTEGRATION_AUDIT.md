@@ -247,3 +247,24 @@ Six regression tests include malformed payloads and an unchanged binomial
 probability-mass reference result. The SciPy statistical methods and their
 interpretation warnings are unchanged; this is input-contract hardening, not
 a guarantee of sampling validity, causal inference or statistical significance.
+
+
+## Mathematics solver domain correctness and Biology sequence tests (2026-12-18)
+
+### Mathematics
+
+The symbolic solver is intentionally scoped to single-variable polynomial equations up to degree four. A research/code review identified a mathematical domain hazard: symbolic simplification of rational expressions can cancel variable denominators and lose excluded points. The restricted AST evaluator now rejects any division whose denominator contains the variable, and explicitly rejects division by zero. It continues to allow division by nonzero constants. Regression tests cover rational-domain rejection, repeated quartic roots, no-real-root equations, and solution-set invariance under nonzero equation scaling. This avoids silently claiming a polynomial solver has correctly handled a rational equation's domain.
+
+### Biology
+
+A dedicated Biology test suite now checks Biopython/fallback sequence invariants: GC fraction excludes ambiguous N bases, reverse-complement is an involution, complement lengths are preserved, U-to-T normalization is consistent, whitespace/case do not change results, invalid alphabets/types and over-limit sequences are rejected, and an all-N sequence reports GC percentage as undefined. The adapter is still a DNA-sequence utility, not a general molecular biology or genomics platform.
+
+### Discipline-specific teaching design
+
+The shared lesson prompt now selects extra practice guidance by discipline. Mathematics uses the NCTM practice principles: reasoning-rich tasks, connected representations, purposeful questions, conceptual understanding before procedural fluency, productive struggle and evidence of student thinking. Science/engineering subjects selectively integrate the National Academies' three-dimensional framework: disciplinary core ideas, scientific/engineering practices, and crosscutting concepts such as patterns, cause/effect, scale, systems, energy/matter, structure/function and stability/change. The instructions explicitly say not to force every practice into every lesson.
+
+Research sources:
+- National Research Council (2012), *A Framework for K–12 Science Education: Practices, Crosscutting Concepts, and Core Ideas*, National Academies Press. https://doi.org/10.17226/13165
+- National Council of Teachers of Mathematics (2014), *Principles to Actions: Ensuring Mathematical Success for All*, Mathematics Teaching Practices. https://www.nctm.org/uploadedFiles/Standards_and_Positions/PtAExecutiveSummary.pdf
+
+These are design frameworks, not claims that every prompt will implement every practice or that the product has demonstrated causal improvements in learning.
