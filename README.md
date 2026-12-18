@@ -1073,3 +1073,10 @@ treated as invalid numeric input and replaced with finite defaults. Regression
 tests cover each malformed field and preserve the legacy board-text path. This
 is a structural safety improvement, not a factual-accuracy or teaching-quality
 claim.
+
+Graph lessons now retain the canonical expression returned by the shared graph
+validator rather than merely checking an expression and passing the original
+string to the browser. If the shared validator is unavailable, graph output
+degrades to board text. Graph ranges wider than 200 units are bounded to the
+default view, and graph payloads are reduced to an explicit allowlist of fields.
+Regression tests cover canonicalization, validator absence and oversized ranges.
