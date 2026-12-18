@@ -1212,3 +1212,8 @@ A further edge-case audit found three intermediate-overflow defects:
 - Inventory turnover computed `(opening + closing) / 2`, which overflowed when both finite balances were 1e308 even though their average was representable. It now computes the mean as two half-values.
 
 Three public-capability regression tests cover these cases. CI is required to verify the changes.
+
+
+## Shared engine registry contract hardening (2026-12-18)
+
+The shared registry previously coerced any truthy handler `ok` value to success (for example, `{"ok":"false"}` became a successful execution). It also accepted malformed metadata shapes and duplicate input/output field names. Registration now validates normalized text metadata, tuple-shaped subject/field declarations and duplicate-free fields. Execution now requires a literal boolean `ok` value and reports malformed handler results as `invalid_engine_output`. Added three registry regression tests. CI is required to verify the shared contract change.
