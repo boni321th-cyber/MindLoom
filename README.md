@@ -1438,3 +1438,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 - Horizontal range and maximum-height gain now use the existing exponent-aware product helper, avoiding intermediate product overflow where the final result remains representable.
 - Constant-acceleration displacement now evaluates the acceleration term with exponent-aware multiplication and combines the two finite terms with `math.fsum`, avoiding the left-to-right `0.5*a*t*t` intermediate overflow.
 - The existing finite-result checks remain the boundary: genuinely non-finite derived times, ranges, or heights are rejected. No tests were added.
+
+### Statistics quantile interpolation stability (2026-12-18)
+
+- Quartile interpolation now uses endpoint-relative arithmetic for same-sign values, avoiding a possible overflow from separately rounded weighted terms near the finite floating-point boundary. Opposite-sign endpoints retain the weighted-sum form to avoid overflowing their difference.
+- No tests were added; existing CI is used for regression validation.
