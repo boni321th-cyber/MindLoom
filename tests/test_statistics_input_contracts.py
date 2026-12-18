@@ -12,7 +12,7 @@ class StatisticsInputContractTests(unittest.TestCase):
     def test_pearson_correlation_is_stable_for_extreme_scales(self):
         for scale in (1e150, 1e-150):
             with self.subTest(scale=scale):
-                result = self.engine.execute("correlation", {
+                result = self.engine.execute("pearson_correlation", {
                     "x": [scale, 2 * scale, 3 * scale],
                     "y": [3 * scale, 2 * scale, scale],
                 })["result"]
