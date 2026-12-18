@@ -17,9 +17,11 @@ class VoiceEngine:
     PRONUNCIATION = {"বিয়োগ": "বিয়োগ", "বিয়োগ": "বিয়োগ"}
 
     def __init__(self, cache_dir="cache/audio", timeout=45):
+        if isinstance(timeout, bool) or not isinstance(timeout, int):
+            raise TypeError("timeout must be an integer number of seconds.")
         self.cache_dir = Path(cache_dir).expanduser()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        self.timeout = max(1, int(timeout))
+        self.timeout = max(1, min(timeout, 300))
         self.voices = {"bengali": "bn-IN-TanishaaNeural", "english": "en-US-AriaNeural"}
         self.rate, self.pitch, self.volume = "+0%", "+3Hz", "+0%"
         self.last_error = None
@@ -53,7 +55,7 @@ class VoiceEngine:
             return "english"
         raise ValueError("unsupported_voice_language")
 
-    def _acquire_key_lock(self, key: str) -> threading.Lock:
+    def _acquire_key_lock(self, key: str) -> threading.Lock | None:
         with self._guard:
             entry = self._key_locks.get(key)
             if entry is None:
@@ -61,8 +63,19 @@ class VoiceEngine:
             else:
                 lock, users = entry
             self._key_locks[key] = (lock, users + 1)
-        lock.acquire()
-        return lock
+        if lock.acquire(timeout=self.timeout):
+            return lock
+        # A prior provider worker may be stuck after its caller timed out.
+        # Do not let another request wait forever behind that worker.
+        with self._guard:
+            entry = self._key_locks.get(key)
+            if entry is not None and entry[0] is lock:
+                remaining = entry[1] - 1
+                if remaining <= 0:
+                    self._key_locks.pop(key, None)
+                else:
+                    self._key_locks[key] = (lock, remaining)
+        return None
 
     def _release_key_lock(self, key: str, lock: threading.Lock) -> None:
         lock.release()
@@ -104,6 +117,9 @@ class VoiceEngine:
         key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
         target = self.cache_dir / (key + ".mp3")
         key_lock = self._acquire_key_lock(key)
+        if key_lock is None:
+            self.last_error = "voice_generation_busy_timeout"
+            return None
         try:
             if target.is_file() and target.stat().st_size > 0:
                 self.last_error = None
