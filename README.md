@@ -1098,3 +1098,8 @@ in its loading state. It listens for Supabase auth-state changes, clears local
 progress on sign-out, and clears a locally persisted session when the API
 independently rejects its JWT with HTTP 401. HTTP 403 permission denials do not
 force sign-out.
+
+
+## Business unit-economics validation hardening (2026-12-18)
+
+The Business & Management `unit_economics` capability now rejects fractional customer counts. `new_customers` represents a count of distinct customers, so only positive integer-valued counts are accepted before CAC, simplified LTV:CAC and payback calculations. Regression coverage checks that fractional values fail closed. This validates the input contract; it does not make the simplified model a forecast or investment recommendation.
