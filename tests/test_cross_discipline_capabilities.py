@@ -354,6 +354,41 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
 
 
+
+    def test_weekly_training_load_is_stable_for_large_finite_values(self):
+        values = [1e154, 2e154, 3e154, 4e154, 5e154, 6e154, 7e154]
+        result = self.run_tool("health_sports_science", "weekly_training_load_summary", {
+            "daily_loads": values,
+        })
+        expected_mean = sum(values) / 7
+        expected_sd = math.sqrt(sum((value - expected_mean) ** 2 for value in values) / 7)
+        self.assertTrue(math.isfinite(result["population_standard_deviation"]), result)
+        self.assertAlmostEqual(
+            result["population_standard_deviation"] / 1e154,
+            expected_sd / 1e154,
+            places=12,
+        )
+
+    def test_gini_is_scale_stable_when_raw_population_sum_overflows(self):
+        base = self.run_tool("sociology_anthropology", "gini_coefficient", {
+            "values": [0, 0, 1, 1],
+        })
+        extreme = self.run_tool("sociology_anthropology", "gini_coefficient", {
+            "values": [0, 0, 1e308, 1e308],
+        })
+        self.assertAlmostEqual(base["gini_coefficient"], 0.5, places=12)
+        self.assertAlmostEqual(extreme["gini_coefficient"], base["gini_coefficient"], places=12)
+
+    def test_inventory_average_does_not_overflow_before_division(self):
+        result = self.run_tool("business_management", "inventory_turnover", {
+            "cost_of_goods_sold": 1e308,
+            "opening_inventory": 1e308,
+            "closing_inventory": 1e308,
+        })
+        self.assertEqual(result["average_inventory"], 1e308)
+        self.assertEqual(result["inventory_turnover"], 1.0)
+        self.assertEqual(result["days_inventory_outstanding"], 365.0)
+
     def test_weekly_training_load_monotony_and_constant_load_boundary(self):
         result = self.run_tool("health_sports_science", "weekly_training_load_summary", {
             "daily_loads": [100, 0, 100, 0, 100, 0, 100],
