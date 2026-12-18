@@ -1391,3 +1391,6 @@ not mean the Vercel production deployment is live.
 - Removed artificial pitch elevation; browser speech now uses native speaking rate and prefers exact `bn-BD` / `en-US` locale matches.
 - Preserved paragraph pauses and punctuation and improved the AI lesson prompt for conversational teacher-style speech.
 - Existing voice assertions were updated; no new test cases were added. See `docs/VOICE_ENGINE_RELIABILITY.md`.
+
+
+- RAG context compatibility: bounded evidence context retains sequential `[SOURCE 1]`-style labels for existing lesson consumers.
