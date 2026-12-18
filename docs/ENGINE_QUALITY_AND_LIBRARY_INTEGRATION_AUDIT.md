@@ -82,3 +82,10 @@ preserves the legacy string-form board payload, and rejects boolean graph-axis
 bounds as numeric values. Dedicated regression tests cover malformed fields
 and compatibility. The normalizer still does not independently verify factual
 claims or pedagogical effectiveness.
+
+The lesson normalizer also now uses the canonical expression returned by the
+shared graph parser, degrades graphs to text if that parser is unavailable, and
+bounds graph-axis spans to 200 units. Graph payloads are rebuilt from the
+validated allowlist instead of forwarding arbitrary model-supplied keys.
+Dedicated tests cover these behaviours. This protects the graph handoff
+contract; it does not prove that the graph is pedagogically appropriate.
