@@ -1183,3 +1183,8 @@ Vercel's separate preview status is still limited by the account's daily deploym
 ## Statistics numerical-stability improvements (2026-12-18)
 
 A focused audit found two scale-sensitive defects in the Statistics engine. Pearson correlation squared raw deviations and multiplied their sums, causing overflow at large scales or underflow at small scales even when the correlation itself was well-defined. It now normalizes each variable's deviations independently before calculating the coefficient. Descriptive variance now normalizes deviations before squaring, preserving representable variance when raw squared deviations overflow; it also fails explicitly rather than silently returning zero when a nonzero variance is below floating-point representability. Added large- and small-scale correlation tests, a representable 1e154 variance test, and an underflow-contract test.
+
+
+## Chemistry formula grammar correction (2026-12-18)
+
+The formula parser accepted empty nested groups such as `H2()` or `H2[]` because an empty group contributed no atoms and parsing continued. This silently normalized malformed input into a different valid formula. Empty parenthesis/bracket groups are now rejected explicitly; tests cover empty groups both at the end and after a valid nested group. Existing valid nested formulas remain supported. Hydrate-dot notation, charge notation and isotope notation remain outside this parser's documented grammar.
