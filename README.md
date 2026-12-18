@@ -1116,3 +1116,23 @@ Added three public-GlobalCore metamorphic tests for Geography: distance symmetry
 ## Subject benchmark coverage integrity (2026-12-18)
 
 The live lesson benchmark is now version 3.1. Before initializing the model client or making any Groq request, it verifies that prompt coverage matches the complete registered subject-engine set, every subject has at least six non-empty prompts, no subject has duplicate prompts, and the two prompt banks do not silently overwrite a shared subject key. An incomplete or malformed benchmark exits before spending API calls. Added offline tests verify the current 25-engine/190-prompt coverage, missing/unknown subjects, insufficient and duplicate prompt sets, structural assessor boundaries, and the unfilled human-review rubric. The five-point automated score remains a lesson-shape check only; it does not certify factual accuracy, pedagogy or learning gain.
+
+
+## WGS84 geodesy upgrade (2026-12-18)
+
+The Geography engine preserves its existing mean-radius spherical tools and
+adds two distinct optional GeographicLib-backed WGS84 capabilities:
+`ellipsoidal_geodesic_distance` (ellipsoidal distance and initial bearing)
+and `ellipsoidal_polygon_area` (ellipsoidal area and perimeter). Coordinates
+are still supplied as strict finite numeric [latitude, longitude] pairs.
+The optional dependency is listed in
+`requirements-optional/geospatial.txt`; the CI unit-test job installs it and
+tests the real library API. A runtime without GeographicLib receives an explicit
+dependency error, never an incorrectly labelled spherical fallback.
+
+Coverage includes a published inverse-geodesic reference example, invalid
+coordinate types, polygon winding/closure invariance, distance symmetry and
+ring-rotation invariance. GeographicLib's polygon area accumulation is not a
+self-intersection/topology validator. See
+`docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md` and
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for scope and limitations.
