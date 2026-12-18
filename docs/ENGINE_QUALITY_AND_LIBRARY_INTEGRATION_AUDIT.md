@@ -153,3 +153,29 @@ algebraically; it does not validate GIS topology. GeoPandas, Cartopy, raster
 operations, CRS transformations and spatial indexing remain separate future
 worker-level integrations. This adapter is a real geodesic improvement, not a
 claim that the Geography engine is a complete GIS system.
+
+
+## Learning-science benchmark rubric expansion (2026-12-18)
+
+Research basis: Dunlosky et al. (2013), *Improving Students' Learning With
+Effective Learning Techniques*, reviews practice testing, distributed
+practice, interleaving, self-explanation and related techniques; the review
+rates practice testing and distributed practice highly, while noting that
+other strategies have more conditional or emerging evidence. A 2025 classroom
+meta-analysis of distributed practice reports a moderate aggregate benefit
+over massed practice (d=0.54; 95% CI 0.31–0.77). These findings justify
+evaluating retrieval and spacing explicitly, not asserting that any fixed
+lesson template automatically produces learning gains.
+
+The human-review rubric in `tests/subject_topic_benchmark.py` is now version
+2.0 and includes 16 dimensions with reviewer guidance: factual accuracy,
+conceptual completeness, reasoning validity, level fit, transfer, misconception
+prevention, active recall, self-explanation, spaced practice, interleaving and
+cumulative review, actionable feedback, cognitive load, spoken language,
+board/visual quality, multimodal alignment, and source/uncertainty honesty.
+Scores stay null until a human reviewer fills them. Offline tests check the
+rubric schema and ensure that no unreviewed score is fabricated.
+
+The live benchmark is version 3.2. Its five-point automated lesson score still
+measures structure only. No human ratings or student pre/post outcomes are
+claimed by this code change.
