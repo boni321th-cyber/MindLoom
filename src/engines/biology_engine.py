@@ -7,11 +7,11 @@ fallback keeps the base API usable without loading optional native/scientific pa
 from __future__ import annotations
 
 from collections import Counter
+from typing import Any
 
 _IUPAC_DNA = "ACGTRYSWKMBDHVN"
 _IUPAC_DNA_COMPLEMENT = str.maketrans(_IUPAC_DNA, "TGCAYRSWMKVHDBN")
 _CANONICAL_DNA = frozenset("ACGT")
-from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
