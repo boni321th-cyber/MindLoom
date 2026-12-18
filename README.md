@@ -1376,3 +1376,10 @@ not mean the Vercel production deployment is live.
 - RAG reasoning now validates store response shape, match count, chunk content/IDs, provenance fields and reviewer attribution before constructing citations or context.
 - Invalid adapter output fails closed; context is assembled incrementally within a 12,000-character ceiling.
 - No tests were added. See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### LessonPlayer extra-explanation audio synchronization (2026-12-18)
+
+- Opening a text-only extra explanation now pauses and clears the previous step's narration so old speech cannot continue beneath unrelated text.
+- Extra explanations with their own audio explicitly load and play that narration.
+- No tests were added. See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
