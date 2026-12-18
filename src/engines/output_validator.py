@@ -221,7 +221,9 @@ class EngineOutputValidator:
                 elif capability == "price_elasticity":
                     q1, q2, p1, p2 = (float(input_payload[k]) for k in
                         ("quantity_initial", "quantity_final", "price_initial", "price_final"))
-                    elasticity = ((q2-q1)/((q1+q2)/2))/((p2-p1)/((p1+p2)/2))
+                    q_mid = q1 / 2 + q2 / 2
+                    p_mid = p1 / 2 + p2 / 2
+                    elasticity = ((q2-q1)/q_mid)/((p2-p1)/p_mid)
                     if not close("arc_price_elasticity", elasticity):
                         return self._blocked("Elasticity does not match independent recomputation.")
                     classification = (
