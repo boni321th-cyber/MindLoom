@@ -1188,3 +1188,17 @@ A focused audit found two scale-sensitive defects in the Statistics engine. Pear
 ## Chemistry formula grammar correction (2026-12-18)
 
 The formula parser accepted empty nested groups such as `H2()` or `H2[]` because an empty group contributed no atoms and parsing continued. This silently normalized malformed input into a different valid formula. Empty parenthesis/bracket groups are now rejected explicitly; tests cover empty groups both at the end and after a valid nested group. Existing valid nested formulas remain supported. Hydrate-dot notation, charge notation and isotope notation remain outside this parser's documented grammar.
+
+
+## Statistics/Chemistry engine-quality batch CI (2026-12-18)
+
+GitHub Actions run **#1514** passed for this batch:
+- **12,624 Python tests passed**, with one optional native Cantera test skipped.
+- FastAPI entrypoint and required API-route checks passed.
+- Browser lesson voice tests passed.
+- Next.js production build passed.
+- The separate live topic benchmark was skipped.
+
+The passing run includes the Statistics scale-stability changes (Pearson correlation normalization and descriptive-variance overflow/underflow handling), Chemistry empty-formula-group rejection, and their new regression tests. The preceding run #1511 had three test errors from a missing `math` import in the new Statistics test file; that test-only import was corrected before run #1514. No production validation was weakened to make the suite pass.
+
+This is regression validation of the current implemented contracts, not proof that every subject engine is complete or that student learning gains have been measured.
