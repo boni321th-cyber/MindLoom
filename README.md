@@ -1453,3 +1453,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 
 - Kepler period output now explicitly identifies the central-mass-dominant approximation: the orbiting body's mass is assumed negligible. This prevents the current two-input calculation from being mistaken for the general two-body total-mass formula when the orbiting body is not negligible.
 - Calculation and input contract are unchanged; no tests were added.
+
+### Chemistry formula expansion bound (2026-12-18)
+
+- Formula parsing now caps the expanded atom count at 1,000,000 across all elements, including nested group multipliers. This closes a resource-amplification path where individually valid subscripts could multiply through nested groups into enormous arbitrary-precision integers before stoichiometric solving.
+- Existing formula grammar and normal chemistry inputs remain supported; no tests were added.
