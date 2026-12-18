@@ -209,11 +209,13 @@ class EngineOutputValidator:
                         return self._blocked("Frequency-table inputs are malformed.")
                     counts = Counter(float(value) for value in values)
                     table = payload.get("table")
-                    if payload.get("total") != len(values) or not isinstance(table, list) or len(table) != len(counts):
+                    if (type(payload.get("total")) is not int or payload.get("total") != len(values)
+                            or not isinstance(table, list) or len(table) != len(counts)):
                         return self._blocked("Frequency table totals or row count do not match the supplied data.")
                     for row, value in zip(table, sorted(counts)):
                         if (not isinstance(row, dict)
                                 or not close_frequency_value(row.get("value"), value)
+                                or type(row.get("frequency")) is not int
                                 or row.get("frequency") != counts[value]
                                 or not close_frequency_value(row.get("relative_frequency"), counts[value] / len(values))):
                             return self._blocked("Frequency-table rows do not match independent counts.")
@@ -233,7 +235,8 @@ class EngineOutputValidator:
                         [float(value) for value in x_values],
                         [float(value) for value in y_values],
                     )
-                    if payload.get("n") != len(x_values) or not close("pearson_r", expected_r):
+                    if (type(payload.get("n")) is not int or payload.get("n") != len(x_values)
+                            or not close("pearson_r", expected_r)):
                         return self._blocked("Pearson correlation does not match independent recomputation.")
                     checks.append("pearson_correlation_recomputed")
                     domain_checked = True
