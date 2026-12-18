@@ -220,6 +220,10 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         if authorized is not True:
             return False
         with self._knowledge_lock:
+            # Authorization may be revoked/reconfigured while the callback runs.
+            # Do not commit a review using a policy that is no longer active.
+            if self._reviewer_authorizer is not authorizer:
+                return False
             passage = self._knowledge.get(passage_id)
             if passage is None:
                 return False
