@@ -324,13 +324,33 @@ def assess_lesson_structure(lesson, level):
             "step_count":len(steps)}
 
 def human_review_template():
-    return {"scale":"0=unacceptable, 1=weak, 2=partial, 3=good, 4=excellent",
-      "scores_0_to_4":{k:None for k in (
-       "factual_accuracy","conceptual_completeness","reasoning_validity",
-       "level_appropriateness","examples_and_transfer","misconception_prevention",
-       "active_recall","spoken_language_quality","board_visual_quality",
-       "uncertainty_and_source_honesty")},
-      "critical_error":None,"reviewer_notes":""}
+    dimensions = {
+        "factual_accuracy": "Claims, calculations and terminology are correct; errors are not hidden by fluent wording.",
+        "conceptual_completeness": "The central idea and necessary relationships are explained without major gaps.",
+        "reasoning_validity": "Steps follow logically; assumptions, units and evidence are used correctly.",
+        "level_appropriateness": "Prerequisites, vocabulary, pace and depth fit the declared learner level.",
+        "examples_and_transfer": "Examples are relevant and learners are prompted to apply the idea in a new context.",
+        "misconception_prevention": "Likely misconceptions are anticipated, contrasted and corrected with reasons.",
+        "active_recall": "Learners must retrieve or generate an answer before being shown the answer.",
+        "self_explanation": "Prompts ask learners to explain why a step works or connect the idea to prior knowledge.",
+        "spaced_practice_design": "The lesson gives a realistic cue for revisiting key ideas after a delay; it does not pretend one session proves retention.",
+        "interleaving_and_cumulative_review": "Practice meaningfully mixes related problem types or revisits earlier knowledge when appropriate to the subject.",
+        "feedback_actionability": "Feedback identifies the error or gap and gives a useful next step, not only praise or the final answer.",
+        "cognitive_load_and_clarity": "Information is chunked, notation is introduced before use, and decorative detail does not compete with the concept.",
+        "spoken_language_quality": "Narration is natural, pronounceable, paced and appropriate in the selected language.",
+        "board_visual_quality": "Written/visual content is legible, accurate, labelled and useful for following the explanation.",
+        "multimodal_alignment": "Speech, board text, equations, diagrams and graph steps refer to the same concept and sequence.",
+        "uncertainty_and_source_honesty": "Sources, assumptions, uncertainty and tool limitations are represented honestly; unsupported claims are not presented as verified.",
+    }
+    return {
+        "rubric_version": "2.0-learning-science",
+        "scale": "0=unacceptable, 1=weak, 2=partial, 3=good, 4=excellent",
+        "dimension_guidance": dimensions,
+        "scores_0_to_4": {key: None for key in dimensions},
+        "critical_error": None,
+        "reviewer_notes": "",
+        "review_warning": "Scores require a human reviewer. This rubric is not an automated factuality judge or a measured learning-gain result.",
+    }
 
 
 
@@ -351,7 +371,7 @@ def main() -> int:
     if not ai.client:
         raise SystemExit("Groq client initialization failed; no live benchmark was run.")
     report={"created_at":datetime.now(timezone.utc).isoformat(),
-      "benchmark_version":"3.1","mode":"coverage_checked_lesson_structure_plus_human_review",
+      "benchmark_version":"3.2","mode":"coverage_checked_lesson_structure_plus_learning_science_human_review",
       "coverage_validation":{"passed":True,"minimum_prompts_per_subject":6,"duplicate_prompts_rejected":True},
       "prompt_count":sum(len(questions) for questions in all_cases.values()),
       "subjects_with_prompt_coverage":sorted(all_cases),
