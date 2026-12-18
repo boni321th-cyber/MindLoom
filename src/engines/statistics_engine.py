@@ -20,6 +20,19 @@ def _numeric_list(raw: Any, *, minimum: int = 1, maximum: int = 100000) -> list[
     return values
 
 
+def _median_sorted(sorted_values: list[float]) -> float:
+    """Return the median without overflowing the midpoint of two finite floats."""
+    middle = len(sorted_values) // 2
+    if len(sorted_values) % 2:
+        return sorted_values[middle]
+    left, right = sorted_values[middle - 1], sorted_values[middle]
+    # Same-sign subtraction is bounded by the larger magnitude; opposite-sign
+    # halving avoids overflowing left + right.
+    if (left < 0 < right) or (right < 0 < left):
+        return left / 2 + right / 2
+    return left + (right - left) / 2
+
+
 def _quantile(sorted_values: list[float], fraction: float) -> float:
     """Linear interpolation using the (n - 1) * p convention."""
     position = (len(sorted_values) - 1) * fraction
@@ -63,14 +76,15 @@ def _describe(payload: dict[str, Any]) -> dict[str, Any]:
                     and sample_factor > 0):
                 return {"ok": False, "error": "variance_below_finite_numeric_precision"}
         q1, q3 = _quantile(ordered, 0.25), _quantile(ordered, 0.75)
-        derived = [average, median(values), ordered[-1] - ordered[0], q1, q3,
+        middle = _median_sorted(ordered)
+        derived = [average, middle, ordered[-1] - ordered[0], q1, q3,
                    population_variance, sqrt(population_variance)]
         if sample_variance is not None:
             derived.extend([sample_variance, sqrt(sample_variance)])
         if any(not isfinite(value) for value in derived):
             return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
         return {
-            "ok": True, "n": len(values), "mean": average, "median": median(values),
+            "ok": True, "n": len(values), "mean": average, "median": middle,
             "modes": multimode(values), "minimum": ordered[0], "maximum": ordered[-1],
             "range": ordered[-1] - ordered[0], "first_quartile": q1,
             "third_quartile": q3, "interquartile_range": q3 - q1,
