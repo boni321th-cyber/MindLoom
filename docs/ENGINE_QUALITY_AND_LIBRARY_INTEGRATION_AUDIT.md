@@ -610,3 +610,15 @@ A shared reliability weakness was found in `EngineRegistry`: `bool(result["ok"])
 These are six identified root-cause defect classes, not a claim that 1,000 production defects have already been found or fixed. The larger audit target is 25 subject engines × 40 quality dimensions = 1,000 review cells (domain correctness, input contracts, numeric boundaries, units, library behavior, pedagogy, reasoning, output schemas, visualization, performance, etc.). Each cell must be evidenced by source inspection, a reproducible probe/test, a correction where a real defect exists, and CI status. A checklist item is not counted as a defect merely because it was inspected.
 
 The latest prior verified CI run #1514 predates this batch. No GitHub Actions run has yet been returned for the current head, so these latest changes are pending CI verification. Do not report them as passed until a fresh run completes.
+
+
+## Cross-domain numerical audit follow-up (2026-12-18)
+
+A new Astronomy edge-case probe exposed an intermediate-overflow defect in
+Kepler's third-law implementation: cubing a finite semi-major axis could
+overflow even when the final orbital period was still representable. The
+calculation now evaluates the physical expression in logarithmic space and
+checks all reported units for finite, positive values. Regression tests cover
+a very large but representable orbital period and the inverse-square-root
+central-mass scaling law. This is one confirmed defect class fixed, not a
+claim that the complete 1,000-review audit is finished.
