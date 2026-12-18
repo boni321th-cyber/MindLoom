@@ -54,6 +54,21 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "execution_failed")
 
+
+    def test_registry_lookup_does_not_coerce_non_text_names(self):
+        registry = build_default_registry()
+        for name in (None, 123, [], {}):
+            with self.subTest(name=name):
+                self.assertIsNone(registry.get(name))
+
+    def test_execution_rejects_malformed_subject_identifier(self):
+        registry = build_default_registry()
+        for subject in (123, [], {}, ""):
+            with self.subTest(subject=subject):
+                result = registry.execute("safe_arithmetic", {"expression": "1+1"}, subject=subject)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status"], "invalid_input")
+
     def test_unknown_capability_is_not_executed(self):
         result = EngineRegistry().execute("not_real", {})
         self.assertFalse(result["ok"])
