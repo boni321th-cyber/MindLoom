@@ -587,3 +587,26 @@ New tests verify large finite weekly loads, Gini scale invariance at 1e308, and 
 ## Shared engine registry contract hardening (2026-12-18)
 
 A shared reliability weakness was found in `EngineRegistry`: `bool(result["ok"])` treated non-empty strings and nonzero integers as success, so a handler returning `{"ok":"false"}` could be reported as executed. The registry now accepts only literal booleans for the `ok` field. Registration also validates text name/version/description, tuple-shaped normalized subject/input/output metadata, and duplicate-free declarations. Added tests for malformed metadata, string/integer/null status values and explicit false results. This hardens the common execution boundary used by registered capabilities; verify compatibility in CI before considering it complete.
+
+
+## Further weakness-finding and engine development batch (2026-12-18)
+
+### Root-cause defects found and corrected
+
+1. **Weekly training-load statistics:** squaring raw deviations could overflow for large but finite daily loads even when the standard deviation was representable. The engine now scales the seven observations before variance calculation and uses `math.fsum` for total load.
+2. **Gini coefficient:** raw population and weighted sums could overflow for valid finite values. Since Gini is scale invariant, inputs are now normalized by the maximum before summation.
+3. **Inventory turnover:** adding two large finite inventory balances before dividing by two could overflow even when the mean was representable. The average now halves operands before addition.
+4. **Engine handler status coercion:** the registry previously converted arbitrary truthy values into success, so `{"ok":"false"}` could be treated as successful execution. Handler results now require a literal boolean `ok`.
+5. **Capability metadata integrity:** registration now rejects malformed name/version/description types, non-tuple or unnormalized declarations and duplicate field declarations.
+6. **Capability/subject identifier coercion:** registry lookup and execution no longer stringify arbitrary capability names or accept malformed subject identifiers.
+
+### Regression coverage added
+
+- Three cross-discipline tests cover extreme weekly load, Gini scale invariance at 1e308, and inventory averaging at 1e308.
+- Five registry tests cover malformed metadata, strict boolean result contracts, false handler outcomes, non-text capability names and invalid subject identifiers.
+
+### Scope and verification
+
+These are six identified root-cause defect classes, not a claim that 1,000 production defects have already been found or fixed. The larger audit target is 25 subject engines × 40 quality dimensions = 1,000 review cells (domain correctness, input contracts, numeric boundaries, units, library behavior, pedagogy, reasoning, output schemas, visualization, performance, etc.). Each cell must be evidenced by source inspection, a reproducible probe/test, a correction where a real defect exists, and CI status. A checklist item is not counted as a defect merely because it was inspected.
+
+The latest prior verified CI run #1514 predates this batch. No GitHub Actions run has yet been returned for the current head, so these latest changes are pending CI verification. Do not report them as passed until a fresh run completes.
