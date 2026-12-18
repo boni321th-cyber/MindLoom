@@ -22,8 +22,22 @@ class VoiceEngine:
         self.cache_dir = Path(cache_dir).expanduser()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.timeout = max(1, min(timeout, 300))
-        self.voices = {"bengali": "bn-IN-TanishaaNeural", "english": "en-US-AriaNeural"}
-        self.rate, self.pitch, self.volume = "+0%", "+3Hz", "+0%"
+        # Prefer Bangladesh-locale voices for Bangladeshi learners.
+        self.voices = {
+            "bengali": os.getenv("MINDLOOM_BN_VOICE", "bn-BD-NabanitaNeural").strip(),
+            "english": os.getenv("MINDLOOM_EN_VOICE", "en-US-AriaNeural").strip(),
+        }
+        self._allowed_voices = {
+            "bengali": {"bn-BD-NabanitaNeural", "bn-BD-PradeepNeural",
+                        "bn-IN-TanishaaNeural", "bn-IN-BashkarNeural"},
+            "english": {"en-US-AriaNeural", "en-US-GuyNeural",
+                        "en-US-JennyNeural", "en-GB-SoniaNeural", "en-GB-RyanNeural"},
+        }
+        if any(self.voices[language] not in allowed
+               for language, allowed in self._allowed_voices.items()):
+            raise ValueError("unsupported_configured_voice")
+        # Neutral provider prosody avoids the artificial raised-pitch effect.
+        self.rate, self.pitch, self.volume = "+0%", "+0Hz", "+0%"
         self.last_error = None
         self._guard = threading.Lock()
         # Entries count both the active caller and callers waiting for the same key.
@@ -33,9 +47,15 @@ class VoiceEngine:
     def prepare_text(self, text: str) -> str:
         if not isinstance(text, str):
             raise ValueError("voice_text_must_be_text")
-        clean = text.strip()
+        clean = text.replace("\\r\\n", "\\n").replace("\\r", "\\n").strip()
         if len(clean) > self.MAX_TEXT_CHARS:
             raise ValueError("voice_text_too_long")
+        # Preserve punctuation and paragraph pauses; remove only unsafe controls.
+        clean = "".join(char for char in clean if char in "\\n\\t" or ord(char) >= 32)
+        clean = clean.replace("\\t", " ")
+        clean = re.sub(r" *\\n *", "\\n", clean)
+        clean = re.sub(r"\\n{3,}", "\\n\\n", clean)
+        clean = re.sub(r" {2,}", " ", clean)
         for symbol, spoken in self.SYMBOLS.items():
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
