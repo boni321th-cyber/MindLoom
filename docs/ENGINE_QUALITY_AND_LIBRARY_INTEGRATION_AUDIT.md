@@ -646,3 +646,12 @@ returns a null bearing at the antipodal singularity while retaining a bearing
 for nearby, non-antipodal points. Regression tests verify both cases and the
 half-circumference distance. The distance remains a spherical-Earth
 approximation, not a WGS84 ellipsoidal result.
+
+
+The antipodal follow-up also exposed the conditioning limit of the haversine
+intermediate near 180 degrees: for a near-antipodal pair it could round to
+exactly one and incorrectly classify the bearing as undefined. The spherical
+central angle now uses the vector cross-product norm and dot product with
+`atan2`, retaining angular resolution near antipodes while preserving the
+undefined-bearing rule at the exact singularity. The near-antipodal regression
+case now exercises this stable formulation.
