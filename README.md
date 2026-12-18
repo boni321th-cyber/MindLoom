@@ -1103,3 +1103,8 @@ force sign-out.
 ## Business unit-economics validation hardening (2026-12-18)
 
 The Business & Management `unit_economics` capability now rejects fractional customer counts. `new_customers` represents a count of distinct customers, so only positive integer-valued counts are accepted before CAC, simplified LTV:CAC and payback calculations. Regression coverage checks that fractional values fail closed. This validates the input contract; it does not make the simplified model a forecast or investment recommendation.
+
+
+## Geography coordinate input hardening (2026-12-18)
+
+Great-circle distance and spherical polygon calculations now reject coordinate strings and booleans instead of silently coercing them to numbers. Latitude and longitude must be actual finite numeric inputs within their valid ranges. Tests cover malformed distance and polygon payloads. The calculations remain spherical approximations and do not claim ellipsoidal geodesic precision or full GIS topology validation.
