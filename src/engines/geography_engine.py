@@ -48,6 +48,70 @@ def _distance(payload: dict) -> dict:
         return {"ok": False, "error": "invalid_geographic_coordinates"}
 
 
+def _coordinate_degrees(lat: object, lon: object) -> tuple[float, float]:
+    _coordinate(lat, lon)  # shared strict type, finite and range validation
+    return float(lat), float(lon)
+
+
+def _ellipsoidal_distance(payload: dict) -> dict:
+    try:
+        from geographiclib.geodesic import Geodesic
+    except ImportError:
+        return {"ok": False, "error": "geographiclib_not_installed",
+                "dependency": "requirements-optional/geospatial.txt"}
+    try:
+        lat1, lon1 = _coordinate_degrees(payload["lat1"], payload["lon1"])
+        lat2, lon2 = _coordinate_degrees(payload["lat2"], payload["lon2"])
+        result = Geodesic.WGS84.Inverse(lat1, lon1, lat2, lon2)
+        distance = float(result["s12"])
+        bearing = float(result["azi1"]) % 360 if distance > 1e-9 else None
+        if not math.isfinite(distance) or (bearing is not None and not math.isfinite(bearing)):
+            raise ValueError("non_finite_geodesic_result")
+        return {
+            "ok": True, "geodesic_distance_m": distance,
+            "geodesic_distance_km": distance / 1000,
+            "initial_bearing_deg": bearing,
+            "model": "WGS84 ellipsoidal geodesic (GeographicLib / Karney algorithm)",
+        }
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_geographic_coordinates"}
+
+
+def _ellipsoidal_polygon_area(payload: dict) -> dict:
+    try:
+        from geographiclib.geodesic import Geodesic
+    except ImportError:
+        return {"ok": False, "error": "geographiclib_not_installed",
+                "dependency": "requirements-optional/geospatial.txt"}
+    try:
+        points = payload["coordinates"]
+        if not isinstance(points, (list, tuple)) or len(points) < 3 or len(points) > 10000:
+            raise ValueError("invalid_vertex_count")
+        if any(not isinstance(point, (list, tuple)) or len(point) != 2 for point in points):
+            raise ValueError("each_vertex_must_be_lat_lon_pair")
+        coords = [_coordinate_degrees(point[0], point[1]) for point in points]
+        if coords[0] == coords[-1]:
+            coords = coords[:-1]
+        if len(set(coords)) < 3 or any(a == b for a, b in zip(coords, coords[1:])):
+            raise ValueError("polygon_requires_three_distinct_adjacent_vertices")
+        polygon = Geodesic.WGS84.Polygon()
+        for latitude, longitude in coords:
+            polygon.AddPoint(latitude, longitude)
+        vertex_count, perimeter_m, signed_area_m2 = polygon.Compute(False, True)
+        area = abs(float(signed_area_m2))
+        if (vertex_count < 3 or not all(math.isfinite(float(v))
+                for v in (perimeter_m, signed_area_m2, area)) or area <= 1e-6):
+            raise ValueError("degenerate_polygon")
+        return {
+            "ok": True, "area_m2": area, "area_km2": area / 1_000_000,
+            "perimeter_m": float(perimeter_m),
+            "model": "WGS84 ellipsoidal polygon area (GeographicLib)",
+            "limitations": "Self-intersections are accumulated algebraically by GeographicLib; this is not a polygon topology validator.",
+        }
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        return {"ok": False, "error": "invalid_polygon_coordinates"}
+
+
 def _polygon_area(payload: dict) -> dict:
     try:
         points = payload["coordinates"]
@@ -90,6 +154,12 @@ class GeographyEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "spherical_polygon_area", "Calculate the area of a geographic polygon",
             lambda: _polygon_area, ("coordinates",), version="1.0.0"))
+        self.declare_capability(CapabilitySpec(
+            "ellipsoidal_geodesic_distance", "Calculate WGS84 ellipsoidal distance and initial bearing",
+            lambda: _ellipsoidal_distance, ("lat1", "lon1", "lat2", "lon2"), version="1.0.0"))
+        self.declare_capability(CapabilitySpec(
+            "ellipsoidal_polygon_area", "Calculate geographic polygon area on the WGS84 ellipsoid",
+            lambda: _ellipsoidal_polygon_area, ("coordinates",), version="1.0.0"))
 
 
 def create_engine() -> GeographyEngine:
