@@ -405,3 +405,43 @@ levels must be numeric JSON values rather than coerced strings/booleans.
 New regression coverage exercises all these cases. The tests establish the
 specific error-handling and output-finiteness contracts only; they do not
 validate all numerical stability limits or replace specialist review.
+
+
+## 1,000-case deterministic numerical regression expansion (2026-12-18)
+
+### Test design
+
+The existing 200-case regression suite was retained. An additional 1,000
+individually discoverable `unittest` methods were added to the same test module,
+with 50 distinct parameter scenarios for each of 20 actual capabilities.
+
+| Subject / area | Capability | Cases |
+|---|---|---:|
+| Statistics | Descriptive statistics, frequency table, Pearson correlation | 150 |
+| Physics | Linear kinematics, work-energy, ideal projectile motion | 150 |
+| Electronics | Ohm's law | 50 |
+| Astronomy | Kepler orbital-period scaling | 50 |
+| Geography | Equatorial great-circle distance | 50 |
+| Accounting & Finance | Financial ratios, straight-line depreciation | 100 |
+| Business Management | Break-even analysis, discounted cash flow | 100 |
+| Engineering | Axial member, simply supported beam, thermal expansion | 150 |
+| Political Science | Voter turnout and ballot accounting | 50 |
+| Psychology | Z-score standardization | 50 |
+| Sociology & Anthropology | Gini coefficient, Shannon diversity | 100 |
+| **Total** | **20 capabilities** | **1,000** |
+
+### Oracle quality
+
+The cases check independently recomputed equations, exact count identities,
+statistical invariants, scale laws, dimensional outputs and numerical
+conservation properties. Examples include positive/negative perfect Pearson
+correlation, the Kepler (a^{3/2}) scaling law, equatorial arc distance,
+period-by-period NPV discounting, beam deflection, unit-variance z-scores and
+independent Gini/Shannon formulae. Each generated scenario becomes a separate
+test method, so failures identify the exact capability and parameter case.
+
+These are deterministic software regression checks, not 1,000 independent
+real-world experiments, not full subject-curriculum coverage, and not evidence
+of measured student learning gains. Several physical models explicitly retain
+their idealized assumptions (e.g. no projectile air resistance and linear
+elastic beam/member behaviour). The existing 200-case suite remains intact.
