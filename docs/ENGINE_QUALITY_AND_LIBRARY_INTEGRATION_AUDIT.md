@@ -685,3 +685,7 @@ The formula parser used Unicode-aware character predicates for element capitaliz
 ## Statistics t-test effect-size stability (2026-12-18)
 
 A source review found that the one-sample t-test recomputed sample standard deviation by directly squaring raw deviations, despite the descriptive-statistics path already using scaled variance. This could overflow for large finite samples and incorrectly fail the effect-size calculation. The t-test now normalizes deviations before squaring and computes Cohen's d using scaled mean terms to avoid an unnecessary subtraction overflow. Non-finite derived results remain rejected. No tests were added for this change, per the user's instruction; CI validation is pending.
+
+## Shared subject-knowledge ingestion resource bounds (2026-12-18)
+
+A cross-engine resource audit found that the 1,000-record per-call limit and 200,000-character per-passage limit did not bound cumulative memory: repeated calls could grow the in-memory store without a total passage or text budget, and a single PDF ingestion could stage a large extracted-page batch before storage. Added a 5,000,000-character per-batch limit, a 10,000-passage per-engine cap, and a 50,000,000-character per-engine stored-text cap, enforced while holding the knowledge lock. PDF page extraction is also bounded before staging. This is a process-local memory bound, not persistent storage, tenant isolation, or a substitute for deployment-level quotas. No tests were added, per user instruction; existing CI is required to validate the change.
