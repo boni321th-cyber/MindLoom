@@ -141,6 +141,24 @@ class ChemistryFormulaValidationTests(unittest.TestCase):
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["error"], "cantera_invalid_result")
 
+    def test_native_cantera_equilibrium_when_optional_dependency_is_installed(self):
+        try:
+            import cantera  # noqa: F401
+        except ImportError:
+            self.skipTest("Cantera optional native dependency is not installed")
+
+        result = self.engine.execute("chemical_equilibrium", {
+            "temperature_k": 1000,
+            "pressure_atm": 1,
+            "composition": "H2:2,O2:1",
+            "mechanism": "h2o2.yaml",
+        })["result"]
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["tool"], "Cantera")
+        self.assertAlmostEqual(result["temperature_k"], 1000, places=6)
+        self.assertAlmostEqual(result["pressure_pa"], 101325, places=3)
+        self.assertAlmostEqual(sum(result["mole_fractions"].values()), 1.0, places=6)
+
     def test_cantera_rejects_oversized_composition_before_optional_import(self):
         result = self.engine.execute("chemical_equilibrium", {
             "temperature_k": 300,
