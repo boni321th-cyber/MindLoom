@@ -61,3 +61,14 @@ A capability is not complete merely because it returns `ok: true`. Every additio
 ## Validation caveats
 
 This report is a source-level audit plus the branch's CI results. It does not claim production deployment, full scientific validation of every capability, factual accuracy of AI lessons, or measured learning gains.
+
+## Voice engine reliability follow-up (2026-12-18)
+
+A targeted production-path review found that unknown language labels silently
+selected the English voice and that the per-content lock dictionary retained
+one lock for every unique narration indefinitely. The adapter now validates
+supported Bengali/English aliases, rejects non-text and over-12,000-character
+narration before network work, and reference-counts per-key locks so idle entries
+are removed. Regression coverage exercises malformed inputs, language routing
+and cleanup across distinct narration keys. External pronunciation and real
+browser/device audio quality still require separate evaluation.
