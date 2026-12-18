@@ -1301,3 +1301,9 @@ not mean the Vercel production deployment is live.
 - Number-system conversion no longer stringifies arbitrary numeral payloads; bases must be bounded string/integer identifiers and booleans are rejected.
 - Boolean truth-table operators must be text; arbitrary objects and booleans are no longer coerced into operator strings.
 - No new tests were added for this correction, per the requested workflow. Existing CI validation is pending.
+
+
+### Chemistry formula grammar hardening (2026-12-18)
+
+- Formula parsing now rejects non-ASCII characters before applying element-symbol and subscript grammar, preventing Unicode lookalikes/digit classes from being interpreted inconsistently.
+- No new tests were added for this correction, per the requested workflow; existing CI validation is pending.
