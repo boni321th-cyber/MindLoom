@@ -7,3 +7,13 @@
 - The synchronous `generate_voice(text, lang)` interface is retained for existing callers.
 
 Limitations: Edge-TTS requires network access and provider availability. A timed-out daemon worker may finish after the caller returns; its temporary file is not promoted to the cache. Locks are process-local, not distributed across multiple workers.
+
+
+## Natural narration quality update (2026-12-18)
+
+- Backend Bengali default changed from the India-locale `bn-IN-TanishaaNeural` to Bangladesh-locale `bn-BD-NabanitaNeural`. `MINDLOOM_BN_VOICE` may select the supported Bangladesh male voice `bn-BD-PradeepNeural` or the explicitly allowed India variants; `MINDLOOM_EN_VOICE` supports the documented English allowlist. Unsupported configured voice names fail at startup rather than silently selecting another accent.
+- Removed the forced `+3Hz` pitch, which can make speech sound unnaturally bright; backend generation now uses neutral rate, pitch and volume.
+- Browser speech previously forced `rate = 0.88` and selected the first voice with a matching two-letter language prefix. It now uses native rate/pitch/volume, prefers an exact locale match (`bn-BD` / `en-US`), and falls back to the language family only if necessary.
+- Browser and backend text normalization preserve paragraph breaks and sentence punctuation for more natural pauses. The lesson-generation prompt now explicitly requests warm, conversational teacher speech rather than written-prose phrasing.
+- Updated only the two existing default-voice assertions; no new test cases were added.
+- Voice choice and prosody are materially improved, but perceived naturalness still depends on the playback device/browser voice inventory and provider audio. Human listening review on target Android, desktop and mobile browsers remains necessary before claiming production voice quality.
