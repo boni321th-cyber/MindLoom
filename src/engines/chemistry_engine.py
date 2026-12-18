@@ -172,18 +172,28 @@ def _chempy(p:dict[str,Any])->dict[str,Any]:
         return {"ok": False, "error": "reaction_balance_failed", "detail": str(exc)[:160]}
 
 def _cantera(p:dict[str,Any])->dict[str,Any]:
-    if isinstance(p.get("temperature_k"), bool) or isinstance(p.get("pressure_atm"), bool):
+    # Validate the public JSON contract before importing the optional native
+    # dependency, so malformed inputs fail consistently on every deployment.
+    raw_temperature = p.get("temperature_k")
+    raw_pressure = p.get("pressure_atm")
+    raw_composition = p.get("composition")
+    mechanism = p.get("mechanism", "gri30.yaml")
+    if (isinstance(raw_temperature, bool) or not isinstance(raw_temperature, (int, float))
+            or isinstance(raw_pressure, bool) or not isinstance(raw_pressure, (int, float))
+            or not isinstance(raw_composition, str) or not isinstance(mechanism, str)):
         return {"ok": False, "error": "invalid_thermodynamic_state"}
+    temperature = float(raw_temperature)
+    pressure = float(raw_pressure)
+    composition = raw_composition.strip()
+    mechanism = mechanism.strip()
+    if (not math.isfinite(temperature) or not math.isfinite(pressure)
+            or temperature <= 0 or pressure <= 0 or not composition
+            or len(composition) > 1000):
+        return {"ok": False, "error": "invalid_thermodynamic_state"}
+    if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
+        return {"ok": False, "error": "unsupported_builtin_mechanism"}
     try:
         import cantera as ct
-        mechanism = str(p.get("mechanism", "gri30.yaml")).strip()
-        if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
-            return {"ok": False, "error": "unsupported_builtin_mechanism"}
-        temperature = float(p["temperature_k"])
-        pressure = float(p["pressure_atm"])
-        composition = str(p["composition"]).strip()
-        if not math.isfinite(temperature) or not math.isfinite(pressure) or temperature <= 0 or pressure <= 0 or not composition:
-            raise ValueError("invalid_thermodynamic_state")
         gas=ct.Solution(mechanism)
         gas.TPX=temperature,pressure*ct.one_atm,composition
         gas.equilibrate("TP")
