@@ -1411,3 +1411,5 @@ not mean the Vercel production deployment is live.
 
 
 - Voice narration now expands mathematical operators using the selected speech language: English lessons speak English operator names; Bangla lessons use Bangla names. Bangla pronunciation substitutions no longer alter English narration.
+
+- **LessonPlayer audio lifecycle:** Removed a redundant per-step AudioContext.decodeAudioData() pass that duplicated the MP3 in memory and could leave an AudioContext open when decoding failed. The existing media element duration/loadedmetadata path already drives synchronized writing progress, so narration playback no longer needs a second decoder or per-step context allocation.
