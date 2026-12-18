@@ -1050,3 +1050,15 @@ See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`,
 `docs/LEARNING_LIBRARY_CATALOG.md` for evidence, capability scope, known
 duplication candidates and the next engineering priorities.
 
+## Voice engine reliability hardening (2026-12-18)
+
+The Edge-TTS adapter now rejects unsupported language labels instead of silently
+routing them to English, validates narration text as actual text, and caps each
+narration input at 12,000 characters before provider work begins. Explicit
+Bengali and English locale aliases remain supported. Per-cache-key coordination
+locks now use waiter/active-user reference counts and are removed after the last
+caller exits, preventing unbounded lock-registry growth across unique narration
+requests. Regression tests cover unsupported languages, malformed and oversized
+text, supported locale aliases, and cleanup after 25 distinct cache keys.
+These checks validate input handling and local coordination; they do not claim
+natural-sounding speech, provider availability, or physical-device playback.
