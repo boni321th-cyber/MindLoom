@@ -106,8 +106,12 @@ def break_even_analysis(p: dict[str, Any]) -> dict[str, Any]:
         units_exact = fixed / contribution
         units = math.ceil(units_exact)
         revenue = units * price
+        margin_ratio = contribution / price
+        if not all(math.isfinite(value) for value in (
+                contribution, units_exact, revenue, margin_ratio)):
+            raise ValueError("derived_result_not_finite")
         return {"ok": True, "contribution_per_unit": contribution,
-                "contribution_margin_ratio": contribution / price,
+                "contribution_margin_ratio": margin_ratio,
                 "break_even_units_exact": units_exact, "break_even_units_whole": units,
                 "break_even_revenue_at_whole_units": revenue,
                 "assumption": "Constant price and unit variable cost; one product; no capacity, tax, financing or demand constraint.",
