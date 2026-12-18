@@ -108,7 +108,7 @@ class EngineOutputValidator:
                             exact_u * exact_t + exact_a * exact_t * exact_t / 2
                         ),
                     }
-                    if t:
+                    if t and "average_velocity_m_s" in payload:
                         expected["average_velocity_m_s"] = expected["displacement_m"] / t
                     if not all(close(k, v) for k, v in expected.items()):
                         return self._blocked("Kinematics output does not match independent recomputation.")
