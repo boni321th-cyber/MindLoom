@@ -287,3 +287,24 @@ Earth-orbit period against an independent reference value. No external library
 was added: these compact equations do not benefit from introducing a heavy
 dependency. The calculations remain a Newtonian two-body period and ideal DC
 Ohm's law, not complete astronomy or electronics simulation engines.
+
+
+## Browser narration and board-step timing correction (2026-12-18)
+
+A review of the actual Next.js workspace found that browser speech and board
+progression ran on independent clocks: the board advanced after a fixed
+2.2-second interval regardless of narration length. This could interrupt a
+long utterance and move the visible board before the student heard the
+complete explanation. The fixed interval is removed for browsers with
+SpeechSynthesis support; the next step is now activated by the current
+utterance's `onend` event. The selected pace adjusts the utterance rate, stale
+callbacks are invalidated during cleanup, and provider errors stop playback
+with visible feedback. Unsupported browsers retain a bounded, text-length
+fallback delay.
+
+The existing browser test suite validates the separate speech-controller
+helper and language mapping, not the full React component or real audio
+hardware. CI's Next.js build verifies the changed component compiles; actual
+Bengali/English voice quality, pause/resume edge cases and mobile browser
+behaviour remain manual QA requirements. This change improves timing
+synchronization; it does not add a handwriting-stroke renderer.
