@@ -162,7 +162,7 @@ class GeographyEngine(SourceGroundedSubjectEngine):
             reviewer_authorizer=reviewer_authorizer,
         )
         self.declare_capability(CapabilitySpec(
-            "great_circle_distance", "Calculate spherical great-circle distance and initial bearing",
+            "great_circle_distance", "Calculate spherical great-circle distance and initial bearing using a stable vector-angle formulation",
             lambda: _distance, ("lat1", "lon1", "lat2", "lon2"), version="1.0.0"))
         self.declare_capability(CapabilitySpec(
             "spherical_polygon_area", "Calculate the area of a geographic polygon",
