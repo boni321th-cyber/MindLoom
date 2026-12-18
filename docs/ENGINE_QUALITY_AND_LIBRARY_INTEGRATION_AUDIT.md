@@ -815,3 +815,7 @@ The period helper accepts semi-major axis and central mass only and therefore ev
 ## Chemistry formula expansion resource bound (2026-12-18)
 
 Review found that each subscript was individually limited, but nested groups could multiply those values repeatedly. A short formula could therefore expand into very large arbitrary-precision atom counts before the stoichiometric matrix reached SymPy. Added a shared accumulation guard limiting the total expanded atom count across all elements to 1,000,000; it applies both to direct element counts and nested group expansion. No public result schema changed and no tests were added.
+
+## Statistics chi-square aggregation overflow (2026-12-18)
+
+Review of hypothesis-test aggregation found that individually finite observed/expected values could overflow ordinary `sum()` when computing goodness-of-fit totals. This could invalidate the total-equality tolerance check. Replaced those aggregations with `math.fsum`, explicitly reject non-finite totals before invoking SciPy, and apply the same finite-total guard to contingency-table sample-size metadata. No public result shape changed and no tests were added.
