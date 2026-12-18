@@ -1,8 +1,13 @@
-"""Unified Biology engine with data-independent sequence analysis tools.
+"""Unified Biology engine with a lazy Biopython sequence adapter.
 
 No organism catalogue, chapter list, topic bank or sample biological facts are bundled.
+Biopython is preferred when installed in the biology worker; a bounded standard-library
+fallback keeps the base API usable without loading optional native/scientific packages.
 """
 from __future__ import annotations
+
+from collections import Counter
+from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
@@ -21,26 +26,55 @@ def _normalise_sequence(value: object) -> str:
     return sequence
 
 
-def _sequence_analysis(payload: dict) -> dict:
+def _sequence_analysis(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         sequence = _normalise_sequence(payload.get("sequence"))
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
-    from collections import Counter
-    counts = Counter(sequence)
-    counts = {base: counts.get(base, 0) for base in "ACGTN"}
+
+    counts = {base: 0 for base in "ACGTN"}
+    counts.update(Counter(sequence))
     known = len(sequence) - counts["N"]
-    gc = ((counts["G"] + counts["C"]) / known * 100) if known else None
-    complement = str.maketrans("ACGTN", "TGCAN")
+
+    try:
+        import Bio
+        from Bio.Seq import Seq
+        from Bio.SeqUtils import gc_fraction
+    except ImportError:
+        complement = str.maketrans("ACGTN", "TGCAN")
+        complemented = sequence.translate(complement)
+        gc_percent = (
+            (counts["G"] + counts["C"]) / known * 100 if known else None
+        )
+        reverse_complement = complemented[::-1]
+        transcript = sequence.replace("T", "U")
+        tool = "Python standard-library fallback"
+        tool_version = None
+    else:
+        dna = Seq(sequence)
+        gc_percent = gc_fraction(sequence, ambiguous="remove") * 100 if known else None
+        complemented = str(dna.complement())
+        reverse_complement = str(dna.reverse_complement())
+        transcript = str(dna.transcribe())
+        tool = "Biopython"
+        tool_version = Bio.__version__
+
     return {
-        "ok": True, "length_bases": len(sequence), "base_counts": counts,
-        "known_bases": known, "ambiguous_bases": counts["N"],
-        "gc_percent_of_known_bases": round(gc, 6) if gc is not None else None,
-        "complement": sequence.translate(complement),
-        "reverse_complement": sequence.translate(complement)[::-1],
-        "rna_transcript": sequence.replace("T", "U"),
-        "assumptions": ["Input is treated as a DNA sequence; U is normalized to T.",
-                        "N denotes an unknown/ambiguous nucleotide and is excluded from GC percentage."],
+        "ok": True,
+        "length_bases": len(sequence),
+        "base_counts": counts,
+        "known_bases": known,
+        "ambiguous_bases": counts["N"],
+        "gc_percent_of_known_bases": round(gc_percent, 6) if gc_percent is not None else None,
+        "complement": complemented,
+        "reverse_complement": reverse_complement,
+        "rna_transcript": transcript,
+        "tool": tool,
+        "tool_version": tool_version,
+        "assumptions": [
+            "Input is treated as a DNA sequence; U is normalized to T.",
+            "N denotes an unknown/ambiguous nucleotide and is excluded from GC percentage.",
+        ],
     }
 
 
@@ -48,10 +82,10 @@ class BiologyEngine(SourceGroundedSubjectEngine):
     """One Biology engine; evidence-based knowledge plus reusable biological computation."""
 
     def __init__(self) -> None:
-        super().__init__("biology", "Biology", version="1.1.0")
+        super().__init__("biology", "Biology", version="1.2.0")
         self.declare_capability(CapabilitySpec(
-            "dna_sequence_analysis", "Validate and analyze a supplied DNA sequence",
-            lambda: _sequence_analysis, ("sequence",), version="1.0.0"))
+            "dna_sequence_analysis", "Validate and analyze a supplied DNA sequence with Biopython when available",
+            lambda: _sequence_analysis, ("sequence",), version="1.1.0"))
 
 
 def create_engine() -> BiologyEngine:
