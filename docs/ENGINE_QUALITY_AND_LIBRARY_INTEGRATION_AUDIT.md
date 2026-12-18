@@ -677,3 +677,7 @@ A review of linear demand/supply and midpoint price-elasticity calculations foun
 ## ICT input-boundary correction (2026-12-18)
 
 Source review found that base conversion stringified arbitrary numeral payloads and Boolean truth-table generation stringified arbitrary operator payloads. This could convert malformed objects or booleans into apparently valid input instead of rejecting the request. The conversion capability now requires a text numeral, accepts only string/integer base identifiers (excluding booleans), bounds base identifier length, and retains the supported-base allowlist. The truth-table capability now requires a text operator. No tests were added for this change, per the user's instruction; validation is pending the existing CI workflow.
+
+## Chemistry formula character-set hardening (2026-12-18)
+
+The formula parser used Unicode-aware character predicates for element capitalization and numeric subscripts. That allowed non-ASCII lookalike characters and digit classes to reach a grammar intended for conventional ASCII element symbols. Formula input is now rejected unless it is ASCII before parsing, keeping formula grammar deterministic across Python/platform locales and avoiding downstream parser disagreement. No tests were added for this change, per the user's instruction; CI validation is pending.
