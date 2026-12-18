@@ -1062,3 +1062,14 @@ requests. Regression tests cover unsupported languages, malformed and oversized
 text, supported locale aliases, and cleanup after 25 distinct cache keys.
 These checks validate input handling and local coordination; they do not claim
 natural-sounding speech, provider availability, or physical-device playback.
+
+## AI lesson normalization contract hardening (2026-12-18)
+
+The lesson normalizer now rejects non-text spoken narration, board content,
+draw types, source metadata and titles instead of silently converting arbitrary
+objects or numbers into plausible-looking teacher output. Legacy string board
+payloads remain supported for compatibility. Boolean graph-axis bounds are
+treated as invalid numeric input and replaced with finite defaults. Regression
+tests cover each malformed field and preserve the legacy board-text path. This
+is a structural safety improvement, not a factual-accuracy or teaching-quality
+claim.
