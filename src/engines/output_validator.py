@@ -56,10 +56,36 @@ def _finite_product(*values: float) -> float:
     return math.ldexp(mantissa, exponent)
 
 
-def _valid_step(step: Any) -> bool:
-    if not isinstance(step, dict) or not isinstance(step.get("say"), str) or not step["say"].strip():
+def _safe_structure(value: Any, depth: int = 0) -> bool:
+    """Bound every engine payload, including capabilities with custom checks."""
+    if depth > 8:
         return False
-    if "text" in step and not isinstance(step.get("text"), str):
+    if value is None or isinstance(value, (bool, int)):
+        return True
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, str):
+        return len(value) <= 2_000_000
+    if isinstance(value, dict):
+        return len(value) <= 256 and all(
+            isinstance(key, str) and len(key) <= 128
+            and _safe_structure(item, depth + 1)
+            for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple)):
+        return len(value) <= 10000 and all(
+            _safe_structure(item, depth + 1) for item in value
+        )
+    return False
+
+
+def _valid_step(step: Any) -> bool:
+    if (not isinstance(step, dict)
+            or not isinstance(step.get("say"), str)
+            or not step["say"].strip() or len(step["say"]) > 12000):
+        return False
+    if "text" in step and (
+            not isinstance(step.get("text"), str) or len(step["text"]) > 12000):
         return False
     graph = step.get("graph")
     if graph is not None:
@@ -67,22 +93,22 @@ def _valid_step(step: Any) -> bool:
             return False
         xs, ys = graph.get("xs"), graph.get("ys")
         if xs is not None or ys is not None:
-            if not isinstance(xs, list) or not isinstance(ys, list) or len(xs) != len(ys):
+            if (not isinstance(xs, list) or not isinstance(ys, list)
+                    or not 2 <= len(xs) <= 2000 or len(xs) != len(ys)
+                    or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                           or not math.isfinite(value) for value in xs + ys)):
                 return False
-            try:
-                if not all(math.isfinite(float(v)) for v in xs + ys):
-                    return False
-            except (TypeError, ValueError, OverflowError):
-                return False
-    return True
+    return _safe_structure(step)
 
 
 class EngineOutputValidator:
     """Validates output shape and performs narrowly-scoped deterministic checks."""
     def validate(self, capability: str, payload: dict[str, Any],
                  input_payload: dict[str, Any] | None = None) -> dict[str, Any]:
-        if not isinstance(payload, dict) or payload.get("ok") is not True:
+        if (not isinstance(payload, dict) or payload.get("ok") is not True):
             return self._blocked("Engine output must be a successful object.")
+        if not _safe_structure(payload):
+            return self._blocked("Engine output exceeds the bounded structural contract.")
         checks = []
         domain_checked = False
 
@@ -296,24 +322,7 @@ class EngineOutputValidator:
         else:
             if capability not in _SUBJECT_ENGINE_CAPABILITIES:
                 return self._blocked("No validation contract exists for this capability.")
-            def safe_structure(value, depth=0):
-                if depth > 8:
-                    return False
-                if value is None or isinstance(value, (bool, int)):
-                    return True
-                if isinstance(value, float):
-                    return math.isfinite(value)
-                if isinstance(value, str):
-                    return len(value) <= 2_000_000
-                if isinstance(value, dict):
-                    return len(value) <= 256 and all(
-                        isinstance(key, str) and len(key) <= 128 and safe_structure(item, depth + 1)
-                        for key, item in value.items()
-                    )
-                if isinstance(value, (list, tuple)):
-                    return len(value) <= 10000 and all(safe_structure(item, depth + 1) for item in value)
-                return False
-            if not safe_structure(payload):
+            if not _safe_structure(payload):
                 return self._blocked("Subject-engine output contains an invalid or non-finite structure.")
             checks.append("bounded_output_structure_and_finite_numeric_values")
         if domain_checked:
