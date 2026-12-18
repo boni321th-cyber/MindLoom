@@ -752,3 +752,8 @@ Reviewed chemistry thermodynamic input conversion, shared subject-knowledge retr
 4. **Malformed shared RAG adapter response:** subject-knowledge search projected persistent-store matches with unchecked dictionary indexing. It now validates the outer response, matches list, IDs, content type/size, source and review objects, and ignores malformed rows without crashing the in-memory evidence search.
 
 No new tests were added. Existing test files were inspected for compatibility; current CI results apply to the prior SHA only until new workflow runs complete. These are four concrete defects fixed, not a claim that 1,000 review cells or all engine weaknesses are complete.
+
+
+## Numerical edge-case follow-up (2026-12-18)
+
+A further statistics review found that Python's standard-library `statistics.median` overflows when averaging two same-sign finite values near the float limit (for example, `[1e308, 1e308]`), incorrectly producing infinity and causing an otherwise valid descriptive summary to fail. Replaced this path with a sorted midpoint calculation that uses a difference-based midpoint for same-sign values and half-sums for opposite-sign values. The rest of the descriptive-statistics contract and quartile convention remain unchanged. The now-unused standard-library median import was removed. No test cases were added; CI is pending for this source revision.
