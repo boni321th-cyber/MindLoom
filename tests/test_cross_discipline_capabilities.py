@@ -360,12 +360,15 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         result = self.run_tool("health_sports_science", "weekly_training_load_summary", {
             "daily_loads": values,
         })
-        expected_mean = sum(values) / 7
-        expected_sd = math.sqrt(sum((value - expected_mean) ** 2 for value in values) / 7)
+        scaled = [value / 1e154 for value in values]
+        scaled_mean = sum(scaled) / 7
+        expected_sd_scaled = math.sqrt(
+            sum((value - scaled_mean) ** 2 for value in scaled) / 7
+        )
         self.assertTrue(math.isfinite(result["population_standard_deviation"]), result)
         self.assertAlmostEqual(
             result["population_standard_deviation"] / 1e154,
-            expected_sd / 1e154,
+            expected_sd_scaled,
             places=12,
         )
 
