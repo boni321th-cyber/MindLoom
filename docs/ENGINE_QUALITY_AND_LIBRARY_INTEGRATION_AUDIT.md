@@ -920,3 +920,16 @@ No new tests, dummy engines, topic banks or fake benchmark scores were added. Ex
 ### Diagram cache integrity
 
 Cached diagram specifications are no longer trusted as prevalidated output. Cache reads are capped at 128 KiB and every decoded cache entry passes the same strict diagram schema validator as newly generated model output. Symlinked cache files are not followed, and cache writes use a temporary file followed by replacement. Cache failures degrade to fresh generation rather than returning unchecked cached structures. This is a local cache integrity boundary, not a substitute for factual review of generated diagrams.
+
+## Further cross-discipline and output-boundary hardening (2026-12-18)
+
+### Cross-discipline numerical stability and scaling
+
+- Discounted cash-flow NPV now uses `math.fsum` across the initial outflow and discounted periods to reduce cancellation error when positive and negative cash flows differ greatly in magnitude.
+- Chronology duplicate-date reporting now uses a single `Counter` pass after sorting rather than rescanning all events for every date. This makes duplicate detection linear in event count after ordering.
+
+### Universal engine-output resource boundary
+
+A weakness was found in the output validator: bounded structure validation was applied only to the generic fallback branch, so capabilities with custom checks (including graph lessons) could bypass the common payload limits. The validator now applies a shared recursive boundary before any capability-specific verification. It caps nesting, total nodes, aggregate text/key size, per-string size, collection lengths and integer bit length, and rejects non-finite floats and unsupported object types. Graph lesson steps also require bounded narration/text; optional x/y series must be matching numeric arrays of 2–2,000 finite non-boolean values. Domain-specific checks still run after the common structural gate.
+
+These changes improve numeric reliability and payload/resource safety; they do not turn structurally accepted outputs into independently verified facts. No new tests, fixtures, dummy engines or fabricated benchmark scores were added. CI remains the regression gate.
