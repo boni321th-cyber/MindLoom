@@ -1006,6 +1006,7 @@ connectivity or user permissions.
 ## Guest access (no sign-in)
 
 MindLoom allows visitors to generate AI lessons without creating an account or signing in. Guest lessons are processed through the public lesson endpoint and are not associated with a student profile. Student-specific progress, mastery tracking, saved learning history, and authenticated assessment submission remain available only after sign-in. Do not enter personal or sensitive information into guest prompts; guest lesson history is not guaranteed to persist.
+
 ## Astronomy and Electronics strict numeric contracts (2026-12-18)
 
 A cross-engine audit found that the Kepler orbital-period and Ohm's-law
