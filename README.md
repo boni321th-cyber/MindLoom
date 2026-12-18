@@ -1321,3 +1321,9 @@ not mean the Vercel production deployment is live.
 - Added per-batch (5M characters), per-engine passage-count (10,000), and per-engine stored-text (50M characters) limits to prevent unbounded in-memory growth across repeated ingestion calls.
 - PDF extracted-page batches are bounded before staging; these process-local limits do not replace persistent storage or tenant/deployment quotas.
 - No new tests were added, per instruction. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### Reviewer authorization race correction (2026-12-18)
+
+- A passage review is no longer committed if its authorizer was replaced or revoked while the authorization callback was executing.
+- The active policy identity is rechecked under the knowledge lock before review state changes. No new tests were added, per instruction.
