@@ -8,9 +8,22 @@ from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _convert(p: dict[str, Any]) -> dict[str, Any]:
-    raw, source, target = str(p.get("value", "")).strip(), str(p.get("source_base", "")).strip(), str(p.get("target_base", "")).strip()
+    raw_value = p.get("value")
+    raw_source, raw_target = p.get("source_base"), p.get("target_base")
     try:
+        # The numeral itself must remain text: stringifying lists, booleans or
+        # arbitrary objects can turn malformed API payloads into valid digits.
+        if not isinstance(raw_value, str):
+            raise ValueError
+        if any(isinstance(base, bool) or not isinstance(base, (str, int))
+               for base in (raw_source, raw_target)):
+            raise ValueError
+        raw = raw_value.strip()
         if not raw or len(raw) > 4096:
+            raise ValueError
+        source = str(raw_source).strip()
+        target = str(raw_target).strip()
+        if len(source) > 2 or len(target) > 2:
             raise ValueError
         a, b = int(source), int(target)
         if a not in (2, 8, 10, 16) or b not in (2, 8, 10, 16): raise ValueError
@@ -28,7 +41,10 @@ def _convert(p: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "invalid_number_or_base", "supported_bases": [2,8,10,16]}
 
 def _truth(p: dict[str, Any]) -> dict[str, Any]:
-    op=str(p.get("operator","")).upper()
+    raw_operator = p.get("operator")
+    if not isinstance(raw_operator, str):
+        return {"ok":False,"error":"unsupported_operator"}
+    op = raw_operator.strip().upper()
     if op not in ("AND","OR","NOT","XOR","NAND","NOR","XNOR"):
         return {"ok":False,"error":"unsupported_operator"}
     rows=[]
