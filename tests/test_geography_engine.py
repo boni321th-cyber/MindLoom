@@ -14,7 +14,8 @@ class GeographyEngineTests(unittest.TestCase):
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
         self.assertEqual(self.engine.coverage()["pending_passages"], 0)
         self.assertEqual({item["capability_id"] for item in self.engine.capability_manifest()},
-                         {"knowledge_search", "domain_query", "great_circle_distance", "spherical_polygon_area"})
+                         {"knowledge_search", "domain_query", "great_circle_distance", "spherical_polygon_area",
+                          "ellipsoidal_geodesic_distance", "ellipsoidal_polygon_area"})
 
     def test_coordinate_calculation_capabilities_do_not_seed_knowledge(self):
         distance = self.engine.execute("great_circle_distance", {
@@ -34,6 +35,38 @@ class GeographyEngineTests(unittest.TestCase):
         })
         self.assertFalse(invalid_area["result"]["ok"])
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
+
+    def test_wgs84_inverse_matches_published_geographiclib_reference(self):
+        result = self.engine.execute("ellipsoidal_geodesic_distance", {
+            "lat1": -41.32, "lon1": 174.81, "lat2": 40.96, "lon2": -5.50,
+        })
+        self.assertTrue(result["ok"], result)
+        payload = result["result"]
+        self.assertAlmostEqual(payload["geodesic_distance_m"], 19959679.267, places=2)
+        self.assertAlmostEqual(payload["initial_bearing_deg"], 161.067669986, places=6)
+        self.assertIn("WGS84", payload["model"])
+
+    def test_wgs84_polygon_area_is_invariant_to_winding_and_ring_closure(self):
+        ring = [[0, 0], [0, 1], [1, 1], [1, 0]]
+        baseline = self.engine.execute("ellipsoidal_polygon_area", {"coordinates": ring})
+        reverse = self.engine.execute("ellipsoidal_polygon_area", {"coordinates": list(reversed(ring))})
+        closed = self.engine.execute("ellipsoidal_polygon_area", {"coordinates": ring + [ring[0]]})
+        self.assertTrue(baseline["ok"], baseline)
+        self.assertTrue(reverse["ok"], reverse)
+        self.assertTrue(closed["ok"], closed)
+        expected = baseline["result"]["area_m2"]
+        self.assertGreater(expected, 12_000_000_000)
+        self.assertLess(expected, 13_000_000_000)
+        self.assertAlmostEqual(reverse["result"]["area_m2"], expected, delta=0.01)
+        self.assertAlmostEqual(closed["result"]["area_m2"], expected, delta=0.01)
+        self.assertGreater(baseline["result"]["perimeter_m"], 400_000)
+
+    def test_wgs84_geodesic_rejects_coerced_coordinates(self):
+        for value in ("0", True, float("inf")):
+            result = self.engine.execute("ellipsoidal_geodesic_distance", {
+                "lat1": value, "lon1": 0, "lat2": 1, "lon2": 1,
+            })
+            self.assertFalse(result["result"]["ok"], result)
 
     def test_ingestion_requires_traceable_source_and_explicit_id(self):
         result = self.engine.ingest_source_passages([
