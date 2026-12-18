@@ -280,13 +280,16 @@ def validate_benchmark_coverage(registered_subjects, case_map):
     for subject in sorted(covered - registered):
         errors.append(f"unregistered_subject:{subject}")
     for subject, questions in case_map.items():
-        if not isinstance(questions, (list, tuple)) or len(questions) < 6:
+        if not isinstance(questions, (list, tuple)):
+            errors.append(f"invalid_prompt_collection:{subject}")
+            continue
+        if len(questions) < 6:
             errors.append(f"insufficient_prompt_coverage:{subject}")
             continue
         normalized = [
             question.strip().casefold()
             for question in questions
-            if isinstance(question, str) and question.strip()
+            if isinstance(question, str) and question.strip() and len(question) <= 1000
         ]
         if len(normalized) != len(questions):
             errors.append(f"invalid_prompt_text:{subject}")
