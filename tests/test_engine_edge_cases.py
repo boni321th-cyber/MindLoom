@@ -100,6 +100,17 @@ class EngineEdgeCaseRegressionTests(unittest.TestCase):
                     "provide_exactly_two_finite_values_and_positive_resistance",
                 )
 
+    def test_electronics_rejects_integer_values_outside_float_range(self):
+        engine = ElectronicsEngine()
+        result = engine.execute("ohms_law", {
+            "voltage_v": 10 ** 10000, "current_a": 2, "resistance_ohm": None,
+        })["result"]
+        self.assertFalse(result["ok"])
+        self.assertEqual(
+            result["error"],
+            "provide_exactly_two_finite_values_and_positive_resistance",
+        )
+
     def test_electronics_accepts_positive_derived_resistance(self):
         engine = ElectronicsEngine()
         result = engine.execute("ohms_law", {
@@ -125,6 +136,13 @@ class EngineEdgeCaseRegressionTests(unittest.TestCase):
                 result = engine.execute("kepler_orbital_period", payload)["result"]
                 self.assertFalse(result["ok"])
                 self.assertEqual(result["error"], "invalid_semi_major_axis_or_central_mass")
+
+    def test_astronomy_rejects_underflowed_zero_period(self):
+        result = AstronomyEngine().execute("kepler_orbital_period", {
+            "semi_major_axis_au": 1e-200, "central_mass_solar": 1.0,
+        })["result"]
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "invalid_semi_major_axis_or_central_mass")
 
     def test_astronomy_kepler_period_matches_solar_earth_reference(self):
         from src.engines.astronomy_engine import AstronomyEngine
