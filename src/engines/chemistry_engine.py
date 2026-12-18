@@ -187,8 +187,11 @@ def _cantera(p:dict[str,Any])->dict[str,Any]:
             or isinstance(raw_pressure, bool) or not isinstance(raw_pressure, (int, float))
             or not isinstance(raw_composition, str) or not isinstance(mechanism, str)):
         return {"ok": False, "error": "invalid_thermodynamic_state"}
-    temperature = float(raw_temperature)
-    pressure = float(raw_pressure)
+    try:
+        temperature = float(raw_temperature)
+        pressure = float(raw_pressure)
+    except (TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_thermodynamic_state"}
     composition = raw_composition.strip()
     mechanism = mechanism.strip()
     if (not math.isfinite(temperature) or not math.isfinite(pressure)
