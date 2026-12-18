@@ -308,3 +308,14 @@ hardware. CI's Next.js build verifies the changed component compiles; actual
 Bengali/English voice quality, pause/resume edge cases and mobile browser
 behaviour remain manual QA requirements. This change improves timing
 synchronization; it does not add a handwriting-stroke renderer.
+
+
+### Independent references for the Astronomy and Electronics checks
+
+- NASA NSSDC, *Earth Fact Sheet*: Earth's sidereal orbit period is listed as 365.256 days and its semi-major axis as approximately 1 AU. https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+- NASA Science, *Orbits and Kepler's Laws*: describes Kepler's third law and Newton's gravitational form of the orbital-period relationship. https://science.nasa.gov/solar-system/orbits-and-keplers-laws/
+- OpenStax, *Physics 19.1: Ohm's Law*: documents (V=IR), the volt/ampere/ohm units and the empirical limitation to ohmic materials. https://openstax.org/books/physics/pages/19-1-ohms-law
+
+The Earth–Sun test is a simplified two-body reference comparison, not an
+ephemeris validation. The electronics tool is an ideal DC resistor calculation,
+not a nonlinear or time-dependent circuit solver.
