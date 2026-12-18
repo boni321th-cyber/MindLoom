@@ -135,7 +135,45 @@ class EngineOutputValidator:
                         and math.isfinite(float(actual))
                         and math.isclose(float(actual), float(expected), rel_tol=1e-12, abs_tol=1e-12))
             try:
-                if capability == "linear_kinematics":
+                if capability == "dna_sequence_analysis":
+                    raw_sequence = input_payload.get("sequence")
+                    if not isinstance(raw_sequence, str) or not raw_sequence.isascii() or len(raw_sequence) > 4_000_000:
+                        return self._blocked("DNA sequence input is outside the independent verification contract.")
+                    sequence = "".join(raw_sequence.upper().split()).replace("U", "T")
+                    alphabet = "ACGTRYSWKMBDHVN"
+                    if not sequence or len(sequence) > 2_000_000 or any(base not in alphabet for base in sequence):
+                        return self._blocked("DNA sequence input is invalid for independent verification.")
+                    from collections import Counter
+                    counts = {base: 0 for base in alphabet}
+                    counts.update(Counter(sequence))
+                    known = sum(counts[base] for base in "ACGT")
+                    ambiguous = len(sequence) - known
+                    gc_percent = ((counts["G"] + counts["C"]) / known * 100) if known else None
+                    complement_map = str.maketrans(alphabet, "TGCAYRSWMKVHDBN")
+                    complement = sequence.translate(complement_map)
+                    expected_counts = counts
+                    if (payload.get("length_bases") != len(sequence)
+                            or type(payload.get("length_bases")) is not int
+                            or payload.get("base_counts") != expected_counts
+                            or type(payload.get("known_bases")) is not int
+                            or payload.get("known_bases") != known
+                            or type(payload.get("ambiguous_bases")) is not int
+                            or payload.get("ambiguous_bases") != ambiguous
+                            or payload.get("complement") != complement
+                            or payload.get("reverse_complement") != complement[::-1]
+                            or payload.get("rna_transcript") != sequence.replace("T", "U")):
+                        return self._blocked("DNA sequence output does not match independent recomputation.")
+                    actual_gc = payload.get("gc_percent_of_known_bases")
+                    if gc_percent is None:
+                        if actual_gc is not None:
+                            return self._blocked("GC percentage must be null when no canonical bases are present.")
+                    elif (isinstance(actual_gc, bool) or not isinstance(actual_gc, (int, float))
+                            or not math.isfinite(float(actual_gc))
+                            or not math.isclose(float(actual_gc), round(gc_percent, 6), rel_tol=1e-9, abs_tol=1e-9)):
+                        return self._blocked("GC percentage does not match independent recomputation.")
+                    checks.append("dna_sequence_analysis_recomputed")
+                    domain_checked = True
+                elif capability == "linear_kinematics":
                     from fractions import Fraction
                     u, a, t = (float(input_payload[k]) for k in
                                ("initial_velocity_m_s", "acceleration_m_s2", "time_s"))
