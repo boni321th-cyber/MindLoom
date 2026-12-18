@@ -24,8 +24,8 @@ class PhysicsPintAdapterTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["error"], "incompatible_or_invalid_units")
 
-    def test_pint_rejects_boolean_and_non_finite_values(self):
-        for value in (True, float("nan"), float("inf")):
+    def test_pint_rejects_boolean_non_finite_and_overflowing_values(self):
+        for value in (True, float("nan"), float("inf"), 10 ** 10000):
             with self.subTest(value=value):
                 result = self.engine.execute("unit_conversion", {
                     "value": value, "source_unit": "meter", "target_unit": "centimeter",
