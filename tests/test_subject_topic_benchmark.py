@@ -38,6 +38,15 @@ class SubjectTopicBenchmarkTests(unittest.TestCase):
         )
         self.assertIn("insufficient_prompt_coverage:biology", result)
 
+    def test_coverage_validator_rejects_non_list_prompt_collection(self):
+        result = validate_benchmark_coverage(["biology"], {"biology": "abcdef"})
+        self.assertIn("invalid_prompt_collection:biology", result)
+
+    def test_coverage_validator_rejects_oversized_prompt_text(self):
+        prompts = ["x" * 1001, "q2", "q3", "q4", "q5", "q6"]
+        result = validate_benchmark_coverage(["biology"], {"biology": prompts})
+        self.assertIn("invalid_prompt_text:biology", result)
+
     def test_coverage_validator_rejects_empty_and_duplicate_prompts(self):
         result = validate_benchmark_coverage(
             ["biology"],
