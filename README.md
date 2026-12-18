@@ -1463,3 +1463,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 
 - Goodness-of-fit totals and contingency-table sample totals now use `math.fsum` and reject non-finite totals before calling SciPy. Finite individual observations can otherwise overflow during ordinary summation and produce misleading total-matching checks or invalid sample-size metadata.
 - No tests were added; existing CI remains the regression gate.
+
+### Symbolic mathematics degree guard (2026-12-18)
+
+- The restricted equation parser now checks polynomial degree while evaluating multiplication, powers and addition/subtraction, rather than waiting until the complete expression is expanded. This prevents nested individually-valid powers from creating a very high-degree intermediate before the documented degree-four limit is applied.
+- The supported public scope remains real single-variable polynomial equations of degree one through four. No tests were added.
