@@ -1207,3 +1207,8 @@ representative or establish causation.
 ## Statistics probability API consistency (2026-12-18)
 
 SciPy discrete distributions now accept only their supported shape parameters plus location shift; the continuous-only `scale` parameter is rejected for discrete families at the API boundary. Added distribution invariants: binomial PMF sums to one, CDF is monotonic and reaches one, standard-normal CDF/survival are complementary and symmetric, and quantile/CDF round trips recover their input probabilities. These checks validate numerical API behavior for representative distributions, not every possible parameter combination or inferential assumption.
+
+
+### Latest verified CI snapshot — 2026-12-18
+
+At commit `d57a9526b731eb1dd15835fb90ee7244c32bdc65`, GitHub Actions passed **594 Python unit tests**, browser lesson voice tests, and the Next.js production build. The optional live Groq topic benchmark was skipped because it is a separate manual workflow. The subsequent audit-documentation-only commit does not change the tested application code.
