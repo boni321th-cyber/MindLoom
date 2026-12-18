@@ -446,6 +446,13 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
             "temperature_change_c": -20,
         })
 
+    def test_thermal_expansion_rejects_overflow_in_millimetre_output(self):
+        self.fail_tool("engineering", "thermal_expansion", {
+            "original_length_m": 1e308,
+            "linear_expansion_per_c": 1e-2,
+            "temperature_change_c": 1,
+        })
+
     def test_propositional_argument_validity_returns_counterexample(self):
         valid = self.run_tool("philosophy_ethics", "propositional_argument_validity", {
             "premises": ["A -> B", "A"], "conclusion": "B",
