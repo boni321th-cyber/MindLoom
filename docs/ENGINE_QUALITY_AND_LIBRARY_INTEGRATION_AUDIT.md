@@ -89,3 +89,17 @@ bounds graph-axis spans to 200 units. Graph payloads are rebuilt from the
 validated allowlist instead of forwarding arbitrary model-supplied keys.
 Dedicated tests cover these behaviours. This protects the graph handoff
 contract; it does not prove that the graph is pedagogically appropriate.
+
+## Authentication configuration and HTTP semantics follow-up (2026-12-18)
+
+Audit found a mismatch between `.env.example` and the browser client:
+the example documented `NEXT_SUPABASE_PUBLISHABLE_KEY`, while Next.js only
+exposes browser variables prefixed with `NEXT_PUBLIC_` and the client read
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The example and README now use the
+canonical browser variable; a browser-safe legacy
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` fallback is supported by the client and API.
+The API now preserves Supabase 401 as 401 and 403 as 403 instead of collapsing
+both into 401. Tests cover the verified Auth user lookup, malformed/missing
+Bearer tokens, absent user identity, key fallbacks and HTTP status semantics.
+No live Supabase credentials or production sign-in were available in this code
+audit, so deployed environment configuration still needs runtime verification.
