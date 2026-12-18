@@ -1249,3 +1249,12 @@ to avoid false overflow from intermediate cubing of a large but finite
 semi-major axis. The regression suite covers representable extreme-scale
 periods and the expected inverse-square-root scaling with central mass. See
 `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md` for the audit record.
+
+
+## Knowledge review integrity
+
+Persistent knowledge-document review now accepts only literal boolean
+decisions and bounded reviewer/rationale text. It also prevents a second review
+from changing document status after all chunks have already been reviewed,
+keeping document and chunk review state consistent. Regression tests are
+recorded in the engine quality audit.
