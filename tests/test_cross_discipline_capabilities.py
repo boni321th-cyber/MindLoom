@@ -482,13 +482,12 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
 
 
     def test_break_even_rejects_overflowing_revenue_output(self):
-        result = self.run_tool("business_management", "break_even_analysis", {
+        response = self.fail_tool("business_management", "break_even_analysis", {
             "fixed_cost": 1e308,
             "price_per_unit": 1e308,
             "variable_cost_per_unit": 5e307,
         })
-        self.assertFalse(result["ok"], result)
-        self.assertEqual(result["error"], "derived_result_not_finite")
+        self.assertEqual(response["result"]["error"], "derived_result_not_finite")
 
     def test_financial_ratios_preserve_negative_gross_margin(self):
         result = self.run_tool("accounting_finance", "financial_ratios", {
