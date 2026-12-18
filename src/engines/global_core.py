@@ -91,7 +91,17 @@ class GlobalCore:
         return _GLOBAL_AI_SUBJECTS
 
     def route(self, subject: str, capability: str, payload: dict[str, Any]) -> dict[str, Any]:
-        raw = str(subject or "").strip().lower()
+        if not isinstance(subject, str) or not subject.strip():
+            return {"ok": False, "status": "invalid_input",
+                    "error": "subject_must_be_non_empty_text"}
+        if not isinstance(capability, str) or not capability.strip():
+            return {"ok": False, "status": "invalid_input",
+                    "error": "capability_must_be_non_empty_text"}
+        if not isinstance(payload, dict):
+            return {"ok": False, "status": "invalid_input",
+                    "error": "payload_must_be_object"}
+        raw = subject.strip().lower()
+        capability_key = capability.strip().lower()
         key = _ALIASES.get(raw, raw)
         if key not in _CORE_ENGINE_FACTORIES:
             if key in _GLOBAL_AI_SUBJECTS:
@@ -101,8 +111,6 @@ class GlobalCore:
             return {"ok": False, "status": "unknown_subject",
                     "supported_subject_engines": list(self.subjects),
                     "global_ai_subjects": list(self.global_ai_subjects)}
-        if not isinstance(payload, dict):
-            return {"ok": False, "status": "invalid_input", "subject": key}
         with self._lock:
             engine = self._instances.get(key)
             if engine is None:
@@ -122,7 +130,7 @@ class GlobalCore:
                 except Exception as exc:
                     return {"ok": False, "status": "engine_load_failed",
                             "subject": key, "error": type(exc).__name__}
-        result = engine.execute(capability, payload)
+        result = engine.execute(capability_key, payload)
         return {"subject": key, "engine_version": engine.version, **result}
 
     def health(self) -> dict[str, Any]:
