@@ -1587,3 +1587,8 @@ The validator previously checked only equilibrium price/quantity and the numeric
 ### Market-equilibrium validator compatibility
 
 The independent market-equilibrium validator now preserves the established minimal output contract (equilibrium price and quantity) while validating every extended field whenever it is present. This avoids rejecting older/minimal valid callers but still independently checks demand/supply quantities, choke price and surplus fields returned by the current Economics engine. A missing optional field is not treated as proof that the omitted metric was computed; the check record therefore describes equilibrium recomputation, not complete surplus verification. Existing CI is used; no tests were added.
+
+
+### Biology output verification
+
+The output validator now independently normalizes the submitted DNA sequence and recomputes IUPAC base counts, canonical-base GC percentage, ambiguity count, complement, reverse complement and RNA transcript. The check uses bounded ASCII input and the standard-library translation/counting operations, so a successful Biopython adapter response is not trusted solely because it returned `ok: true`. This verifies sequence transformations, not biological interpretation or organism-specific claims. No tests were added.
