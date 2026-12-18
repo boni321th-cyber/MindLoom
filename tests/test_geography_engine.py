@@ -36,6 +36,23 @@ class GeographyEngineTests(unittest.TestCase):
         self.assertFalse(invalid_area["result"]["ok"])
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
 
+    def test_spherical_antipodal_bearing_is_undefined(self):
+        result = self.engine.execute("great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 180,
+        })
+        self.assertTrue(result["ok"], result)
+        self.assertAlmostEqual(result["result"]["great_circle_distance_km"],
+                               20015.114442, places=3)
+        self.assertIsNone(result["result"]["initial_bearing_deg"])
+
+    def test_near_antipodal_spherical_bearing_remains_defined(self):
+        result = self.engine.execute("great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 179.999999,
+        })
+        self.assertTrue(result["ok"], result)
+        self.assertIsNotNone(result["result"]["initial_bearing_deg"])
+        self.assertAlmostEqual(result["result"]["initial_bearing_deg"], 90.0, places=5)
+
     def test_wgs84_inverse_matches_published_geographiclib_reference(self):
         result = self.engine.execute("ellipsoidal_geodesic_distance", {
             "lat1": -41.32, "lon1": 174.81, "lat2": 40.96, "lon2": -5.50,
