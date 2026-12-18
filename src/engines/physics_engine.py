@@ -15,6 +15,20 @@ def _finite_measurements(values: list[Any]) -> tuple[float, ...]:
     return numbers
 
 
+def _finite_product(*values: float) -> float:
+    """Multiply finite floats without overflowing/underflowing intermediates."""
+    mantissa, exponent = 1.0, 0
+    for value in values:
+        if value == 0:
+            return 0.0
+        part, power = math.frexp(value)
+        mantissa *= part
+        exponent += power
+        mantissa, adjustment = math.frexp(mantissa)
+        exponent += adjustment
+    return math.ldexp(mantissa, exponent)
+
+
 def _projectile(p:dict[str,Any])->dict[str,Any]:
     try:
         raw_values = [p["speed_m_s"], p["angle_deg"], p.get("gravity_m_s2", 9.80665), p.get("initial_height_m", 0.0)]
@@ -63,8 +77,11 @@ def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
             raise ValueError
         if displacement < 0 or mass <= 0 or speed < 0:
             raise ValueError
-        work = force * displacement * math.cos(math.radians(angle))
-        kinetic = 0.5 * mass * speed * speed
+        # Combine exponents before materializing products. A naive
+        # left-to-right product can overflow before a small cosine or mass
+        # brings the mathematically correct final result back into range.
+        work = _finite_product(force, math.cos(math.radians(angle)), displacement)
+        kinetic = _finite_product(0.5, mass, speed, speed)
         if not math.isfinite(work) or not math.isfinite(kinetic):
             raise ValueError("derived_energy_result_not_finite")
         return {"ok": True, "work_j": work, "kinetic_energy_j": kinetic,
