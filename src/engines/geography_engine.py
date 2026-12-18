@@ -92,8 +92,9 @@ def _ellipsoidal_polygon_area(payload: dict) -> dict:
         coords = [_coordinate_degrees(point[0], point[1]) for point in points]
         if coords[0] == coords[-1]:
             coords = coords[:-1]
-        if len(set(coords)) < 3 or any(a == b for a, b in zip(coords, coords[1:])):
-            raise ValueError("polygon_requires_three_distinct_adjacent_vertices")
+        if len(set(coords)) < 3 or len(set(coords)) != len(coords) or any(
+                a == b for a, b in zip(coords, coords[1:])):
+            raise ValueError("polygon_vertices_must_be_unique_and_non_adjacent")
         polygon = Geodesic.WGS84.Polygon()
         for latitude, longitude in coords:
             polygon.AddPoint(latitude, longitude)
@@ -123,8 +124,9 @@ def _polygon_area(payload: dict) -> dict:
         if coords[0] != coords[-1]:
             coords.append(coords[0])
         vertices = coords[:-1]
-        if len(set(vertices)) < 3 or any(a == b for a, b in zip(coords, coords[1:])):
-            raise ValueError("polygon_requires_three_distinct_adjacent_vertices")
+        if len(set(vertices)) < 3 or len(set(vertices)) != len(vertices) or any(
+                a == b for a, b in zip(coords, coords[1:])):
+            raise ValueError("polygon_vertices_must_be_unique_and_non_adjacent")
         total = 0.0
         for (lat1, lon1), (lat2, lon2) in zip(coords, coords[1:]):
             delta_lon = (lon2 - lon1 + math.pi) % (2 * math.pi) - math.pi
