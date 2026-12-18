@@ -772,3 +772,7 @@ No new tests were added. CI is pending for these revisions.
 ## Language-aware narration correction (2026-12-18)
 
 Found a cross-language voice defect: backend symbol expansion always substituted Bengali words, even when the selected voice was English. Thus English narration containing equations could switch into Bengali for operators (for example, `x = 2`), damaging pronunciation and language consistency. `prepare_text` now accepts the selected language and uses separate Bengali/English operator vocabularies; Bengali pronunciation substitutions are applied only to Bengali narration. `generate_voice` normalizes the requested language before preparing text. Existing default-Bengali preparation behavior is preserved. No new test cases were added.
+
+## LessonPlayer audio resource lifecycle audit (2026-12-18)
+
+A source-level review found that each narration step without a precomputed duration decoded its base64 MP3 a second time through a newly allocated Web Audio AudioContext. The decoded buffer was used only to copy the duration into step metadata, while the HTML audio element already exposes duration and emits loadedmetadata, which schedules the existing synchronized renderer. Decode failures also bypassed AudioContext.close(), potentially retaining contexts across lesson steps. Removed the duplicate decode, base64-to-byte copy and per-step context allocation; the renderer continues to use the media element's duration fallback and metadata events. This reduces avoidable memory/decoder work. It does not replace real browser/device playback QA.
