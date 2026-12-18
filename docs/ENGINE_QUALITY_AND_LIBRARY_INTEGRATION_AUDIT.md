@@ -693,3 +693,7 @@ A cross-engine resource audit found that the 1,000-record per-call limit and 200
 ## Reviewer-policy revocation race correction (2026-12-18)
 
 A concurrency/security review found that `review_passage` snapshots the reviewer authorizer, invokes it outside the knowledge lock, and then commits the approval without checking whether the policy was replaced or revoked during the callback. The method now rechecks authorizer identity under the lock before changing passage review state. A decision made under a stale authorization policy is rejected. No tests were added, per user instruction; CI validation is pending.
+
+## Persistent RAG input-contract hardening (2026-12-18)
+
+The persistent RAG boundary accepted non-text values by coercing them to strings in chunking, subject selection and document titles. Its retrieval API also accepted non-integer limits until a later SQL parameter clamp failed, and did not constrain subject filter identifiers to the same normalized grammar used by ingestion. The boundary now rejects non-text chunk input, non-integer/bool chunk sizes and overlaps, non-text subject/title inputs, empty titles, non-integer/bool retrieval limits, and malformed/oversized subject identifiers before database work. Query errors are returned as structured invalid-input statuses. No tests were added, per user instruction; CI validation is pending.
