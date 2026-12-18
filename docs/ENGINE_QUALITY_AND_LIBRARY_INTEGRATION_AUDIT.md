@@ -757,3 +757,13 @@ No new tests were added. Existing test files were inspected for compatibility; c
 ## Numerical edge-case follow-up (2026-12-18)
 
 A further statistics review found that Python's standard-library `statistics.median` overflows when averaging two same-sign finite values near the float limit (for example, `[1e308, 1e308]`), incorrectly producing infinity and causing an otherwise valid descriptive summary to fail. Replaced this path with a sorted midpoint calculation that uses a difference-based midpoint for same-sign values and half-sums for opposite-sign values. The rest of the descriptive-statistics contract and quartile convention remain unchanged. The now-unused standard-library median import was removed. No test cases were added; CI is pending for this source revision.
+
+
+## Lesson delivery safety follow-up (2026-12-18)
+
+Two further defects were corrected:
+
+- **Audio payload memory bound:** lesson narration previously used `Path.read_bytes()` on the generated MP3 with no file-size ceiling, then base64-encoded the entire file. It now reads at most 8 MiB + 1 byte and rejects empty/oversized provider output before encoding. This bounds each audio attachment, not the total size of a multi-step lesson response.
+- **DOM injection in chemistry balancing table:** the lesson player assembled table HTML by concatenating element labels from lesson data into `innerHTML`. It now builds table rows/cells with DOM APIs and assigns all dynamic labels/values through `textContent`. Remaining `innerHTML` assignments in this area only clear an element to an empty string.
+
+No new tests were added. CI is pending for these revisions.
