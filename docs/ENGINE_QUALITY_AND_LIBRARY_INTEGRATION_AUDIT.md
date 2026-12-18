@@ -900,3 +900,19 @@ The runtime library inventory and Render manifest were reviewed. The base Render
 ### Phase 14 — verification and outstanding scope
 
 The question router now rejects non-text student input and malformed model response field types instead of stringifying arbitrary JSON values. It now exposes the missing Statistics frequency/correlation contracts, uses the engine's actual hypothesis-test payload field names, and grounds common test/distribution/operation labels against natural student wording without accepting unmentioned numeric inputs. No new tests, dummy engines, fake benchmark results or seeded topic data were added. Existing CI is required to verify the latest commits. The full 1,000-cell review, target-device voice QA, learner-outcome evaluation and optional worker-runtime verification remain incomplete.
+
+## Additional Phase 8–14 hardening batch (2026-12-18)
+
+### Diagram specification boundary
+
+The AI-generated diagram validator no longer converts arbitrary JSON values to strings or truncates fractional/boolean edge-step values into integers. Node identifiers, edge endpoints, icon/text fields and all narration fields now require their expected types. Narration IDs must be unique literal integers and must match the edge step IDs exactly; summary must be an object with 2–4 Bengali board lines and Bengali narration. Diagram topic, level and cache-toggle inputs are checked before cache-key generation. This reduces acceptance of malformed AI JSON; it does not independently prove that every diagram's scientific content is correct.
+
+### Graph sampling boundary
+
+The shared SymPy/NumPy graph builder now rejects non-text expressions, boolean/string axis values and non-integer or out-of-range sample counts. Sampling is bounded to 2–2,000 points and finite numeric axis values are required before expression parsing and vectorized evaluation. This closes an avoidable resource-exhaustion/coercion path in callers that use the shared graph builder directly.
+
+### Global Core routing boundary
+
+GlobalCore now validates subject, capability and payload types before normalizing aliases or instantiating a subject engine. Non-text subjects/capabilities and non-object payloads return structured invalid-input responses instead of being coerced through `str()`.
+
+No new tests, dummy engines, topic banks or fake benchmark scores were added. Existing CI is the regression gate; target-device voice listening and real learner-outcome evidence remain outstanding.
