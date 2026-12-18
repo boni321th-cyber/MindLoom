@@ -53,7 +53,7 @@ def _distance(payload: dict) -> dict:
             "initial_bearing_deg": (
                 bearing if 1e-12 < central < math.pi - 1e-12 else None
             ),
-            "model": "spherical Earth haversine; mean Earth radius 6,371,008.8 m",
+            "model": "spherical Earth; atan2 of 3D unit-vector cross/dot products; mean Earth radius 6,371,008.8 m",
         }
     except (KeyError, TypeError, ValueError, OverflowError):
         return {"ok": False, "error": "invalid_geographic_coordinates"}
