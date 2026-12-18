@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+import re
 import tempfile
 import threading
 from pathlib import Path
@@ -47,14 +48,14 @@ class VoiceEngine:
     def prepare_text(self, text: str) -> str:
         if not isinstance(text, str):
             raise ValueError("voice_text_must_be_text")
-        clean = text.replace("\\r\\n", "\\n").replace("\\r", "\\n").strip()
+        clean = text.replace("\r\n", "\n").replace("\r", "\n").strip()
         if len(clean) > self.MAX_TEXT_CHARS:
             raise ValueError("voice_text_too_long")
         # Preserve punctuation and paragraph pauses; remove only unsafe controls.
-        clean = "".join(char for char in clean if char in "\\n\\t" or ord(char) >= 32)
-        clean = clean.replace("\\t", " ")
-        clean = re.sub(r" *\\n *", "\\n", clean)
-        clean = re.sub(r"\\n{3,}", "\\n\\n", clean)
+        clean = "".join(char for char in clean if char in "\n\t" or ord(char) >= 32)
+        clean = clean.replace("\t", " ")
+        clean = re.sub(r" *\n *", "\n", clean)
+        clean = re.sub(r"\n{3,}", "\n\n", clean)
         clean = re.sub(r" {2,}", " ", clean)
         for symbol, spoken in self.SYMBOLS.items():
             clean = clean.replace(symbol, spoken)
