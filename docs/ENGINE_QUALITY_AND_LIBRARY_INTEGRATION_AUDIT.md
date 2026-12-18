@@ -572,3 +572,13 @@ GitHub Actions run **#1514** passed for this batch:
 The passing run includes the Statistics scale-stability changes (Pearson correlation normalization and descriptive-variance overflow/underflow handling), Chemistry empty-formula-group rejection, and their new regression tests. The preceding run #1511 had three test errors from a missing `math` import in the new Statistics test file; that test-only import was corrected before run #1514. No production validation was weakened to make the suite pass.
 
 This is regression validation of the current implemented contracts, not proof that every subject engine is complete or that student learning gains have been measured.
+
+
+## Cross-discipline numerical audit: training load, Gini and inventory (2026-12-18)
+
+Three calculations had avoidable intermediate overflow:
+1. `weekly_training_load_summary` squared raw deviations; the variance path now normalizes the seven values before squaring and uses compensated summation for total load. The reported total, deviation, monotony and strain remain checked for finite representation.
+2. `gini_coefficient` formed raw totals and weighted sums; it now scales all sorted nonnegative values by the maximum before computing the scale-invariant coefficient, avoiding overflow when the unscaled population sum is outside float64.
+3. `inventory_turnover` added opening and closing balances before dividing by two; it now halves each operand first, preserving a representable average for large finite balances.
+
+New tests verify large finite weekly loads, Gini scale invariance at 1e308, and inventory averaging at 1e308. These are targeted numerical fixes, not a claim that all financial or training metrics have been independently domain-reviewed.
