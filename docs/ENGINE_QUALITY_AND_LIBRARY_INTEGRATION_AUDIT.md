@@ -492,3 +492,8 @@ The Biology sequence suite explicitly simulates a missing Biopython installation
 
 
 A deeper adapter check showed that Biopython's `gc_fraction(..., ambiguous="remove")` still treats the IUPAC S symbol as GC rather than excluding every ambiguity symbol from the denominator. To keep the public contract unambiguous and backend-independent, GC percentage is now calculated directly as (G+C)/(A+C+G+T) from the validated canonical base counts. Biopython remains responsible for sequence complement, reverse-complement and transcription; the fallback returns the same GC calculation. The mixed-IUPAC test explicitly distinguishes this from the library helper's behaviour.
+
+
+## Break-even derived-output overflow correction (2026-12-18)
+
+The break-even calculator validated finite inputs but did not validate the final whole-unit revenue field. A finite fixed cost of 1e308, price of 1e308 and variable cost of 5e307 produces a finite two-unit threshold but an infinite revenue product. The implementation now validates every exposed derived numeric field before success and fails closed with `derived_result_not_finite`. A targeted regression test captures the case; the broader business model assumptions remain unchanged.
