@@ -56,25 +56,35 @@ def _finite_product(*values: float) -> float:
     return math.ldexp(mantissa, exponent)
 
 
-def _safe_structure(value: Any, depth: int = 0) -> bool:
-    """Bound every engine payload, including capabilities with custom checks."""
-    if depth > 8:
+def _safe_structure(value: Any, depth: int = 0, budget: list[int] | None = None) -> bool:
+    """Bound total payload nodes, text bytes and nesting across every capability."""
+    if budget is None:
+        budget = [20000, 4_000_000]
+    budget[0] -= 1
+    if budget[0] < 0 or depth > 8:
         return False
-    if value is None or isinstance(value, (bool, int)):
+    if value is None or isinstance(value, bool):
         return True
+    if isinstance(value, int):
+        return value.bit_length() <= 1024
     if isinstance(value, float):
         return math.isfinite(value)
     if isinstance(value, str):
-        return len(value) <= 2_000_000
+        budget[1] -= len(value)
+        return 0 <= budget[1] and len(value) <= 2_000_000
     if isinstance(value, dict):
-        return len(value) <= 256 and all(
-            isinstance(key, str) and len(key) <= 128
-            and _safe_structure(item, depth + 1)
-            for key, item in value.items()
-        )
+        if len(value) > 256:
+            return False
+        for key, item in value.items():
+            if not isinstance(key, str) or len(key) > 128:
+                return False
+            budget[1] -= len(key)
+            if budget[1] < 0 or not _safe_structure(item, depth + 1, budget):
+                return False
+        return True
     if isinstance(value, (list, tuple)):
         return len(value) <= 10000 and all(
-            _safe_structure(item, depth + 1) for item in value
+            _safe_structure(item, depth + 1, budget) for item in value
         )
     return False
 
