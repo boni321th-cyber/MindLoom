@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from math import fsum, isfinite, sqrt
-from statistics import mean, multimode
+from statistics import multimode
 from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
@@ -18,6 +18,14 @@ def _numeric_list(raw: Any, *, minimum: int = 1, maximum: int = 100000) -> list[
     if any(not isfinite(value) for value in values):
         raise ValueError("non_finite_measurement")
     return values
+
+
+def _stable_mean(values: list[float]) -> float:
+    """Compute a finite-input mean without overflowing the raw sum."""
+    scale = max((abs(value) for value in values), default=0.0)
+    if scale == 0:
+        return 0.0
+    return scale * (fsum(value / scale for value in values) / len(values))
 
 
 def _median_sorted(sorted_values: list[float]) -> float:
@@ -53,7 +61,7 @@ def _describe(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         values = _numeric_list(payload["values"])
         ordered = sorted(values)
-        average = mean(values)
+        average = _stable_mean(values)
         deviations = [value - average for value in values]
         if any(not isfinite(value) for value in deviations):
             return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
@@ -126,7 +134,7 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
         y = _numeric_list(payload["y"], minimum=2)
         if len(x) != len(y):
             raise ValueError("unequal_pair_count")
-        mx, my = mean(x), mean(y)
+        mx, my = _stable_mean(x), _stable_mean(y)
         dx, dy = [value - mx for value in x], [value - my for value in y]
         if any(not isfinite(value) for value in (*dx, *dy)):
             return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
@@ -196,7 +204,7 @@ def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
         interval = calculation["interval"]
         statistic, p_value = float(result.statistic), float(result.pvalue)
         low, high = float(interval.low), float(interval.high)
-        sample_mean = mean(values)
+        sample_mean = _stable_mean(values)
         sample_deviations = [value - sample_mean for value in values]
         if any(not isfinite(value) for value in sample_deviations):
             return {"ok": False, "error": "test_undefined_for_supplied_sample"}
