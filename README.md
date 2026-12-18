@@ -1425,5 +1425,5 @@ not mean the Vercel production deployment is live.
 ### Economics equilibrium coefficient scaling (2026-12-18)
 
 - Linear demand/supply equilibrium now scales the numerator terms and denominator terms independently, then evaluates their ratio with floating-point mantissa/exponent arithmetic. This avoids overflow in `a-c` or `b+d` without erasing a small intercept when slopes are many orders of magnitude larger.
-- Quantity is reconstructed from the original demand equation and checked by the existing finite-result validation. Derived choke price and surplus values retain their existing validation; genuinely unrepresentable outputs are rejected.
+- Quantity is reconstructed from the original demand equation and checked by the existing finite-result validation. A nonzero mathematical equilibrium price that underflows to zero is rejected rather than silently misreported. Derived choke price and surplus values retain their existing validation; genuinely unrepresentable outputs are rejected.
 - No new tests were added; existing CI is used for regression validation.
