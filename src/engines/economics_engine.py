@@ -5,6 +5,20 @@ import math
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
+def _scaled_ratio(numerator_scale: float, numerator_factor: float,
+                  denominator_scale: float, denominator_factor: float) -> float:
+    """Evaluate a ratio without overflowing/underflowing its scale ratio."""
+    if numerator_factor == 0:
+        return 0.0
+    nm, ne = math.frexp(numerator_scale)
+    nf, nfe = math.frexp(numerator_factor)
+    dm, de = math.frexp(denominator_scale)
+    df, dfe = math.frexp(denominator_factor)
+    mantissa = (nm * nf) / (dm * df)
+    mantissa, adjustment = math.frexp(mantissa)
+    return math.ldexp(mantissa, ne + nfe - de - dfe + adjustment)
+
+
 def _equilibrium(p:dict[str,Any])->dict[str,Any]:
     try:
         # Qd = a - bP; Qs = c + dP
@@ -13,20 +27,23 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
             raise ValueError("economic_measurements_must_be_numeric")
         a,b,c,d=(float(value) for value in raw)
         if not all(math.isfinite(x) for x in (a,b,c,d)) or b<=0 or d<0: raise ValueError
-        # Scale all four coefficients before subtraction/addition. Direct
-        # (a-c)/(b+d) can overflow in its numerator or denominator even when
-        # the equilibrium price and quantity are representable.
-        scale = max(abs(a), abs(b), abs(c), abs(d))
-        if scale == 0:
-            raise ValueError("zero_market_coefficients")
-        an, bn, cn, dn = a / scale, b / scale, c / scale, d / scale
-        denominator = bn + dn
-        numerator = an - cn
-        if not math.isfinite(denominator) or denominator <= 0 or not math.isfinite(numerator):
+        # Normalize numerator and denominator independently. Scaling all
+        # coefficients by one global maximum can erase a small but meaningful
+        # intercept when slopes are many orders of magnitude larger.
+        numerator_scale = max(abs(a), abs(c))
+        denominator_scale = max(b, d)
+        numerator_factor = (
+            a / numerator_scale - c / numerator_scale
+            if numerator_scale else 0.0
+        )
+        denominator_factor = b / denominator_scale + d / denominator_scale
+        if not math.isfinite(denominator_factor) or denominator_factor <= 0:
             raise ValueError("market_equilibrium_intermediate_not_finite")
-        price=numerator/denominator
-        normalized_quantity = an - bn * price
-        quantity = scale * normalized_quantity
+        price = _scaled_ratio(
+            numerator_scale, numerator_factor,
+            denominator_scale, denominator_factor,
+        )
+        quantity = a - b * price
         if not math.isfinite(price) or not math.isfinite(quantity):
             raise ValueError
         if price<0 or quantity<0: return {"ok":False,"error":"no_nonnegative_market_equilibrium"}
