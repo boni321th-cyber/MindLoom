@@ -789,6 +789,6 @@ VoiceEngine previously cached any non-empty provider output even though the less
 
 ### Economics equilibrium coefficient scaling (2026-12-18)
 
-- Linear demand/supply equilibrium now normalizes all four finite coefficients by their maximum absolute magnitude before computing the price ratio. This avoids avoidable overflow in the raw numerator `a-c` or denominator `b+d` when the resulting equilibrium is representable.
-- Quantity is reconstructed from the normalized demand residual and checked by the existing finite-result validation. Derived choke price and surplus values retain their existing validation; genuinely unrepresentable outputs are rejected.
+- Linear demand/supply equilibrium now scales the numerator terms and denominator terms independently, then evaluates their ratio with floating-point mantissa/exponent arithmetic. This avoids overflow in `a-c` or `b+d` without erasing a small intercept when slopes are many orders of magnitude larger.
+- Quantity is reconstructed from the original demand equation and checked by the existing finite-result validation. Derived choke price and surplus values retain their existing validation; genuinely unrepresentable outputs are rejected.
 - No new tests were added; existing CI is used for regression validation.
