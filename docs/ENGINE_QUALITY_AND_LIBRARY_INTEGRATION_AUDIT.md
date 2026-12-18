@@ -22,7 +22,7 @@ No hardcoded chapter catalogue or sample curriculum was found in the subject-eng
 |---|---|---|
 | Mathematics | `SymbolicMathExecutor` imports SymPy for bounded polynomial solving | NumPy, SciPy and Z3 are candidates, not all integrated |
 | Physics | Local bounded mechanics calculations plus a Pint-backed `unit_conversion` capability added in this branch | Pint is wired and CI-tested; Pymunk remains an unintegrated simulation candidate |
-| Chemistry | RDKit SMILES descriptors; ChemPy balancing with SymPy fallback; Cantera equilibrium | Needs broader reference/validation tests and native-worker checks |
+| Chemistry | RDKit SMILES descriptors; ChemPy balancing with SymPy fallback; Cantera equilibrium; `periodictable` element-symbol validation added in this branch | Periodic-table validation is CI-tested; native RDKit/Cantera worker checks and broader chemistry validation remain |
 | Biology | Biopython-backed sequence operations added in this branch, with standard-library fallback | scikit-bio and Biotite remain unintegrated candidates |
 | Statistics | SciPy distributions and hypothesis tests; standard-library descriptive calculations | A standalone one-sample t-test overlaps with the one-sample branch of `hypothesis_test`; consolidate computation without breaking either capability contract |
 | English | Optional spaCy model loaded only when explicitly named and installed | No model is downloaded; grammar/learner feedback is not a broad NLP engine |
@@ -43,7 +43,7 @@ Optional manifests are deployment boundaries, not proof of installation or integ
 
 - The inherited `domain_query` and `knowledge_search` capabilities share one handler. Confirm all call sites and any compatibility contract before removing one.
 - Statistics exposes both `one_sample_t_test` and the `one_sample_t` member of `hypothesis_test` for compatibility. This branch now routes both through one shared SciPy calculation and confidence-interval helper while preserving their distinct output schemas; an equivalence regression test checks statistic, p-value and interval.
-- Chemistry's internal formula parser tokenizes element-like symbols but does not independently validate them against a periodic table. Add authoritative element validation before accepting a balanced reaction; do not silently accept unknown symbols.
+- Chemistry's internal formula parser previously tokenized element-like symbols without checking the periodic table. This branch now validates symbols through `periodictable.elements.symbol` before either ChemPy or the SymPy fallback runs; retain regression coverage for unknown symbols.
 - The cross-discipline capability module is large. Split by domain only when tests prove the extraction preserves capability IDs, handler behavior and registration order.
 
 ## Acceptance standard for future engine work
