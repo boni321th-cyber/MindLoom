@@ -364,3 +364,13 @@ that remains a deployment-environment check.
 
 Reference: Cantera, Python Tutorial — Chemical Equilibrium (TPX assignment
 and equilibrate("TP") example). https://www.cantera.org/3.1/userguide/python-tutorial.html
+
+
+### Numerical degeneracy threshold correction
+
+The first CI run exposed a floating-point residue of approximately 0.018 m²
+for an exactly collinear equatorial ring in the spherical formula. A zero-area
+polygon must not pass merely because trigonometric roundoff exceeds a tiny
+1e-6 m² cutoff. Both spherical and WGS84 paths now reject calculated areas at
+or below 1.0 m². This is an explicit resolution boundary: sub-square-metre
+regions are treated as degenerate by these teaching-oriented area tools.
