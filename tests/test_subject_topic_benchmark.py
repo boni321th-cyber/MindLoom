@@ -98,7 +98,7 @@ class SubjectTopicBenchmarkTests(unittest.TestCase):
         self.assertEqual(len(rubric["scores_0_to_4"]), 16)
         self.assertTrue(all(value is None for value in rubric["scores_0_to_4"].values()))
         self.assertEqual(set(rubric["scores_0_to_4"]), set(rubric["dimension_guidance"]))
-        self.assertIn("spaced", rubric["dimension_guidance"]["spaced_practice_design"])
+        self.assertIn("after a delay", rubric["dimension_guidance"]["spaced_practice_design"])
         self.assertIn("retriev", rubric["dimension_guidance"]["active_recall"])
         self.assertIsNone(rubric["critical_error"])
 
