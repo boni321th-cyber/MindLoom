@@ -24,3 +24,10 @@ Limitations: Edge-TTS requires network access and provider availability. A timed
 - `last_error` now uses thread-local storage behind the same property API, preventing concurrent callers from observing another request's status.
 - Raw narration length is checked before normalization, then normalized text is checked again after symbol and pronunciation expansion so the provider-facing text remains within `MAX_TEXT_CHARS`.
 - No new tests were added; CI for the commit is pending.
+
+
+## Language-aware operator pronunciation (2026-12-18)
+
+- `prepare_text(text, lang=...)` now selects Bengali or English operator words based on the requested TTS language. This prevents English narration from unexpectedly speaking Bengali words for `=`, `+`, `×`, `÷`, `−` and `²`.
+- Bengali pronunciation substitutions are restricted to Bengali narration. The default language remains Bengali for backward compatibility.
+- No new test cases were added; CI for this change is pending.
