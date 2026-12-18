@@ -1157,3 +1157,8 @@ The IUPAC GC audit also identified that Biopython's `gc_fraction(..., ambiguous=
 ## Break-even overflow correction (2026-12-18)
 
 An adversarial finite-input check found that break-even revenue could overflow even when each input and the whole-unit break-even count were finite (for example, fixed cost and unit price near 1e308). The capability now checks contribution, exact units, contribution-margin ratio and whole-unit revenue for finite representability before returning success. Added a regression case for the overflowing revenue output. This keeps the API from emitting non-JSON-safe infinity values.
+
+
+## 10,000-case CI failure analysis and fixture corrections (2026-12-18)
+
+The first expanded CI run executed 12,620 tests and reported 491 failures. Analysis isolated five groups: (1) the new break-even overflow test incorrectly used the helper that asserts success instead of the helper for expected failure; (2) one legacy Biology test assumed the old five-key base-count object and now checks canonical counts plus total conservation while allowing the expanded IUPAC keys; (3) 23 Astronomy tests used a tolerance too tight for the seconds/day conversion round-trip; and (4–5) 466 Accounting/Business fixtures exceeded the documented maximum period of 366 days after the scenario range expanded. These are test-fixture/assertion issues, not evidence that production limits should be loosened. Corrected the assertions and bounded period fixtures to 300–366 days. The next CI run is required to establish the remaining result.
