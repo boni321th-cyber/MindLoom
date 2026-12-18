@@ -1503,3 +1503,19 @@ The same audit found that Physics had moved to exact-rational kinematics and sta
 ## Question-router capability contract coverage (2026-12-18)
 
 A second orchestration audit compared the AI router's `_ENGINE_CONTRACTS` with the registered capability inventory. Several implemented capabilities were callable through `GlobalCore` but were not selectable by the AI router, including Physics unit conversion, Geography WGS84 operations, Statistics distribution/inference, Electronics, Astronomy, Music, language profiling, Computer Science static analysis, and the 31 cross-discipline tools. The router now declares the corresponding required input fields for these registered capabilities. This is schema exposure only: the existing grounding check still requires every payload value to be present in the student's question, and the engine's own input validation remains authoritative. No topic catalogue, example payload or runtime-generated capability was added. No tests were added.
+
+## Phase 1–7 execution status (2026-12-18)
+
+This is a progress record, not a completion claim:
+
+| Phase | Status | Evidence / remaining boundary |
+|---|---|---|
+| 1. Baseline audit | Baseline checked | PR #22 is open/unmerged; CI #1616 passed before this batch. Current batch CI is pending. |
+| 2. 1,000-cell weakness review | In progress | The first cross-layer review found router-contract and output-validator coverage gaps. The 1,000-cell review is not complete and no completion percentage is claimed. |
+| 3. Engine strengthening | In progress | Registered capability IDs are now represented in the output-validation contract, and previously missing registered capabilities have router input contracts. Numerical validation was aligned with stable Physics calculations. |
+| 4. Teaching intelligence | Existing improvements reviewed | The complex-topic prerequisite ladder, worked-example, misconception, transfer and scope-control instructions are already in the lesson prompt. Independent subject-expert review and learner-outcome evidence remain outstanding. |
+| 5. Voice and synchronization | Existing improvements reviewed | Bangladesh-locale voice selection, neutral prosody, language-aware math pronunciation, bounded audio and writing/voice synchronization are present. Human listening QA on target devices remains outstanding. |
+| 6. Scientific libraries | Integration boundary audited | Existing adapters and optional manifests are documented. Render installs only base requirements; optional scientific/native packages are not installed by the current Render manifest. Runtime-specific validation and additional adapters remain outstanding. |
+| 7. Verification and documentation | In progress | README and audit log were updated for this batch. CI for the latest source and documentation commits must finish before the batch can be marked verified. |
+
+No new tests, topic fixtures, dummy engines or seeded learning data were added in this batch. Existing CI is the regression gate. The 1,000-cell audit, independent pedagogical review, perceptual voice QA and optional-worker runtime verification remain open work.
