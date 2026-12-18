@@ -152,9 +152,13 @@ class EngineOutputValidator:
                     complement_map = str.maketrans(alphabet, "TGCAYRSWMKVHDBN")
                     complement = sequence.translate(complement_map)
                     expected_counts = counts
-                    if (payload.get("length_bases") != len(sequence)
+                    actual_counts = payload.get("base_counts")
+                    if (not isinstance(actual_counts, dict)
+                            or set(actual_counts) != set(alphabet)
+                            or any(type(actual_counts.get(base)) is not int for base in alphabet)
+                            or actual_counts != expected_counts
+                            or payload.get("length_bases") != len(sequence)
                             or type(payload.get("length_bases")) is not int
-                            or payload.get("base_counts") != expected_counts
                             or type(payload.get("known_bases")) is not int
                             or payload.get("known_bases") != known
                             or type(payload.get("ambiguous_bases")) is not int
