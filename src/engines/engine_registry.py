@@ -57,7 +57,9 @@ class EngineRegistry:
         self._engines[name] = capability
 
     def get(self, name: str) -> EngineCapability | None:
-        return self._engines.get(str(name or "").strip())
+        if not isinstance(name, str):
+            return None
+        return self._engines.get(name.strip())
 
     def supports(self, name: str, subject: str | None = None) -> bool:
         capability = self.get(name)
@@ -81,9 +83,11 @@ class EngineRegistry:
         ]
 
     def execute(self, name: str, payload: dict[str, Any], subject: str | None = None) -> dict[str, Any]:
+        if subject is not None and (not isinstance(subject, str) or not subject.strip()):
+            return {"ok": False, "status": "invalid_input", "error": "Subject must be non-empty text when provided."}
         capability = self.get(name)
         if capability is None:
-            return {"ok": False, "status": "capability_unavailable", "error": f"Unknown capability: {name}"}
+            return {"ok": False, "status": "capability_unavailable", "error": "Unknown or invalid capability name."}
         if subject and capability.subjects and subject not in capability.subjects:
             return {"ok": False, "status": "subject_not_supported", "error": f"{name} does not support {subject}."}
         if not isinstance(payload, dict):
