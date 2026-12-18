@@ -1402,3 +1402,6 @@ not mean the Vercel production deployment is live.
 - Voice error state is isolated per requesting thread; narration text is bounded both before normalization and after symbol/pronunciation expansion.
 - Subject knowledge search safely validates persistent RAG adapter responses before projecting source records.
 - No new test cases were added. Details and review limitations: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+- Statistics edge case: descriptive median now uses an overflow-safe midpoint for extreme finite observations instead of the standard-library sum-then-divide path.
