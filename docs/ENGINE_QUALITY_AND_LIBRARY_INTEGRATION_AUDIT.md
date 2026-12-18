@@ -27,7 +27,8 @@ No hardcoded chapter catalogue or sample curriculum was found in the subject-eng
 | Statistics | SciPy distributions and hypothesis tests; standard-library descriptive calculations | A standalone one-sample t-test overlaps with the one-sample branch of `hypothesis_test`; consolidate computation without breaking either capability contract |
 | English | Optional spaCy model loaded only when explicitly named and installed | No model is downloaded; grammar/learner feedback is not a broad NLP engine |
 | Computer Science | Bounded Python AST static analysis; submitted code is not executed | This is static analysis, not a sandbox or full compiler |
-| Geography, Astronomy, Electronics, Music | Current engine modules use bounded local calculations | GeoPandas/Cartopy, Astropy/Skyfield, PySpice/Schemdraw and music21/pretty_midi are not yet wired to those engines |
+| Geography | Existing spherical distance/polygon tools plus optional GeographicLib-backed WGS84 ellipsoidal inverse geodesic and polygon area | GeographicLib is wired and CI-tested; GeoPandas/Cartopy and full GIS topology/raster workflows remain unintegrated |
+| Astronomy, Electronics, Music | Current engine modules use bounded local calculations | Astropy/Skyfield, PySpice/Schemdraw and music21/pretty_midi are not yet wired to those engines |
 | Remaining domains | 31 deterministic calculators are centralized in `cross_discipline_capabilities.py` | Each capability is narrow and input-driven; they are not comprehensive expert systems |
 
 Optional manifests are deployment boundaries, not proof of installation or integration. The base Render API should not install every native, ML, audio or GIS dependency. Heavy libraries belong in isolated workers with pinned environments and tested runtime limits.
@@ -126,3 +127,29 @@ Added three public-GlobalCore metamorphic tests for Geography: distance symmetry
 ## Subject benchmark coverage integrity (2026-12-18)
 
 The live lesson benchmark is now version 3.1. Before initializing the model client or making any Groq request, it verifies that prompt coverage matches the complete registered subject-engine set, every subject has at least six non-empty prompts, no subject has duplicate prompts, and the two prompt banks do not silently overwrite a shared subject key. An incomplete or malformed benchmark exits before spending API calls. Added offline tests verify the current 25-engine/190-prompt coverage, missing/unknown subjects, insufficient and duplicate prompt sets, structural assessor boundaries, and the unfilled human-review rubric. The five-point automated score remains a lesson-shape check only; it does not certify factual accuracy, pedagogy or learning gain.
+
+
+## WGS84 geodesy research and implementation (2026-12-18)
+
+The Geography audit identified that a mean-radius sphere is a useful,
+transparent approximation but not the right model for every geodesic task.
+GeographicLib documents ellipsoidal inverse geodesics and polygon area on an
+ellipsoid, based on Karney's geodesic algorithms. The engine now exposes
+separate `ellipsoidal_geodesic_distance` and `ellipsoidal_polygon_area`
+capabilities backed by `Geodesic.WGS84`, while preserving the existing
+spherical capability contracts and model labels.
+
+The optional dependency is declared in `requirements-optional/geospatial.txt`
+and installed in the standard CI test job. Tests call the actual GeographicLib
+API, compare the inverse solution to its published Wellington–Salamanca
+reference example, verify WGS84 polygon winding/closure invariance, reject
+coerced coordinates, and exercise symmetry and ring-rotation metamorphic
+properties. If GeographicLib is not installed in a runtime image, the new
+capabilities return an explicit dependency error rather than misrepresenting
+a spherical fallback as WGS84.
+
+Scope: GeographicLib's polygon accumulator treats self-intersections
+algebraically; it does not validate GIS topology. GeoPandas, Cartopy, raster
+operations, CRS transformations and spatial indexing remain separate future
+worker-level integrations. This adapter is a real geodesic improvement, not a
+claim that the Geography engine is a complete GIS system.
