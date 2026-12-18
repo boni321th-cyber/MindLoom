@@ -1023,6 +1023,8 @@ expert systems.
 Biology DNA sequence analysis uses Biopython when the optional package is
 available for GC fraction, complement, reverse complement and transcription.
 A bounded standard-library fallback remains available when Biopython is absent.
+Physics also exposes a Pint-backed unit-conversion capability that checks
+physical dimensional compatibility and reports the converted quantity.
 The CI test environment installs Biopython to exercise the real adapter.
 
 Optional library manifests are not evidence of integration. A library is
