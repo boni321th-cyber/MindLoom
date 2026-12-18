@@ -1270,3 +1270,12 @@ direction exists. A nearby non-antipodal case retains a numeric bearing.
 The spherical central-angle calculation now uses a vector `atan2` formulation
 to retain precision near antipodal points; exact antipodes still correctly
 report no unique initial bearing.
+
+
+## Latest CI re-validation
+
+GitHub Actions run 1529 passed after the latest engine and knowledge-integrity
+fixes: 12,640 Python tests passed (one optional Cantera test skipped), and the
+Next.js production build passed. The live AI topic benchmark remains a separate
+secret-dependent workflow and was skipped in this run. A passing CI run does
+not mean the Vercel production deployment is live.
