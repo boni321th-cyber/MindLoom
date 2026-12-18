@@ -814,10 +814,20 @@ def weekly_training_load_summary(p: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("daily_loads_must_contain_exactly_seven_days")
         values = [_number(value, f"day_{i}_load", minimum=0)
                   for i, value in enumerate(loads)]
-        total = sum(values)
+        # Sum with overflow detection, then normalize before squaring. Raw
+        # deviations around 1e154 overflow even when SD is representable.
+        total = math.fsum(values)
         mean = total / 7
-        variance = sum((value - mean) ** 2 for value in values) / 7
-        deviation = math.sqrt(variance)
+        scale = max(values)
+        if scale == 0:
+            deviation = 0.0
+        else:
+            scaled = [value / scale for value in values]
+            scaled_mean = math.fsum(scaled) / 7
+            scaled_variance = math.fsum(
+                (value - scaled_mean) ** 2 for value in scaled
+            ) / 7
+            deviation = scale * math.sqrt(scaled_variance)
         monotony = mean / deviation if deviation > 0 else None
         strain = total * monotony if monotony is not None else None
         if not math.isfinite(total) or not math.isfinite(mean) or not math.isfinite(deviation):
@@ -917,7 +927,9 @@ def inventory_turnover(p: dict[str, Any]) -> dict[str, Any]:
         opening = _number(p["opening_inventory"], "opening_inventory", minimum=0)
         closing = _number(p["closing_inventory"], "closing_inventory", minimum=0)
         days = _number(p.get("period_days", 365), "period_days", minimum=1, maximum=366)
-        average = (opening + closing) / 2
+        # Divide before adding to avoid overflow when both balances are
+        # large but their arithmetic mean is still representable.
+        average = opening / 2 + closing / 2
         if average <= 0:
             raise ValueError("average_inventory_must_be_positive")
         turnover = cogs / average
@@ -1045,12 +1057,18 @@ def gini_coefficient(p: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(values, list) or not 2 <= len(values) <= 100000:
             raise ValueError("values_must_be_list_of_2_to_100000")
         numbers = sorted(_number(value, f"value_{i}", minimum=0) for i, value in enumerate(values))
-        total = sum(numbers)
-        if total <= 0 or not math.isfinite(total):
+        scale = numbers[-1]
+        if scale <= 0:
             raise ValueError("positive_finite_total_required")
-        n = len(numbers)
-        weighted = sum((index + 1) * value for index, value in enumerate(numbers))
-        coefficient = (2 * weighted) / (n * total) - (n + 1) / n
+        # Gini is scale invariant. Normalize first so a finite population whose
+        # raw sum exceeds float64 does not incorrectly fail or overflow.
+        normalized = [value / scale for value in numbers]
+        total_scaled = math.fsum(normalized)
+        n = len(normalized)
+        weighted_scaled = math.fsum(
+            (index + 1) * value for index, value in enumerate(normalized)
+        )
+        coefficient = (2 * weighted_scaled) / (n * total_scaled) - (n + 1) / n
         if not math.isfinite(coefficient):
             raise ValueError("derived_result_not_finite")
         coefficient = min(1.0, max(0.0, coefficient))
