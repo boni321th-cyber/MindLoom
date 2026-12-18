@@ -5,13 +5,21 @@ from typing import Any
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
+
+def _finite_measurements(values: list[Any]) -> tuple[float, ...]:
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
+        raise ValueError("measurements_must_be_numeric")
+    numbers = tuple(float(value) for value in values)
+    if not all(math.isfinite(value) for value in numbers):
+        raise ValueError("measurements_must_be_finite")
+    return numbers
+
+
 def _projectile(p:dict[str,Any])->dict[str,Any]:
     try:
         raw_values = [p["speed_m_s"], p["angle_deg"], p.get("gravity_m_s2", 9.80665), p.get("initial_height_m", 0.0)]
-        if any(isinstance(value, bool) for value in raw_values):
-            raise ValueError("boolean_is_not_a_physical_measurement")
-        speed, angle, g, height = (float(value) for value in raw_values)
-        if not all(math.isfinite(x) for x in (speed,angle,g,height)) or speed<0 or g<=0 or height<0 or not 0<=angle<=90: raise ValueError
+        speed, angle, g, height = _finite_measurements(raw_values)
+        if speed<0 or g<=0 or height<0 or not 0<=angle<=90: raise ValueError
         theta=math.radians(angle); vx=speed*math.cos(theta); vy=speed*math.sin(theta)
         flight=(vy+math.sqrt(vy*vy+2*g*height))/g
         horizontal_range = vx * flight
@@ -27,10 +35,8 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
 def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
     try:
         raw_values = [p[k] for k in ("initial_velocity_m_s", "acceleration_m_s2", "time_s")]
-        if any(isinstance(value, bool) for value in raw_values):
-            raise ValueError("boolean_is_not_a_physical_measurement")
-        u, a, t = (float(value) for value in raw_values)
-        if not all(math.isfinite(x) for x in (u, a, t)) or t < 0:
+        u, a, t = _finite_measurements(raw_values)
+        if t < 0:
             raise ValueError
         v = u + a * t
         displacement = u * t + 0.5 * a * t * t
@@ -52,9 +58,7 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
 def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
     try:
         raw_values = [p["force_n"], p["displacement_m"], p.get("angle_deg", 0.0), p["mass_kg"], p["speed_m_s"]]
-        if any(isinstance(value, bool) for value in raw_values):
-            raise ValueError("boolean_is_not_a_physical_measurement")
-        force, displacement, angle, mass, speed = (float(value) for value in raw_values)
+        force, displacement, angle, mass, speed = _finite_measurements(raw_values)
         if not all(math.isfinite(x) for x in (force, displacement, angle, mass, speed)):
             raise ValueError
         if displacement < 0 or mass <= 0 or speed < 0:
