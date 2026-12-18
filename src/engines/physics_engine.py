@@ -71,6 +71,50 @@ def _work_energy(p: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "invalid_work_energy_inputs"}
 
 
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def _pint_registry():
+    import pint
+    return pint, pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
+
+
+def _unit_conversion(payload: dict[str, Any]) -> dict[str, Any]:
+    value = payload.get("value")
+    source_unit = payload.get("source_unit")
+    target_unit = payload.get("target_unit")
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))):
+        return {"ok": False, "error": "value_must_be_finite_number"}
+    if (not isinstance(source_unit, str) or not source_unit.strip()
+            or len(source_unit) > 80 or not isinstance(target_unit, str)
+            or not target_unit.strip() or len(target_unit) > 80):
+        return {"ok": False, "error": "source_and_target_units_required"}
+    try:
+        pint, registry = _pint_registry()
+        converted = registry.Quantity(float(value), source_unit.strip()).to(
+            target_unit.strip()
+        )
+        magnitude = float(converted.magnitude)
+        if not math.isfinite(magnitude):
+            raise ValueError("converted_value_not_finite")
+        return {
+            "ok": True,
+            "input_value": float(value),
+            "input_unit": source_unit.strip(),
+            "converted_value": magnitude,
+            "target_unit": str(converted.units),
+            "dimensionality": str(converted.dimensionality),
+            "tool": "Pint",
+            "tool_version": pint.__version__,
+        }
+    except ImportError:
+        return {"ok": False, "error": "pint_unavailable"}
+    except Exception as exc:
+        return {"ok": False, "error": "incompatible_or_invalid_units",
+                "detail": type(exc).__name__}
+
+
 class PhysicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):
         super().__init__("physics","Physics",version="0.2.0")
@@ -81,4 +125,8 @@ class PhysicsEngine(SourceGroundedSubjectEngine):
         self.declare_capability(CapabilitySpec(
             "work_and_energy", "Work by a constant force and translational kinetic energy",
             lambda: _work_energy, ("force_n", "displacement_m", "mass_kg", "speed_m_s")))
+        self.declare_capability(CapabilitySpec(
+            "unit_conversion", "Convert compatible physical quantities with Pint and report dimensionality",
+            lambda: _unit_conversion, ("value", "source_unit", "target_unit"),
+            version="1.0.0"))
 def create_engine()->PhysicsEngine: return PhysicsEngine()
