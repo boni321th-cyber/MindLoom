@@ -1448,3 +1448,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 
 - Corrected the great-circle capability's reported model: the implementation computes the central angle from the 3D unit-vector cross-product norm and dot product with `atan2`; it does not use the haversine formula. The result now describes the actual numerical method, and the capability description makes the stable vector-angle formulation explicit.
 - No calculation behavior or public result fields changed; no tests were added.
+
+### Astronomy Kepler model assumption (2026-12-18)
+
+- Kepler period output now explicitly identifies the central-mass-dominant approximation: the orbiting body's mass is assumed negligible. This prevents the current two-input calculation from being mistaken for the general two-body total-mass formula when the orbiting body is not negligible.
+- Calculation and input contract are unchanged; no tests were added.
