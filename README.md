@@ -1092,3 +1092,9 @@ into browser code. Supabase 401 responses remain authentication failures;
 authenticated user's RLS or role denial as a sign-in failure. Regression tests
 cover bearer verification, malformed tokens, missing Auth user identity,
 publishable/legacy key configuration, and distinct 401/403 handling.
+
+The workspace now handles failed session restoration without remaining stuck
+in its loading state. It listens for Supabase auth-state changes, clears local
+progress on sign-out, and clears a locally persisted session when the API
+independently rejects its JWT with HTTP 401. HTTP 403 permission denials do not
+force sign-out.
