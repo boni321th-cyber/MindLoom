@@ -19,9 +19,6 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
             raise ValueError("market_equilibrium_intermediate_not_finite")
         price=numerator/denominator
         quantity=a-b*price
-        if not math.isfinite(price) or (numerator_factor != 0 and price == 0):
-            raise ValueError("equilibrium_price_outside_finite_precision")
-        quantity = a - b * price
         if not math.isfinite(price) or not math.isfinite(quantity):
             raise ValueError
         if price<0 or quantity<0: return {"ok":False,"error":"no_nonnegative_market_equilibrium"}
