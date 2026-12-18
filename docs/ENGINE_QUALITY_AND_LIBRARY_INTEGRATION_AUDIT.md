@@ -786,3 +786,9 @@ VoiceEngine previously cached any non-empty provider output even though the less
 - Work and kinetic-energy products now combine floating-point mantissas/exponents before materializing the final product. This avoids avoidable intermediate overflow when the final result remains representable (for example, large force/displacement with a near-perpendicular force angle).
 - Final outputs still pass finite-result validation; genuinely unrepresentable results remain rejected.
 - No new test cases were added for this change; validation is delegated to the existing CI workflow.
+
+### Economics equilibrium coefficient scaling (2026-12-18)
+
+- Linear demand/supply equilibrium now normalizes all four finite coefficients by their maximum absolute magnitude before computing the price ratio. This avoids avoidable overflow in the raw numerator `a-c` or denominator `b+d` when the resulting equilibrium is representable.
+- Quantity is reconstructed from the normalized demand residual and checked by the existing finite-result validation. Derived choke price and surplus values retain their existing validation; genuinely unrepresentable outputs are rejected.
+- No new tests were added; existing CI is used for regression validation.
