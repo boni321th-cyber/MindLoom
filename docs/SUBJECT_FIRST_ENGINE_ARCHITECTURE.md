@@ -18,8 +18,8 @@ implemented; it is not a claim of complete sector coverage.
 |---|---|---|
 | Mathematics | `linear_equation` | One symbolic equation capability plus shared evidence retrieval |
 | Physics | `projectile_motion`, `linear_kinematics`, `work_and_energy`, `unit_conversion` | Selected mechanics calculations plus Pint-backed dimensional unit conversion |
-| Chemistry | `molecule_analysis`, `reaction_balance`, `chemical_equilibrium` | Selected molecular and reaction calculations |
-| Biology | `dna_sequence_analysis` | Sequence analysis capability |
+| Chemistry | `molecule_analysis`, `reaction_balance`, `chemical_equilibrium` | RDKit descriptors, ChemPy/SymPy balancing, Cantera equilibrium and periodic-table element validation |
+| Biology | `dna_sequence_analysis` | Biopython sequence operations with bounded standard-library fallback |
 | Geography | `great_circle_distance`, `spherical_polygon_area` | Spherical coordinate calculations |
 | ICT | `base_conversion`, `truth_table`, `boolean_expression_truth_table` | Number systems and Boolean logic |
 | Economics | `market_equilibrium`, `price_elasticity` | Selected microeconomics calculations |
