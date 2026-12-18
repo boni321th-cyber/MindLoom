@@ -524,6 +524,9 @@ function load(i, autoplay) {
 function go(i) { started = true; finished = false; load(i, true); }
 function showMore(m) {
   inMore = true;
+  // Stop the previous step's narration before changing the visible explanation.
+  // Otherwise a text-only "more" panel can leave the old audio playing out of sync.
+  player.pause();
   const add = () => {
     const b = document.createElement('div'); b.className = 'block more';
     (m.lines || []).forEach(t => { const el = document.createElement('div'); el.className = 'line'; el.textContent = t; b.appendChild(el); });
@@ -533,9 +536,12 @@ function showMore(m) {
   add();
   if (!fits()) { const s = steps[idx]; clearPage(); addCurrentStatic(s); add(); }
   capEl.textContent = m.say;
-  if (m.audio) {
+  if (typeof m.audio === 'string' && m.audio.length > 0) {
     player.src = 'data:audio/mp3;base64,' + m.audio; setSpeed(parseFloat(spd.value));
     player.play().catch(() => {});
+  } else {
+    player.removeAttribute('src');
+    player.load();
   }
 }
 
