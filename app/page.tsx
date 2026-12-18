@@ -80,10 +80,11 @@ export default function Home() {
 
   useEffect(() => {
     if (!sb) { setReady(true); return; }
+    const supabase = sb;
     let active = true;
     async function initializeSession() {
       try {
-        const { data, error: sessionError } = await sb.auth.getSession();
+        const { data, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (!active) return;
         setSession(data.session);
@@ -101,7 +102,7 @@ export default function Home() {
       }
     }
     void initializeSession();
-    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, next) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!active) return;
       setSession(next);
       if (next) {
