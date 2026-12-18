@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install API and test dependencies
-        run: python -m pip install -r requirements.txt -r requirements-optional/science-core.txt 'biopython>=1.84,<2' 'periodictable>=1.7,<3' pypdf httpx
+        run: python -m pip install -r requirements.txt -r requirements-optional/science-core.txt 'biopython>=1.84,<2' 'periodictable>=1.7,<3' 'geographiclib>=2,<3' pypdf httpx
       - name: Verify Vercel FastAPI entrypoint and routes
         run: |
           python - <<'PY'
