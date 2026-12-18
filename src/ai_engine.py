@@ -496,28 +496,35 @@ Return strictly valid JSON matching this schema:
                 continue
             if kind == "graph":
                 expr = draw.get("expression")
-                ok = isinstance(expr, str) and graphs < 2 and (_clean_expr is None or _clean_expr(expr) is not None)
+                cleaned_expr = _clean_expr(expr) if isinstance(expr, str) and callable(_clean_expr) else None
+                ok = cleaned_expr is not None and graphs < 2
                 if ok:
                     graphs += 1
+                    axis_bounds = {}
                     for key, default in (("xmin", -5), ("xmax", 5)):
                         try:
                             raw_axis = draw.get(key, default)
                             if isinstance(raw_axis, bool):
                                 raise ValueError("boolean_axis_bound")
                             axis_value = float(raw_axis)
-                            draw[key] = axis_value if math.isfinite(axis_value) else default
+                            axis_bounds[key] = axis_value if math.isfinite(axis_value) else default
                         except (TypeError, ValueError, OverflowError):
-                            draw[key] = default
-                    if not draw["xmin"] < draw["xmax"]:
-                        draw["xmin"], draw["xmax"] = -5, 5
+                            axis_bounds[key] = default
+                    if (not axis_bounds["xmin"] < axis_bounds["xmax"]
+                            or axis_bounds["xmax"] - axis_bounds["xmin"] > 200):
+                        axis_bounds = {"xmin": -5.0, "xmax": 5.0}
+                    draw = {
+                        "type": "graph",
+                        "expression": cleaned_expr,
+                        "xmin": axis_bounds["xmin"],
+                        "xmax": axis_bounds["xmax"],
+                        "content": _tidy(raw_content),
+                    }
                 else:
                     kind = "text"
                     raw_content = raw_content or (expr if isinstance(expr, str) else "")
             if kind != "graph":
                 draw = {"type": "text", "content": _tidy(raw_content)}
-            else:
-                draw["type"] = "graph"
-                draw["content"] = _tidy(raw_content)
             raw_step_kind = step.get("kind", "")
             raw_source = step.get("source", "")
             if not isinstance(raw_step_kind, str) or not isinstance(raw_source, str):
