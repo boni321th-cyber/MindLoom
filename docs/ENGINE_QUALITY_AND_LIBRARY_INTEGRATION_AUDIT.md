@@ -780,3 +780,9 @@ A source-level review found that each narration step without a precomputed durat
 ## Voice audio cache size boundary (2026-12-18)
 
 VoiceEngine previously cached any non-empty provider output even though the lesson-delivery pipeline rejects files above 8 MiB. This mismatch could retain audio that could never be delivered. VoiceEngine now enforces the same 8 MiB per-file ceiling for cached and newly generated narration, rejects oversized output before atomic cache promotion, removes empty/oversized stale cache entries, and refuses symlink cache entries. This does not impose a total cache quota or eviction policy. No new test cases were added; the source change is awaiting CI.
+
+### Physics work/energy numerical stability (2026-12-18)
+
+- Work and kinetic-energy products now combine floating-point mantissas/exponents before materializing the final product. This avoids avoidable intermediate overflow when the final result remains representable (for example, large force/displacement with a near-perpendicular force angle).
+- Final outputs still pass finite-result validation; genuinely unrepresentable results remain rejected.
+- No new test cases were added for this change; validation is delegated to the existing CI workflow.
