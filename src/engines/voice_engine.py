@@ -1,4 +1,4 @@
-"""Reliable, content-addressed Edge-TTS narration with atomic cache writes."""
+"""Reliable, content-addressed Edge-TTS narration with bounded coordination."""
 from __future__ import annotations
 
 import asyncio
@@ -9,10 +9,10 @@ import threading
 from pathlib import Path
 
 
-
 class VoiceEngine:
-    """Generate Bengali/English narration; expose failures instead of hiding them."""
+    """Generate Bengali/English narration with strict contracts and cache safety."""
 
+    MAX_TEXT_CHARS = 12_000
     SYMBOLS = {"=": " সমান ", "+": " যোগ ", "×": " গুণ ", "÷": " ভাগ ", "−": " বিয়োগ ", "²": " বর্গ "}
     PRONUNCIATION = {"বিয়োগ": "বিয়োগ", "বিয়োগ": "বিয়োগ"}
 
@@ -24,23 +24,57 @@ class VoiceEngine:
         self.rate, self.pitch, self.volume = "+0%", "+3Hz", "+0%"
         self.last_error = None
         self._guard = threading.Lock()
-        self._key_locks = {}
+        # Entries count both the active caller and callers waiting for the same key.
+        # They are removed as soon as the last caller leaves.
+        self._key_locks: dict[str, tuple[threading.Lock, int]] = {}
 
-    def prepare_text(self, text):
-        clean = str(text or "").strip()
+    def prepare_text(self, text: str) -> str:
+        if not isinstance(text, str):
+            raise ValueError("voice_text_must_be_text")
+        clean = text.strip()
+        if len(clean) > self.MAX_TEXT_CHARS:
+            raise ValueError("voice_text_too_long")
         for symbol, spoken in self.SYMBOLS.items():
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
             clean = clean.replace(old, new)
         return clean
 
-    def _lock_for(self, key):
+    @staticmethod
+    def _normalise_language(lang: str | None) -> str:
+        if lang is None:
+            return "bengali"
+        if not isinstance(lang, str):
+            raise ValueError("voice_language_must_be_text")
+        language = lang.strip().lower().replace("_", "-")
+        if language in {"bengali", "bangla", "bn", "bn-bd", "bn-in", "বাংলা"}:
+            return "bengali"
+        if language in {"english", "en", "en-us", "en-gb"}:
+            return "english"
+        raise ValueError("unsupported_voice_language")
+
+    def _acquire_key_lock(self, key: str) -> threading.Lock:
         with self._guard:
-            lock = self._key_locks.get(key)
-            if lock is None:
-                lock = threading.Lock()
-                self._key_locks[key] = lock
-            return lock
+            entry = self._key_locks.get(key)
+            if entry is None:
+                lock, users = threading.Lock(), 0
+            else:
+                lock, users = entry
+            self._key_locks[key] = (lock, users + 1)
+        lock.acquire()
+        return lock
+
+    def _release_key_lock(self, key: str, lock: threading.Lock) -> None:
+        lock.release()
+        with self._guard:
+            entry = self._key_locks.get(key)
+            if entry is None or entry[0] is not lock:
+                return
+            remaining = entry[1] - 1
+            if remaining <= 0:
+                self._key_locks.pop(key, None)
+            else:
+                self._key_locks[key] = (lock, remaining)
 
     def _generate(self, text, voice, destination):
         # Lazy import keeps the engine testable in minimal CI environments.
@@ -55,64 +89,69 @@ class VoiceEngine:
         asyncio.run(save())
 
     def generate_voice(self, text: str, lang: str = "bengali") -> Path | None:
-        clean_text = self.prepare_text(text)
+        try:
+            clean_text = self.prepare_text(text)
+            clean_lang = self._normalise_language(lang)
+        except ValueError as exc:
+            self.last_error = str(exc)
+            return None
         if not clean_text:
             self.last_error = "empty_text"
             return None
-        language = str(lang or "bengali").strip().lower()
-        clean_lang = "bengali" if any(x in language for x in ("bn", "bengali", "বাংলা")) else "english"
+
         voice = self.voices[clean_lang]
         identity = "\0".join((clean_text, voice, self.rate, self.pitch, self.volume, "edge-tts-v1"))
         key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
         target = self.cache_dir / (key + ".mp3")
-
-        with self._lock_for(key):
-            try:
-                if target.is_file() and target.stat().st_size > 0:
-                    self.last_error = None
-                    return target
-                fd, tmp_name = tempfile.mkstemp(prefix=key + ".", suffix=".part", dir=str(self.cache_dir))
-                os.close(fd)
-                temporary = Path(tmp_name)
-                errors = []
-                timed_out = threading.Event()
-
-                def worker():
-                    try:
-                        self._generate(clean_text, voice, temporary)
-                    except Exception as exc:
-                        errors.append(exc)
-                    finally:
-                        if timed_out.is_set():
-                            try:
-                                temporary.unlink(missing_ok=True)
-                            except OSError:
-                                pass
-
-                thread = threading.Thread(target=worker, name="mindloom-edge-tts", daemon=True)
-                thread.start()
-                thread.join(self.timeout)
-                if thread.is_alive():
-                    timed_out.set()
-                    self.last_error = "voice_generation_timeout"
-                    return None
-                if errors:
-                    self.last_error = f"{type(errors[0]).__name__}: {str(errors[0])[:240]}"
-                    return None
-                if not temporary.is_file() or temporary.stat().st_size == 0:
-                    self.last_error = "voice_provider_returned_empty_audio"
-                    return None
-                os.replace(temporary, target)
+        key_lock = self._acquire_key_lock(key)
+        try:
+            if target.is_file() and target.stat().st_size > 0:
                 self.last_error = None
                 return target
-            except (OSError, RuntimeError, ValueError) as exc:
-                self.last_error = f"{type(exc).__name__}: {str(exc)[:240]}"
-                return None
-            finally:
-                # A timed-out worker may still be writing; it owns cleanup in that case.
-                if "thread" not in locals() or not thread.is_alive():
-                    try:
-                        if "temporary" in locals():
+            fd, tmp_name = tempfile.mkstemp(prefix=key + ".", suffix=".part", dir=str(self.cache_dir))
+            os.close(fd)
+            temporary = Path(tmp_name)
+            errors = []
+            timed_out = threading.Event()
+
+            def worker():
+                try:
+                    self._generate(clean_text, voice, temporary)
+                except Exception as exc:
+                    errors.append(exc)
+                finally:
+                    if timed_out.is_set():
+                        try:
                             temporary.unlink(missing_ok=True)
-                    except OSError:
-                        pass
+                        except OSError:
+                            pass
+
+            thread = threading.Thread(target=worker, name="mindloom-edge-tts", daemon=True)
+            thread.start()
+            thread.join(self.timeout)
+            if thread.is_alive():
+                timed_out.set()
+                self.last_error = "voice_generation_timeout"
+                return None
+            if errors:
+                self.last_error = f"{type(errors[0]).__name__}: {str(errors[0])[:240]}"
+                return None
+            if not temporary.is_file() or temporary.stat().st_size == 0:
+                self.last_error = "voice_provider_returned_empty_audio"
+                return None
+            os.replace(temporary, target)
+            self.last_error = None
+            return target
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.last_error = f"{type(exc).__name__}: {str(exc)[:240]}"
+            return None
+        finally:
+            # A timed-out worker owns only its temporary file; the key lock is
+            # always released by the request thread and its registry entry cleaned.
+            if "thread" not in locals() or not thread.is_alive():
+                try:
+                    if "temporary" in locals():
+                        temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            self._release_key_lock(key, key_lock)
