@@ -94,8 +94,12 @@ class SubjectTopicBenchmarkTests(unittest.TestCase):
     def test_human_review_rubric_keeps_unreviewed_scores_unset(self):
         rubric = human_review_template()
         self.assertEqual(rubric["scale"], "0=unacceptable, 1=weak, 2=partial, 3=good, 4=excellent")
-        self.assertEqual(len(rubric["scores_0_to_4"]), 10)
+        self.assertEqual(rubric["rubric_version"], "2.0-learning-science")
+        self.assertEqual(len(rubric["scores_0_to_4"]), 16)
         self.assertTrue(all(value is None for value in rubric["scores_0_to_4"].values()))
+        self.assertEqual(set(rubric["scores_0_to_4"]), set(rubric["dimension_guidance"]))
+        self.assertIn("spaced", rubric["dimension_guidance"]["spaced_practice_design"])
+        self.assertIn("retriev", rubric["dimension_guidance"]["active_recall"])
         self.assertIsNone(rubric["critical_error"])
 
 
