@@ -740,3 +740,15 @@ Review of the browser lesson player found that opening a text-only “আরও 
 ## RAG context compatibility follow-up (2026-12-18)
 
 CI exposed a backward-compatibility regression in the bounded reasoner context formatter: it changed the established `[SOURCE 1]` marker to `[SOURCE: ...]`. Restored stable sequential source numbering while retaining validated provenance fields and the 12,000-character context ceiling. No test cases were added.
+
+
+## Follow-up reliability review batch (2026-12-18)
+
+Reviewed chemistry thermodynamic input conversion, shared subject-knowledge retrieval boundaries, and voice concurrency/text handling. Fixed three concrete defects:
+
+1. **Cantera oversized numeric inputs:** integer-to-float conversion for temperature/pressure occurred outside the validation guard. Extremely large JSON integers could raise `OverflowError` instead of returning the documented invalid-state response. Conversion now catches type/value/overflow errors before any optional Cantera import.
+2. **Concurrent voice status race:** `VoiceEngine.last_error` was shared mutable instance state. Parallel requests could overwrite another request's error/result status. It is now thread-local while preserving the existing property interface used by callers.
+3. **Voice text expansion/resource boundary:** the input length check happened after whitespace normalization, and pronunciation/symbol expansion could produce text longer than the declared provider limit. Raw input is now rejected before normalization, and the normalized/expanded text is checked again against the same maximum.
+4. **Malformed shared RAG adapter response:** subject-knowledge search projected persistent-store matches with unchecked dictionary indexing. It now validates the outer response, matches list, IDs, content type/size, source and review objects, and ignores malformed rows without crashing the in-memory evidence search.
+
+No new tests were added. Existing test files were inspected for compatibility; current CI results apply to the prior SHA only until new workflow runs complete. These are four concrete defects fixed, not a claim that 1,000 review cells or all engine weaknesses are complete.
