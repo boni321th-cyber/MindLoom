@@ -185,6 +185,38 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
             rel_tol=1e-12, abs_tol=1e-7,
         ))
 
+    def test_geography_wgs84_distance_is_symmetric_and_polygon_area_rotation_invariant(self):
+        pairs = [
+            ((0, 0), (0, 1)),
+            ((40.7128, -74.0060), (51.5074, -0.1278)),
+            ((-41.32, 174.81), (40.96, -5.50)),
+            ((0, 179.5), (0, -179.5)),
+        ]
+        for start, end in pairs:
+            with self.subTest(start=start, end=end):
+                forward = self.run_tool("geography", "ellipsoidal_geodesic_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": end[0], "lon2": end[1],
+                })
+                reverse = self.run_tool("geography", "ellipsoidal_geodesic_distance", {
+                    "lat1": end[0], "lon1": end[1],
+                    "lat2": start[0], "lon2": start[1],
+                })
+                self.assertTrue(math.isclose(
+                    forward["geodesic_distance_m"], reverse["geodesic_distance_m"],
+                    rel_tol=1e-12, abs_tol=1e-6,
+                ))
+        ring = [[10, 170], [10, -170], [-10, -170], [-10, 170]]
+        baseline = self.run_tool("geography", "ellipsoidal_polygon_area", {
+            "coordinates": ring,
+        })["area_m2"]
+        for offset in range(1, len(ring)):
+            rotated = ring[offset:] + ring[:offset]
+            actual = self.run_tool("geography", "ellipsoidal_polygon_area", {
+                "coordinates": rotated,
+            })["area_m2"]
+            self.assertTrue(math.isclose(baseline, actual, rel_tol=1e-12, abs_tol=0.01))
+
     def test_geography_initial_bearing_tracks_east_and_west_direction(self):
         east = self.run_tool("geography", "great_circle_distance", {
             "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1,
