@@ -9,14 +9,51 @@ import math
 from typing import Any
 
 _SUBJECT_ENGINE_CAPABILITIES = {
-    "domain_query", "dna_sequence_analysis", "great_circle_distance", "spherical_polygon_area",
-    "molecule_analysis", "reaction_balance", "chemical_equilibrium",
-    "projectile_motion", "linear_kinematics", "work_and_energy",
-    "linear_equation", "base_conversion", "truth_table",
-    "boolean_expression_truth_table", "descriptive_statistics",
-    "frequency_table", "pearson_correlation", "market_equilibrium",
-    "price_elasticity",
+    # Shared reviewed-source retrieval capabilities.
+    "domain_query", "knowledge_search",
+    # Mathematics, Physics, Chemistry, Biology and Geography.
+    "linear_equation", "projectile_motion", "linear_kinematics",
+    "work_and_energy", "unit_conversion", "molecule_analysis",
+    "reaction_balance", "chemical_equilibrium", "dna_sequence_analysis",
+    "great_circle_distance", "spherical_polygon_area",
+    "ellipsoidal_geodesic_distance", "ellipsoidal_polygon_area",
+    # ICT, Economics, Statistics, Electronics and Astronomy.
+    "base_conversion", "truth_table", "boolean_expression_truth_table",
+    "market_equilibrium", "price_elasticity", "descriptive_statistics",
+    "frequency_table", "pearson_correlation", "one_sample_t_test",
+    "probability_distribution", "hypothesis_test", "ohms_law",
+    "kepler_orbital_period",
+    # Language, Music and Computer Science.
+    "text_profile", "midi_pitch_frequency", "python_static_analysis",
+    # History, Business, Accounting, Psychology, Sociology, Politics,
+    # Philosophy, Law, Engineering, Health/Sports and Arts/Design.
+    "chronology_audit", "timeline_interval_analysis", "break_even_analysis",
+    "unit_economics", "discounted_cash_flow", "inventory_turnover",
+    "financial_ratios", "straight_line_depreciation", "cash_conversion_cycle",
+    "likert_scale_score", "cronbach_alpha", "z_score_standardization",
+    "categorical_crosstab", "shannon_diversity", "gini_coefficient",
+    "dhondt_seat_allocation", "largest_remainder_allocation", "voter_turnout",
+    "argument_structure", "propositional_truth_table",
+    "propositional_argument_validity", "legal_citation_completeness",
+    "irac_structure_check", "axial_member_analysis",
+    "simply_supported_beam_center_load", "thermal_expansion",
+    "session_training_load", "weekly_training_load_summary",
+    "color_contrast", "hsl_color_harmony", "palette_contrast_audit",
 }
+
+
+def _finite_product(*values: float) -> float:
+    """Multiply finite values while combining exponents before materialization."""
+    mantissa, exponent = 1.0, 0
+    for value in values:
+        if value == 0:
+            return 0.0
+        part, power = math.frexp(value)
+        mantissa *= part
+        exponent += power
+        mantissa, adjustment = math.frexp(mantissa)
+        exponent += adjustment
+    return math.ldexp(mantissa, exponent)
 
 
 def _valid_step(step: Any) -> bool:
@@ -59,10 +96,20 @@ class EngineOutputValidator:
                         and math.isclose(float(actual), float(expected), rel_tol=1e-9, abs_tol=1e-9))
             try:
                 if capability == "linear_kinematics":
+                    from fractions import Fraction
                     u, a, t = (float(input_payload[k]) for k in
                                ("initial_velocity_m_s", "acceleration_m_s2", "time_s"))
-                    expected = {"final_velocity_m_s": u + a*t,
-                                "displacement_m": u*t + 0.5*a*t*t}
+                    exact_u, exact_a, exact_t = (
+                        Fraction.from_float(value) for value in (u, a, t)
+                    )
+                    expected = {
+                        "final_velocity_m_s": float(exact_u + exact_a * exact_t),
+                        "displacement_m": float(
+                            exact_u * exact_t + exact_a * exact_t * exact_t / 2
+                        ),
+                    }
+                    if t:
+                        expected["average_velocity_m_s"] = expected["displacement_m"] / t
                     if not all(close(k, v) for k, v in expected.items()):
                         return self._blocked("Kinematics output does not match independent recomputation.")
                     checks.append("kinematics_recomputed")
@@ -73,10 +120,20 @@ class EngineOutputValidator:
                     height = float(input_payload.get("initial_height_m", 0.0))
                     theta = math.radians(angle)
                     vx, vy = speed*math.cos(theta), speed*math.sin(theta)
-                    flight = (vy + math.sqrt(vy*vy + 2*gravity*height))/gravity
-                    expected = {"horizontal_velocity_m_s": vx, "vertical_velocity_m_s": vy,
-                                "flight_time_s": flight, "horizontal_range_m": vx*flight,
-                                "maximum_height_m": height + vy*vy/(2*gravity)}
+                    # Stable quadratic form mirrors the physical equation without
+                    # forming vy**2 + 2*g*h, which can overflow before division.
+                    vertical_time = vy / gravity
+                    height_time = math.sqrt(2.0) * math.sqrt(height) / math.sqrt(gravity) if height else 0.0
+                    flight = vertical_time + math.hypot(vertical_time, height_time)
+                    expected = {
+                        "horizontal_velocity_m_s": vx, "vertical_velocity_m_s": vy,
+                        "flight_time_s": flight,
+                        "horizontal_range_m": _finite_product(vx, flight),
+                        "maximum_height_m": height + _finite_product(
+                            vy / (math.sqrt(2.0) * math.sqrt(gravity)),
+                            vy / (math.sqrt(2.0) * math.sqrt(gravity)),
+                        ),
+                    }
                     if not all(close(k, v) for k, v in expected.items()):
                         return self._blocked("Projectile output does not match independent recomputation.")
                     checks.append("projectile_motion_recomputed")
@@ -86,9 +143,10 @@ class EngineOutputValidator:
                     distance = float(input_payload["displacement_m"])
                     angle = float(input_payload.get("angle_deg", 0.0))
                     mass, speed = float(input_payload["mass_kg"]), float(input_payload["speed_m_s"])
-                    if not close("work_j", force*distance*math.cos(math.radians(angle))):
+                    cosine = math.cos(math.radians(angle))
+                    if not close("work_j", _finite_product(force, distance, cosine)):
                         return self._blocked("Work output does not match independent recomputation.")
-                    if not close("kinetic_energy_j", 0.5*mass*speed*speed):
+                    if not close("kinetic_energy_j", _finite_product(0.5, mass, speed, speed)):
                         return self._blocked("Kinetic-energy output does not match independent recomputation.")
                     checks.append("work_and_energy_recomputed")
                     domain_checked = True
