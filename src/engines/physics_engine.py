@@ -64,13 +64,18 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
         u, a, t = _finite_measurements(raw_values)
         if t < 0:
             raise ValueError
-        v = u + a * t
-        # Combine the acceleration term's factors before multiplication;
-        # left-to-right 0.5*a*t*t can overflow at an intermediate step.
-        displacement = math.fsum((
-            _finite_product(u, t),
-            _finite_product(0.5, a, t, t),
-        ))
+        # Evaluate the complete sums as exact rational combinations of the
+        # supplied binary floats. A separately unrepresentable product can be
+        # rescued by cancellation with another term (for example u + a*t).
+        # Convert to float only after the full physical expression is summed.
+        from fractions import Fraction
+        exact_u = Fraction.from_float(u)
+        exact_a = Fraction.from_float(a)
+        exact_t = Fraction.from_float(t)
+        v = float(exact_u + exact_a * exact_t)
+        displacement = float(
+            exact_u * exact_t + exact_a * exact_t * exact_t / 2
+        )
         if not all(math.isfinite(x) for x in (v, displacement)):
             raise ValueError("derived_kinematics_result_not_finite")
         average_velocity = displacement / t if t else None
