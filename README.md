@@ -1294,3 +1294,10 @@ not mean the Vercel production deployment is live.
 - Rejects overflowed demand/supply equilibrium intermediates and uses overflow-safe midpoint averages for arc elasticity.
 - Converts oversized integer inputs into structured validation failures; five regression tests added in `tests/test_economics_engine.py`.
 - Details and limitations are recorded in `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### ICT input validation correction (2026-12-18)
+
+- Number-system conversion no longer stringifies arbitrary numeral payloads; bases must be bounded string/integer identifiers and booleans are rejected.
+- Boolean truth-table operators must be text; arbitrary objects and booleans are no longer coerced into operator strings.
+- No new tests were added for this correction, per the requested workflow. Existing CI validation is pending.
