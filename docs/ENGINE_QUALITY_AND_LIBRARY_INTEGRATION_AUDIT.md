@@ -713,3 +713,7 @@ The PDF ingestion adapter previously coerced `max_pages` and arbitrary OCR callb
 ## RAG review queue and evidence-comparison bounds (2026-12-18)
 
 The persistent RAG review queue returned every pending document with no result ceiling, and the evidence conflict comparator accepted arbitrary list sizes/record types while doing pairwise comparisons. Pending-document listings now validate and clamp limits to 1–200 (default 50). Evidence comparison now rejects malformed collections/records/content, caps the input at 30 passages and precomputes token/number/negation sets once before pairwise comparison. This bounds worst-case work and avoids repeated tokenization. No tests were added, per user instruction.
+
+## Voice concurrency timeout correction (2026-12-18)
+
+A concurrency review of `VoiceEngine` found that the provider-generation worker had a timeout, but callers waiting to acquire the same narration's per-key lock used an unbounded blocking acquire. If a provider worker became stuck after the first caller timed out, later requests for that narration could wait indefinitely and bypass the advertised timeout. Per-key lock acquisition now uses the configured timeout, decrements its waiter reference safely on timeout, and returns a distinct `voice_generation_busy_timeout` result. Constructor timeout configuration now requires an integer and is capped at 300 seconds. No tests were added, per user instruction. This bounds caller wait time; Python cannot forcibly terminate a stuck provider worker thread.
