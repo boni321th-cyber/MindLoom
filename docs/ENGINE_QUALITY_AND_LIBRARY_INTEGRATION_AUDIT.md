@@ -103,3 +103,10 @@ both into 401. Tests cover the verified Auth user lookup, malformed/missing
 Bearer tokens, absent user identity, key fallbacks and HTTP status semantics.
 No live Supabase credentials or production sign-in were available in this code
 audit, so deployed environment configuration still needs runtime verification.
+
+The browser session bootstrap now catches storage/session restoration failures
+and always releases the initial loading state. Auth-state changes update the
+workspace, sign-out clears student progress, and an API-verified 401 clears the
+stale local Supabase session; a 403 permission denial does not sign the student
+out. This behaviour is covered by the frontend production build, while actual
+browser/device sign-in still needs deployed Supabase configuration.
