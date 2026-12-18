@@ -224,8 +224,8 @@ def chronology_audit(p: dict[str, Any]) -> dict[str, Any]:
             rows.append({"label": label, "date": parsed.isoformat(), "source": source,
                          "_ordinal": index})
         ordered = sorted(rows, key=lambda row: (row["date"], row["_ordinal"]))
-        duplicates = sorted({row["date"] for row in ordered
-                             if sum(other["date"] == row["date"] for other in ordered) > 1})
+        date_counts = Counter(row["date"] for row in ordered)
+        duplicates = sorted(day for day, count in date_counts.items() if count > 1)
         for row in ordered:
             row.pop("_ordinal")
         return {"ok": True, "events": ordered, "event_count": len(ordered),
@@ -515,7 +515,9 @@ def discounted_cash_flow(p: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("cash_flows_must_be_list_of_1_to_200")
         values = [_number(value, f"cash_flow_{i}") for i, value in enumerate(flows)]
         discounted = [value / ((1 + rate) ** (i + 1)) for i, value in enumerate(values)]
-        npv = -initial + sum(discounted)
+        # fsum reduces cancellation error when positive and negative future
+        # cash flows have very different magnitudes.
+        npv = math.fsum([-initial, *discounted])
         if not math.isfinite(npv) or not all(math.isfinite(value) for value in discounted):
             raise ValueError("derived_result_not_finite")
         return {"ok": True, "net_present_value": npv,
