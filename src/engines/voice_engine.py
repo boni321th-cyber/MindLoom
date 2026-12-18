@@ -113,6 +113,9 @@ class VoiceEngine:
             temporary = Path(tmp_name)
             errors = []
             timed_out = threading.Event()
+            handoff_guard = threading.Lock()
+            worker_finished_before_timeout = threading.Event()
+            lock_released = False
 
             def worker():
                 try:
@@ -120,17 +123,34 @@ class VoiceEngine:
                 except Exception as exc:
                     errors.append(exc)
                 finally:
-                    if timed_out.is_set():
+                    with handoff_guard:
+                        release_from_worker = timed_out.is_set()
+                        if not release_from_worker:
+                            worker_finished_before_timeout.set()
+                    if release_from_worker:
                         try:
                             temporary.unlink(missing_ok=True)
                         except OSError:
                             pass
+                        self._release_key_lock(key, key_lock)
 
             thread = threading.Thread(target=worker, name="mindloom-edge-tts", daemon=True)
             thread.start()
             thread.join(self.timeout)
             if thread.is_alive():
-                timed_out.set()
+                # Transfer lock ownership to the worker. A retry for the same
+                # narration must not start a second provider request while the
+                # timed-out request is still writing its temporary file.
+                with handoff_guard:
+                    timed_out.set()
+                    release_in_request = worker_finished_before_timeout.is_set()
+                if release_in_request:
+                    try:
+                        temporary.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    self._release_key_lock(key, key_lock)
+                lock_released = True
                 self.last_error = "voice_generation_timeout"
                 return None
             if errors:
@@ -146,12 +166,11 @@ class VoiceEngine:
             self.last_error = f"{type(exc).__name__}: {str(exc)[:240]}"
             return None
         finally:
-            # A timed-out worker owns only its temporary file; the key lock is
-            # always released by the request thread and its registry entry cleaned.
             if "thread" not in locals() or not thread.is_alive():
                 try:
                     if "temporary" in locals():
                         temporary.unlink(missing_ok=True)
                 except OSError:
                     pass
-            self._release_key_lock(key, key_lock)
+            if "lock_released" not in locals() or not lock_released:
+                self._release_key_lock(key, key_lock)
