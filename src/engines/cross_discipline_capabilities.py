@@ -913,12 +913,13 @@ def thermal_expansion(p: dict[str, Any]) -> dict[str, Any]:
         delta_t = _number(p["temperature_change_c"], "temperature_change_c")
         change = length * coefficient * delta_t
         final = length + change
-        if not math.isfinite(change) or not math.isfinite(final):
+        change_mm = change * 1000
+        if not all(math.isfinite(value) for value in (change, final, change_mm)):
             raise ValueError("derived_result_not_finite")
         if final < 0:
             raise ValueError("linear_model_predicts_negative_final_length")
         return {"ok": True, "length_change_m": change, "final_length_m": final,
-                "length_change_mm": change * 1000,
+                "length_change_mm": change_mm,
                 "model": "one-dimensional linear thermal expansion: ΔL = α L₀ ΔT",
                 "limitations": "Assumes constant coefficient, uniform temperature change and unconstrained linear expansion. Phase changes, anisotropy, restraints and nonlinear material behaviour are excluded."}
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
