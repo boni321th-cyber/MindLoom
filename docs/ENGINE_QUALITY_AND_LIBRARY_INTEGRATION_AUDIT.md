@@ -843,3 +843,8 @@ The lesson-generation prompt now requires a prerequisite/dependency ladder for d
 ## Complex lesson capacity and scope control (2026-12-18)
 
 Expanded the generation completion-token budgets to 6,000 (beginner), 4,800 (intermediate) and 4,000 (advanced) so the model has more room to explain prerequisite bridges, worked steps, representations and checks without prematurely truncating complex lessons. The prompt now also requires scope control: when a topic contains several major concepts that cannot be taught responsibly within the 14-step lesson limit, teach one coherent foundation lesson and identify the next learning sequence rather than compressing a whole advanced chapter or falsely claiming mastery. It explicitly separates prerequisite gaps from target-topic depth. The 14-step output cap and existing response contract remain unchanged. This improves generation capacity and instructions but does not itself prove learning outcomes; human review remains necessary. No tests were added.
+
+
+## Subject-engine teaching handoff hardening (2026-12-18)
+
+The lesson-context formatter now validates its character budget and descriptive metadata types, bounds the number of inspected execution records, and serializes each approved computation independently with non-finite JSON values rejected. A malformed, unserializable, or oversized optional capability record is skipped without discarding other valid sibling computations. The final context remains capped, limited to three computations, and is still explicitly treated as computation rather than source evidence. This improves fault isolation at the engine-to-teacher boundary; it does not certify the scientific correctness of a capability result. No tests were added.
