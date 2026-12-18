@@ -87,6 +87,32 @@ class HypothesisTestCoverage(unittest.TestCase):
         self.assertIn("not the probability that the null hypothesis is true",
                       result["result"]["interpretation"])
 
+    def test_standalone_and_composite_one_sample_t_share_the_same_result(self):
+        values = [2.1, 2.8, 3.4, 4.2, 5.5, 6.0]
+        parameters = {
+            "values": values,
+            "population_mean": 3.0,
+            "alternative": "greater",
+            "confidence_level": 0.9,
+        }
+        standalone = self.engine.execute(
+            "one_sample_t_test", parameters
+        )["result"]
+        composite = self.run_test("one_sample_t", **parameters)["result"]
+
+        self.assertTrue(standalone["ok"], standalone)
+        self.assertTrue(composite["ok"], composite)
+        self.assertAlmostEqual(standalone["t_statistic"], composite["statistic"])
+        self.assertAlmostEqual(standalone["p_value"], composite["p_value"])
+        self.assertAlmostEqual(
+            standalone["confidence_interval"]["low"],
+            composite["confidence_interval"]["low"],
+        )
+        self.assertAlmostEqual(
+            standalone["confidence_interval"]["high"],
+            composite["confidence_interval"]["high"],
+        )
+
     def test_all_hypothesis_test_families(self):
         cases = [
             ("one_sample_t", {"values": [2, 3, 4, 5, 6], "population_mean": 3}),
