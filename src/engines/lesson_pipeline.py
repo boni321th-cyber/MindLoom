@@ -9,6 +9,9 @@ from pathlib import Path
 from typing import Any
 
 
+_MAX_AUDIO_BYTES = 8 * 1024 * 1024
+
+
 def _voice_language(value: Any) -> str:
     if not isinstance(value, str):
         raise ValueError("The voice language must be text.")
@@ -30,7 +33,14 @@ def _audio_payload(text: str, voice_engine: Any, language: str = "bengali") -> t
     if audio_path.name == "test_output.mp3" or not audio_path.is_file():
         return "", ""
     try:
-        encoded = base64.b64encode(audio_path.read_bytes()).decode("ascii")
+        # Do not read an unbounded provider/cache file into process memory.
+        # Read at most one byte beyond the limit to detect oversized output
+        # without trusting a prior stat() result.
+        with audio_path.open("rb") as audio_file:
+            audio_bytes = audio_file.read(_MAX_AUDIO_BYTES + 1)
+        if not audio_bytes or len(audio_bytes) > _MAX_AUDIO_BYTES:
+            return "", ""
+        encoded = base64.b64encode(audio_bytes).decode("ascii")
     except OSError:
         return "", ""
     return encoded, "audio/mpeg"
