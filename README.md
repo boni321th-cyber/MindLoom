@@ -1108,3 +1108,7 @@ The Business & Management `unit_economics` capability now rejects fractional cus
 ## Geography coordinate input hardening (2026-12-18)
 
 Great-circle distance and spherical polygon calculations now reject coordinate strings and booleans instead of silently coercing them to numbers. Latitude and longitude must be actual finite numeric inputs within their valid ranges. Tests cover malformed distance and polygon payloads. The calculations remain spherical approximations and do not claim ellipsoidal geodesic precision or full GIS topology validation.
+
+## Geography mathematical invariant tests (2026-12-18)
+
+Added three public-GlobalCore metamorphic tests for Geography: distance symmetry and zero-distance/undefined-bearing behavior, invariance under equivalent ±360° longitude wrapping (including near the dateline and high latitudes), and spherical polygon area invariance under reversed vertex winding and explicit ring closure. The cases include transcontinental, near-polar and antimeridian-crossing fixtures. These tests target mathematical invariants, not authoritative geodesy: the engine still uses a mean-radius spherical Earth and does not validate polygon self-intersection or replace ellipsoidal GIS libraries.
