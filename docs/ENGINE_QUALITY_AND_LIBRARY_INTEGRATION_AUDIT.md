@@ -807,3 +807,7 @@ Review of the quantile interpolation helper found that linear interpolation used
 ## Geography distance method metadata (2026-12-18)
 
 The great-circle calculation uses the 3D unit-vector cross-product norm and dot product followed by `atan2` to preserve angular resolution near coincident and antipodal points. Its response metadata incorrectly called this the haversine model. Corrected both the returned model description and capability description to state the implemented vector-angle method. Numeric outputs and public field names are unchanged. No tests were added.
+
+## Astronomy Kepler approximation disclosure (2026-12-18)
+
+The period helper accepts semi-major axis and central mass only and therefore evaluates the central-mass-dominant form of Kepler's third law. The previous response label called this a generic two-body calculation without stating the negligible-orbiting-mass assumption. Updated the model metadata to disclose the assumption and retain the bound-orbit requirement. No calculation or public input field changed; no tests were added.
