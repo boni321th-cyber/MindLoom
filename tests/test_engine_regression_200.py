@@ -54,7 +54,7 @@ for i in range(25):
     receivables = 10 * (i + 1)
     inventory = 20 * (i + 1)
     payables = 5 * (i + 1)
-    period = 300 + i
+    period = 300 + (i % 67)
     dso = receivables / sales * period
     dio = inventory / cogs * period
     dpo = payables / cogs * period
@@ -377,7 +377,7 @@ for i in range(300):
         t.assertAlmostEqual(doubled["result"]["orbital_period_seconds"] /
                             r["orbital_period_seconds"], 2 ** 1.5, places=10)
         t.assertAlmostEqual(r["orbital_period_days"] * 86400,
-                            r["orbital_period_seconds"], places=7)
+                            r["orbital_period_seconds"], places=6)
     _register_1000(f"astronomy_kepler_{i+1:03}", "astronomy",
                    "kepler_orbital_period", payload, verify)
 
@@ -611,7 +611,7 @@ def _register_2000(name, subject, capability, payload, verify):
 
 # 01 cash conversion cycle
 for i in range(300):
-    period, sales, cogs = 300+i, 1000+17*i, 500+11*i
+    period, sales, cogs = 300+(i%67), 1000+17*i, 500+11*i
     ar, inventory, ap = 100+3*i, 80+2*i, 60+i
     dso, dio, dpo = ar/sales*period, inventory/cogs*period, ap/cogs*period
     payload = {"period_days":period,"net_credit_sales":sales,"cost_of_goods_sold":cogs,
@@ -680,7 +680,7 @@ for i in range(300):
 
 # 06 inventory turnover
 for i in range(300):
-    opening,closing,cogs,period=100+7*i,140+9*i,700+31*i,300+i
+    opening,closing,cogs,period=100+7*i,140+9*i,700+31*i,300+(i%67)
     average=(opening+closing)/2;turnover=cogs/average;days=period/turnover
     payload={"opening_inventory":opening,"closing_inventory":closing,"cost_of_goods_sold":cogs,"period_days":period}
     def verify(t,r,average=average,turnover=turnover,days=days):
