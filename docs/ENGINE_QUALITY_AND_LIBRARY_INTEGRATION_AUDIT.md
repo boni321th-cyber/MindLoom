@@ -268,3 +268,8 @@ Research sources:
 - National Council of Teachers of Mathematics (2014), *Principles to Actions: Ensuring Mathematical Success for All*, Mathematics Teaching Practices. https://www.nctm.org/uploadedFiles/Standards_and_Positions/PtAExecutiveSummary.pdf
 
 These are design frameworks, not claims that every prompt will implement every practice or that the product has demonstrated causal improvements in learning.
+
+
+## Statistics probability API audit (2026-12-18)
+
+SciPy discrete distributions support a location shift but do not expose the continuous-distribution scale parameter. The previous allowlist accepted `scale` for all distributions and deferred rejection to SciPy's runtime. The API now rejects that parameter for discrete families before execution, while retaining `loc`. Regression and metamorphic tests assert that binomial PMF probabilities sum to one, the CDF is monotonic and reaches one, standard-normal CDF and survival probabilities are complementary/symmetric, and normal quantile/CDF round trips recover the requested probability. These are numerical invariants, not a substitute for validating sampling design, model fit, assumptions or the broader SciPy catalogue.
