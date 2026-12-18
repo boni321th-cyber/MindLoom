@@ -1149,3 +1149,14 @@ quality, multimodal alignment, and source/uncertainty honesty. Every score
 remains null until a human reviewer supplies it. The rubric does not convert
 prompt shape or fluent prose into an automated factuality score or a claim of
 learning gain. Offline tests verify all dimensions and their guidance.
+
+
+## Chemistry input-contract hardening (2026-12-18)
+
+Chemistry now rejects non-text SMILES and reaction-formula values instead of
+silently converting numbers, booleans, lists or objects into strings. Formula
+length and reaction-size bounds remain enforced, and periodic-table symbol
+validation still occurs before ChemPy or the SymPy fallback is invoked. Added
+offline regression tests cover malformed SMILES and formula payloads. This
+change strengthens input integrity; it does not claim that a balanced reaction
+is chemically feasible or that every SMILES descriptor is experimentally valid.
