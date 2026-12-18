@@ -519,11 +519,11 @@ for i in range(50):
     valid_pct = valid/cast*100
     payload = {"eligible_voters": eligible, "ballots_cast": cast,
                "invalid_ballots": invalid}
-    def verify(t, r, cast=cast, turnout=turnout, valid=valid, valid_pct=valid_pct):
+    def verify(t, r, cast=cast, eligible=eligible, turnout=turnout, valid=valid, valid_pct=valid_pct):
         t.assertAlmostEqual(r["turnout_percent"], turnout, places=12)
         t.assertEqual(r["valid_ballots"], valid)
         t.assertAlmostEqual(r["valid_ballot_percent_of_cast"], valid_pct, places=12)
-        t.assertLessEqual(cast, r["eligible_voters"])
+        t.assertLessEqual(cast, eligible)
     _register_1000(f"politics_turnout_{i+1:03}", "political_science",
                    "voter_turnout", payload, verify)
 
