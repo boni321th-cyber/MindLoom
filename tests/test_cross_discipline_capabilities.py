@@ -86,6 +86,17 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
         self.assertEqual(result["customer_acquisition_cost"], 10)
         self.assertEqual(result["simple_steady_state_ltv"], 120)
+        fractional_customers = self.core.route("business_management", "unit_economics", {
+            "acquisition_spend": 100, "new_customers": 2.5,
+            "monthly_revenue_per_customer": 20,
+            "monthly_variable_cost_per_customer": 8,
+            "monthly_customer_churn_rate": 0.1,
+        })
+        self.assertFalse(fractional_customers.get("ok"), fractional_customers)
+        self.assertEqual(
+            fractional_customers.get("result", {}).get("error"),
+            "new_customers_must_be_integer",
+        )
         self.fail_tool("business_management", "break_even_analysis", {
             "fixed_cost": 100, "price_per_unit": 10, "variable_cost_per_unit": 10,
         })
