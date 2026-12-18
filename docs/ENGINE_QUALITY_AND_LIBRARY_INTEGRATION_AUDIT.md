@@ -828,3 +828,8 @@ The symbolic solver previously checked the final expanded polynomial degree only
 ## Physics kinematics exact-sum stability (2026-12-18)
 
 A numerical review found that the constant-acceleration solver formed `a*t` and the displacement terms as floating-point intermediates before combining them. An intermediate product can exceed the float range even when cancellation in the complete expression leaves a representable final result. The solver now evaluates the complete expressions `v = u + at` and `s = ut + at²/2` as exact rational combinations of the supplied binary-float inputs, converting to float only once at the end. Inputs, output units, formulas and response fields are unchanged; a genuinely out-of-range final result still fails through the existing bounded error path. No new tests were added in this change.
+
+
+## Statistics overflow-safe means (2026-12-18)
+
+A source review found that descriptive statistics, Pearson correlation and one-sample effect-size reporting used the standard raw-sum mean. Large same-sign finite observations can overflow during summation even though their mathematical mean is within the finite input range. These paths now use a scale-normalized mean: divide observations by their maximum absolute magnitude, sum the bounded values with `fsum`, average, then restore the scale. Public response fields and statistical definitions are unchanged. No new tests were added in this change.
