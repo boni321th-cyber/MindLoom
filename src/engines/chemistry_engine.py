@@ -48,6 +48,12 @@ def _parse_formula(formula: str) -> dict[str, int]:
     if not value or len(value) > 120 or not value.isascii():
         raise ValueError("invalid_formula")
     index = 0
+    max_total_atoms = 1_000_000
+
+    def add_count(counts, element, amount):
+        if amount < 1 or sum(counts.values()) + amount > max_total_atoms:
+            raise ValueError("formula_atom_count_too_large")
+        counts[element] = counts.get(element, 0) + amount
 
     def group(closing=None, depth=0):
         nonlocal index
@@ -69,7 +75,7 @@ def _parse_formula(formula: str) -> dict[str, int]:
                     raise ValueError("empty_formula_group")
                 multiplier = number()
                 for element, amount in nested.items():
-                    counts[element] = counts.get(element, 0) + amount * multiplier
+                    add_count(counts, element, amount * multiplier)
                 continue
             if not char.isupper():
                 raise ValueError("invalid_formula_token")
@@ -81,7 +87,7 @@ def _parse_formula(formula: str) -> dict[str, int]:
             if not _is_known_element_symbol(element):
                 raise ValueError(f"unknown_element_symbol:{element}")
             multiplier = number()
-            counts[element] = counts.get(element, 0) + multiplier
+            add_count(counts, element, multiplier)
         if closing:
             raise ValueError("unclosed_group")
         return counts
