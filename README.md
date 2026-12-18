@@ -716,6 +716,296 @@ Demonstrating learning effectiveness requires expert review and controlled
 student pre/post assessment (ideally with a comparison group), not only a
 successful model response. Run with
 
+`python -m tests.subject_topic_benchmark --output subject-topic-benchmark.json`
+and `GROQ_API_KEY`; the workflow uploads the JSON report as an artifact.
+
+
+### How to interpret learning quality (do not overclaim)
+
+The five-point automated score is a structural compliance indicator only. It
+must never be reported as a percentage of teaching quality or learning gain.
+For expert review, two independent subject-qualified reviewers should score
+the ten dimensions (0–4 each, 40 points maximum) while blind to the model
+identity. Record critical factual errors separately; a critical error blocks
+a high-quality designation regardless of the average. Resolve large reviewer
+disagreements and report per-dimension agreement, not only a single mean.
+
+A claim that MindLoom improves learning requires a separate consented learner
+study: baseline assessment, lesson exposure, an equivalent but non-identical
+post-assessment, a delayed retention assessment (for example, after seven
+days), and a transfer task. Prefer randomized assignment to an appropriate
+comparison condition, preregister outcome measures, report uncertainty,
+attrition and subgroup results, and use pseudonymous identifiers. Do not
+infer learning from response length, user satisfaction, model output validity
+or a high structural score. No learner cohort has been tested by this code.
+
+
+## Subject-engine execution matrix (2026-12-16)
+
+A new cross-subject integration test invokes 24 real deterministic capability
+calls through `GlobalCore.route` across 14 subject engines. It covers
+calculation, language profiling, source analysis, logic, and statistics
+handlers. The test also verifies that previously source-only engines execute their newly added deterministic capabilities and that unknown capabilities return an explicit `build_required` proposal
+instead of fabricating output. These are test-only inputs, not curriculum or
+student data. See `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for exact scope and
+limitations. A passing integration test is not evidence of complete
+sector-wide expertise.
+
+
+### Subject-engine edge-case regression batch (2026-12-16)
+
+A targeted review of the deterministic capability handlers found and fixed
+three correctness gaps: Biology no longer stringifies arbitrary objects as
+DNA sequences; Music rejects fractional/non-finite MIDI note values instead
+of silently truncating them; Electronics rejects zero or negative resistance
+derived from voltage/current inputs. Dedicated regression tests cover these
+cases and the valid boundary paths. These fixes narrow accepted inputs rather
+than guessing user intent. See `tests/test_engine_edge_cases.py` and
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`.
+
+
+### Strict engine input-contract regression batch (2026-12-16)
+
+The Mathematics engine and its underlying symbolic executor now reject
+non-text equations instead of coercing arbitrary objects to strings. The ICT
+Boolean-expression capability likewise requires a text expression before
+parsing. Regression tests verify rejection at both Mathematics layers and
+the ICT boundary, while checking that valid equation solving and Boolean
+truth-table output remain correct. See
+`tests/test_engine_input_contracts.py`.
+
+
+### 190-topic all-subject benchmark expansion (2026-12-16)
+
+Expanded ephemeral benchmark coverage from 145 to 190 distinct topic prompts
+across all 25 registered subject contexts, with at least six prompts per
+subject. Added automated checks for exact subject-engine coverage, prompt
+uniqueness, and minimum topic count. This tests the shared lesson generator
+by subject label; it does not falsely claim that all 25 dedicated engines
+executed or achieved expert-level factual accuracy. See
+`tests/subject_topic_benchmark.py`,
+`tests/test_subject_topic_quality.py`, and
+`docs/LEARNING_LIBRARY_CATALOG.md`.
+
+
+### Shared engine contract hardening across all 25 subjects (2026-12-16)
+
+Hardened the source-grounded base inherited by every subject engine: source
+passage ingestion now rejects non-text/coerced fields and oversized batches,
+PDF page ingestion rejects booleans and malformed page text, and original
+filename provenance is preserved. The shared demand-driven capability layer
+now validates declarations and rejects non-text capability identifiers.
+New tests exercise the common contracts across all 25 registered engines.
+These changes improve safety and consistency; they do not falsely add domain
+expertise to source-only engines. See
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`.
+## Eleven additional subject-engine capabilities (2026-12-16)
+
+Added deterministic input-driven capabilities to all eleven previously
+source-only engines: financial ratios; WCAG colour contrast; break-even and
+unit economics; axial member mechanics; session-RPE training-load summaries;
+historical chronology sorting with source locators; legal citation-field
+completeness; philosophical argument structure; D'Hondt seat allocation;
+reverse-keyed Likert scoring; and categorical survey cross-tabulation.
+
+The tools use only caller-supplied inputs and do not seed curriculum, sample
+facts, legal authorities, historical events, validated psychological scales,
+or student records. Each response carries explicit assumptions and limitations.
+For example, legal citation completeness is not legal research or advice;
+Likert scoring is not a validated clinical instrument; axial member analysis
+does not assess buckling or fatigue; session-RPE is descriptive, not injury
+prediction; chronology sorting does not verify history; and crosstabs do not
+establish causation. Unknown capabilities remain fail-closed.
+
+Verification:
+- `tests/test_cross_discipline_capabilities.py`: positive, negative and
+  boundary tests for the eleven new domains.
+- `tests/test_subject_engine_capability_matrix.py`: cross-engine execution
+  through `GlobalCore.route` across all 25 registered engines.
+- `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md`: exact capability inventory
+  and scope limitations.
+
+
+## Expanded domain tools (2026-12-17)
+
+Eight more deterministic, caller-input-only capabilities were added across
+Accounting & Finance, Arts & Design, Business & Management, Engineering,
+Philosophy & Ethics, Political Science, Psychology and Sociology &
+Anthropology: straight-line depreciation, HSL colour harmony, discounted
+cash-flow NPV, simply supported beam central-load response, propositional
+truth tables, Hamilton largest-remainder allocation, Cronbach's alpha and
+Shannon diversity. Their tests use temporary numeric fixtures only. The
+propositional parser builds a bounded AST and never executes caller code.
+Additional guards cover zero-churn LTV, integer vote counts, WCAG AAA large
+text and finite financial-ratio outputs.
+
+The integration matrix now contains 44 deterministic capability calls
+across all 25 subject engines. This measures implemented paths, not complete
+expert coverage or actual student learning gains.
+
+
+## Health, History and Law capability expansion (2026-12-17)
+
+Added three bounded input-driven tools: seven-day session-load monotony and
+strain summary (descriptive only, not injury prediction), calendar interval
+arithmetic for supplied timeline dates (not historical verification), and
+IRAC section completeness/word-count checks (not legal analysis or advice).
+The cross-subject execution matrix now includes 47 calls across all 25
+registered engines. Dedicated tests cover leap-day arithmetic, constant-load
+undefined monotony, missing IRAC sections and explicit scope limitations.
+
+
+## Additional cross-discipline capability expansion (2026-12-17)
+
+Eight more input-driven tools extend the existing Accounting & Finance, Arts & Design,
+Business & Management, Engineering, Philosophy & Ethics, Political Science,
+Psychology, and Sociology & Anthropology engines. They cover cash conversion
+cycle, palette contrast auditing, inventory turnover, linear thermal expansion,
+formal propositional argument validity, voter turnout arithmetic, z-score
+standardization, and Gini inequality measurement. Dedicated reference-value,
+invalid-input and boundary tests are maintained in
+`tests/test_cross_discipline_capabilities.py`; see
+`docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for scope and limitations.
+
+These tools do not turn an engine into a complete professional expert system.
+They operate only on caller-supplied values, do not seed chapters or topics, and
+do not infer factual, clinical, legal, electoral or engineering conclusions.
+
+
+## 200 new independent regression tests (2026-12-17)
+
+`tests/test_engine_regression_200.py` adds exactly 200 separately discoverable
+unittest cases: 25 each for cash conversion cycle, palette contrast auditing,
+inventory turnover, thermal expansion, propositional argument validity,
+voter-turnout arithmetic, z-score standardization and Gini coefficient.
+The cases use reference calculations, independent contrast comparisons,
+logical counterexample checks, zero-vote handling and mathematical invariants.
+They run through the public `GlobalCore.route` interface. Fixtures exist only
+in memory and do not add curriculum, topics, learner records or dummy knowledge.
+CI is responsible for confirming the final test count and frontend build.
+
+
+## Deterministic engine regression suite
+
+`tests/test_engine_regression_200.py` adds 200 separately discovered deterministic regression cases across eight domain capabilities: accounting cash conversion, design palette contrast, business inventory turnover, engineering thermal expansion, formal argument validity, election turnout, z-score standardization and the Gini coefficient. Expected values are independently calculated in test code; fixtures exist only in memory and are not persisted as curriculum or student data. The suite checks numerical consistency over multiple inputs but does not establish professional validation or real-world learning gain. The latest verified GitHub Actions run executed 476 unit tests successfully and completed the Next.js production build; the live Groq benchmark was skipped because it is a separate manual workflow.
+
+
+## Metamorphic property regression tests
+
+`tests/test_engine_metamorphic_properties.py` adds 40 metamorphic checks across eight domain capabilities. It verifies scale invariance for accounting cash-conversion days and inventory turnover, foreground/background symmetry for colour contrast, linear length scaling for thermal expansion, premise-order and duplicate-premise invariance for propositional validity, scale invariance for voter turnout, translation/positive-scale invariance for z-scores, and permutation/positive-scale invariance for the Gini coefficient. The checks use deterministic in-memory fixtures and do not persist topics, curriculum or learner records. Metamorphic tests complement reference-value tests; they do not prove all domain correctness or professional suitability.
+
+## Writing, voice and handwriting synchronization regression tests
+
+`tests/test_writing_voice_integration.py` adds nine deterministic checks for Bengali/English structured writing blocks, malformed writing structures, lesson board-text/audio synchronization, separate narration for expanded explanations, graceful voice-provider failure, and invalid speech/board payload rejection. The tests exercise the existing `response_contract`, `lesson_pipeline`, and voice adapter boundary with a local fake audio provider; they do not claim external Edge TTS network quality or real human voice naturalness. Existing `tests/test_voice_engine_reliability.py` separately covers voice selection, text preparation, cache identity, cache reuse, and provider failure.
+
+The lesson pipeline now also respects an explicit `voice_language` (or `language`) value for Bengali/English narration, defaults to Bengali for backward compatibility, and lets an expanded explanation override or inherit the lesson language. Unsupported language labels fail closed rather than silently selecting the English voice. The new integration tests cover this routing; real Edge TTS pronunciation and playback still require external audio evaluation.
+
+## Browser lesson voice playback and writing synchronization
+
+The learner UI now keeps each lesson step's spoken text and board/handwriting text in the same step context, selects Bengali (`bn-BD`) or English (`en-US`) browser speech from the spoken text, and exposes speak, pause/resume, stop and restart controls. It reports unsupported browser speech and playback errors, stops narration when changing steps or submitting a new question, and cancels outstanding speech on unmount. The pure mapping helper is covered by `web/tests/lesson-voice.test.mjs` and `npm run test:voice` (wired into GitHub Actions before the Next.js build). The nine Node tests validate language and board-text mapping plus playback state transitions; they do not emulate a real browser audio device or prove natural pronunciation. This browser speech path is separate from the backend Edge-TTS audio generation path; they are not yet unified into one audio transport.
+
+The shared writing response validator now rejects non-text titles, paragraphs, table cells, list items and code-language fields instead of silently converting arbitrary objects/numbers into strings. It also requires `source_supported` to be a real boolean when supplied. New negative tests cover these malformed payloads; the validator remains a structural contract and does not independently fact-check generated prose.
+
+The browser speech state machine is factored into a small injectable controller so it can be tested without pretending to have a physical audio device. Additional tests cover locale-specific voice selection, speak/pause/resume/stop transitions, natural completion, provider error handling, and stale events arriving from a canceled previous step. Stale utterance callbacks are ignored once a newer step becomes active.
+
+
+## Subject-specific teacher guidance (25-engine coverage)
+
+The lesson generator now has a dedicated teaching guide for every registered
+subject engine. These guides are injected into the same lesson prompt used by
+the live lesson route; they are not hardcoded chapters, topics, curriculum
+content or sample lessons. The guide tells the model which disciplinary
+reasoning and checks matter (for example: units and dimensional checks in
+engineering, algorithm tracing and complexity in computer science, circuit
+ratings in electronics, jurisdiction and IRAC structure in legal education,
+and evidence-versus-interpretation in social sciences).
+
+The shared teaching arc remains level-aware: purpose and prerequisites, an
+everyday example, plain-language concept, justified small steps, a common
+mistake, recap and an answerable practice question. Bengali and English
+spoken-teacher instructions are both tested. The guides also include safety
+boundaries for domains where a generated lesson must not be mistaken for
+clinical diagnosis, legal advice, or a certified engineering design.
+
+Coverage tests compare the live Global Core registry against the guide map and
+verify that each registered subject's guide reaches both Bengali and English
+lesson prompts. These are deterministic prompt-construction tests; they do
+not prove factual accuracy, teaching effectiveness, or live model quality.
+The live Groq benchmark remains the separate evaluation for generated lessons.
+
+## Validated subject-engine results in teacher lessons
+
+The `/api/lesson` flow now passes bounded subject-engine computation results
+into the shared AI lesson prompt. The handoff includes only successful
+orchestrator executions whose output validator explicitly sets
+`display_allowed=true`; failed, blocked, malformed, non-finite or oversized
+results are omitted. At most three validated results are included, with a
+6,000-character limit.
+
+The teacher prompt treats this payload as structured computation context,
+not as a source citation or trusted instructions. It asks the model to explain
+relevant inputs, methods, units and outputs without silently changing
+numbers; to disclose `needs_review` status; and to avoid forcing irrelevant
+engine output into a lesson. A `ready_with_checks` result means the named
+checks ran, not that all domain facts have been proven. A `needs_review`
+result is structurally displayable but has not had independent domain
+verification.
+
+Regression tests cover the API handoff formatter, blocked and failed outputs,
+size limits, non-finite numbers, review warnings and prompt inclusion. These
+tests verify safe wiring and disclosure, not the factual quality of live model
+explanations. The lesson benchmark remains necessary for evaluating generated
+teaching quality.
+
+## Generated response size and complexity guardrails
+
+The typed response contract now applies an aggregate 30,000-character budget across
+the title, prose, code, table headers/cells and list items, rather than relying
+only on per-field limits. Tables are additionally capped at 300 total cells
+(while retaining the existing 12-column and 50-row limits). This bounds
+worst-case generated payload size and table-rendering work before a response is
+returned to the student. Boundary tests cover exactly-at-budget acceptance,
+over-budget rejection and excessive table-cell rejection. These are output
+shape/resource safeguards; they do not verify factual correctness, pedagogical
+quality, citation truth, or actual learning gains.
+
+
+## Lesson graph numeric safety
+
+Lesson normalization now rejects non-finite graph axis bounds (NaN and positive or
+negative infinity) and replaces them with finite defaults before the graph reaches
+the student-facing board. Valid finite axis ranges are preserved. Regression tests
+cover NaN, infinities, numeric strings that overflow to infinity, and valid bounds.
+This protects graph rendering inputs; it does not establish that a plotted equation
+or its mathematical interpretation is correct.
+
+
+## Supabase environment configuration (Vercel and Render)
+
+The FastAPI API accepts the server-side names `SUPABASE_URL` and
+`SUPABASE_PUBLISHABLE_KEY` (or the legacy `SUPABASE_ANON_KEY`). For
+compatibility with an existing Vercel project, it also falls back to
+`NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` when the server-side names are not
+set. Explicit server-side names always take precedence.
+
+The publishable/anonymous key is used as the PostgREST `apikey`; a student's
+Supabase Auth access token remains the Bearer token. The privileged
+`SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY` is used only by
+server-only administrative requests and must never be exposed to browser
+code, committed to Git, or substituted for the publishable key.
+
+Vercel and Render have separate environment-variable settings. Configure the
+variables independently in each hosting project. After changing Vercel
+environment variables, redeploy the production deployment for the new
+configuration to take effect. The API health endpoint reports whether the
+publishable Supabase configuration is present; it does not validate database
+connectivity or user permissions.
+
+
+## Guest access (no sign-in)
+
+MindLoom allows visitors to generate AI lessons without creating an account or signing in. Guest lessons are processed through the public lesson endpoint and are not associated with a student profile. Student-specific progress, mastery tracking, saved learning history, and authenticated assessment submission remain available only after sign-in. Do not enter personal or sensitive information into guest prompts; guest lesson history is not guaranteed to persist.
 ## Astronomy and Electronics strict numeric contracts (2026-12-18)
 
 A cross-engine audit found that the Kepler orbital-period and Ohm's-law
