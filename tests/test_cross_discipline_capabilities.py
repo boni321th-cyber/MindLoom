@@ -479,6 +479,19 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
             "eligible_voters": 100, "ballots_cast": 101,
         })
 
+
+    def test_financial_ratios_preserve_negative_gross_margin(self):
+        result = self.run_tool("accounting_finance", "financial_ratios", {
+            "current_assets": 120, "current_liabilities": 100,
+            "total_liabilities": 150, "total_equity": 200,
+            "revenue": 100, "cost_of_goods_sold": 130,
+            "operating_income": -40, "net_income": -50,
+        })
+        self.assertTrue(result["ok"], result)
+        self.assertAlmostEqual(result["ratios"]["gross_margin"], -0.30)
+        self.assertAlmostEqual(result["ratios"]["operating_margin"], -0.40)
+        self.assertAlmostEqual(result["ratios"]["net_margin"], -0.50)
+
     def test_z_score_standardization_reference_and_constant_boundary(self):
         result = self.run_tool("psychology", "z_score_standardization", {
             "values": [1, 2, 3],
