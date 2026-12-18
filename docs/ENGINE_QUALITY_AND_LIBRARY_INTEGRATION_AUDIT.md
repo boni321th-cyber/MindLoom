@@ -214,3 +214,23 @@ strings, booleans and structured values before calculations. Formula outputs
 and physical assumptions are unchanged. Four tests cover invalid types,
 non-finite values and known reference results. This is input-integrity
 hardening, not validation of the idealized models against experimental data.
+
+
+## Evidence-informed teaching prompt integration (2026-12-18)
+
+The research was translated into shared prompt instructions used across all
+25 registered subject contexts: active retrieval rather than recognition-only
+checks, learner self-explanation, misconception correction, transfer to a new
+situation, later spaced review, and interleaving only after initial conceptual
+understanding. The prompt does not invent a reminder or a universal interval;
+the 2025 classroom meta-analysis found a positive average effect but high
+between-study heterogeneity. Feedback instructions distinguish a learner's
+attempt from a pre-answer explanation, and multimodal alignment requires
+spoken narration and board/visual content to track the same concept in order.
+
+Coverage tests assert that these instructions reach Bengali and English
+prompt construction for every registered subject. This is a tested prompt
+contract, not proof that a live model follows every instruction or that
+students retain more. The benchmark's human rubric evaluates these dimensions
+separately; only a human review or controlled learner study can assess the
+resulting quality and learning outcomes.
