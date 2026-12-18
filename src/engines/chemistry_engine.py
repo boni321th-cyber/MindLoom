@@ -42,7 +42,10 @@ def _parse_formula(formula: str) -> dict[str, int]:
     if not isinstance(formula, str):
         raise ValueError("formula_must_be_text")
     value = formula.strip()
-    if not value or len(value) > 120:
+    # Chemical element symbols and conventional formula syntax are ASCII.
+    # Unicode lookalikes and non-ASCII digit classes must not be interpreted
+    # as formula tokens or silently normalized by downstream parsers.
+    if not value or len(value) > 120 or not value.isascii():
         raise ValueError("invalid_formula")
     index = 0
 
