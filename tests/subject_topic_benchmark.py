@@ -270,6 +270,31 @@ ADDITIONAL_SUBJECT_CASES = {
     ],
 }
 
+def validate_benchmark_coverage(registered_subjects, case_map):
+    """Fail before model calls if any registered engine lacks a balanced prompt set."""
+    registered = set(registered_subjects)
+    covered = set(case_map)
+    errors = []
+    for subject in sorted(registered - covered):
+        errors.append(f"missing_subject:{subject}")
+    for subject in sorted(covered - registered):
+        errors.append(f"unregistered_subject:{subject}")
+    for subject, questions in case_map.items():
+        if not isinstance(questions, (list, tuple)) or len(questions) < 6:
+            errors.append(f"insufficient_prompt_coverage:{subject}")
+            continue
+        normalized = [
+            question.strip().casefold()
+            for question in questions
+            if isinstance(question, str) and question.strip()
+        ]
+        if len(normalized) != len(questions):
+            errors.append(f"invalid_prompt_text:{subject}")
+        if len(set(normalized)) != len(normalized):
+            errors.append(f"duplicate_prompt:{subject}")
+    return errors
+
+
 _LEVEL_STEP_RANGES = {"beginner": (8,11), "intermediate": (6,8), "advanced": (5,7)}
 
 def assess_lesson_structure(lesson, level):
@@ -312,11 +337,16 @@ def main() -> int:
     args=parser.parse_args()
     if not os.getenv("GROQ_API_KEY"):
         raise SystemExit("GROQ_API_KEY is required; no live benchmark was run.")
+    core=GlobalCore()
+    if set(TOPIC_CASES) & set(ADDITIONAL_SUBJECT_CASES):
+        raise SystemExit("Benchmark prompt maps contain duplicate subject keys.")
+    all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
+    coverage_errors=validate_benchmark_coverage(core.subjects, all_cases)
+    if coverage_errors:
+        raise SystemExit("Benchmark coverage validation failed: " + "; ".join(coverage_errors))
     ai=AIEngine()
     if not ai.client:
         raise SystemExit("Groq client initialization failed; no live benchmark was run.")
-    core=GlobalCore()
-    all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
     report={"created_at":datetime.now(timezone.utc).isoformat(),
       "benchmark_version":"3.0","mode":"lesson_structure_plus_human_review",
       "prompt_count":sum(len(questions) for questions in all_cases.values()),
