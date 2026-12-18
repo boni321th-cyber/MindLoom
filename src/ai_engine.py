@@ -470,21 +470,30 @@ Return strictly valid JSON matching this schema:
 
     @staticmethod
     def _normalize(lesson):
-        """Returns a clean lesson dict or None. Fixes small slips, rejects broken structure."""
+        """Return a clean lesson or reject malformed model fields without coercion."""
         if not isinstance(lesson, dict) or not isinstance(lesson.get("steps"), list):
             return None
+        raw_title = lesson.get("title", "")
+        if raw_title is not None and not isinstance(raw_title, str):
+            return None
         steps, graphs = [], 0
-        for s in lesson["steps"]:
-            if not isinstance(s, dict):
+        for step in lesson["steps"]:
+            if not isinstance(step, dict) or not isinstance(step.get("say"), str):
                 continue
-            say = _tidy(s.get("say"))
-            draw = s.get("draw")
+            say = _tidy(step["say"])
+            draw = step.get("draw")
             if isinstance(draw, str):
                 draw = {"type": "text", "content": draw}
             if not say or not isinstance(draw, dict):
                 continue
             draw = dict(draw)
-            kind = str(draw.get("type") or "text").lower()
+            raw_kind = draw.get("type", "text")
+            if raw_kind is not None and not isinstance(raw_kind, str):
+                continue
+            kind = (raw_kind or "text").strip().lower()
+            raw_content = draw.get("content", "")
+            if not isinstance(raw_content, str):
+                continue
             if kind == "graph":
                 expr = draw.get("expression")
                 ok = isinstance(expr, str) and graphs < 2 and (_clean_expr is None or _clean_expr(expr) is not None)
@@ -492,7 +501,10 @@ Return strictly valid JSON matching this schema:
                     graphs += 1
                     for key, default in (("xmin", -5), ("xmax", 5)):
                         try:
-                            axis_value = float(draw.get(key, default))
+                            raw_axis = draw.get(key, default)
+                            if isinstance(raw_axis, bool):
+                                raise ValueError("boolean_axis_bound")
+                            axis_value = float(raw_axis)
                             draw[key] = axis_value if math.isfinite(axis_value) else default
                         except (TypeError, ValueError, OverflowError):
                             draw[key] = default
@@ -500,16 +512,21 @@ Return strictly valid JSON matching this schema:
                         draw["xmin"], draw["xmax"] = -5, 5
                 else:
                     kind = "text"
-                    draw["content"] = _tidy(draw.get("content") or expr)
+                    raw_content = raw_content or (expr if isinstance(expr, str) else "")
             if kind != "graph":
-                draw = {"type": "text", "content": _tidy(draw.get("content"))}
+                draw = {"type": "text", "content": _tidy(raw_content)}
             else:
                 draw["type"] = "graph"
-                draw["content"] = _tidy(draw.get("content"))
+                draw["content"] = _tidy(raw_content)
+            raw_step_kind = step.get("kind", "")
+            raw_source = step.get("source", "")
+            if not isinstance(raw_step_kind, str) or not isinstance(raw_source, str):
+                continue
             step_out = {"say": say, "draw": draw}
-            kind, source = _tidy(s.get("kind")).lower(), _tidy(s.get("source"))
-            if kind:
-                step_out["kind"] = kind
+            normalized_kind = _tidy(raw_step_kind).lower()
+            source = _tidy(raw_source)
+            if normalized_kind:
+                step_out["kind"] = normalized_kind
             if source:
                 step_out["source"] = source
             steps.append(step_out)
@@ -517,8 +534,7 @@ Return strictly valid JSON matching this schema:
             return None
         if len(steps) > _MAX_STEPS:  # keep the opening and the final practice question
             steps = steps[:_MAX_STEPS - 1] + [steps[-1]]
-        title = str(lesson.get("title") or "").strip()
-        return {"title": title, "steps": steps}
+        return {"title": (raw_title or "").strip(), "steps": steps}
 
     @staticmethod
     def _verify_grounded(lesson, reference):
