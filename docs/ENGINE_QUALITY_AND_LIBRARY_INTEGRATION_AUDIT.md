@@ -582,3 +582,8 @@ Three calculations had avoidable intermediate overflow:
 3. `inventory_turnover` added opening and closing balances before dividing by two; it now halves each operand first, preserving a representable average for large finite balances.
 
 New tests verify large finite weekly loads, Gini scale invariance at 1e308, and inventory averaging at 1e308. These are targeted numerical fixes, not a claim that all financial or training metrics have been independently domain-reviewed.
+
+
+## Shared engine registry contract hardening (2026-12-18)
+
+A shared reliability weakness was found in `EngineRegistry`: `bool(result["ok"])` treated non-empty strings and nonzero integers as success, so a handler returning `{"ok":"false"}` could be reported as executed. The registry now accepts only literal booleans for the `ok` field. Registration also validates text name/version/description, tuple-shaped normalized subject/input/output metadata, and duplicate-free declarations. Added tests for malformed metadata, string/integer/null status values and explicit false results. This hardens the common execution boundary used by registered capabilities; verify compatibility in CI before considering it complete.
