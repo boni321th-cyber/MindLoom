@@ -48,6 +48,32 @@ class VoiceEngineTests(unittest.TestCase):
             self.engine.generate_voice("হ্যালো", "বাংলা")
         self.assertEqual(generate.call_args.args[1], "bn-IN-TanishaaNeural")
 
+    def test_unknown_language_fails_closed_without_calling_provider(self):
+        with patch.object(self.engine, "_generate") as generate:
+            self.assertIsNone(self.engine.generate_voice("Hello", "French"))
+        self.assertEqual(self.engine.last_error, "unsupported_voice_language")
+        generate.assert_not_called()
+
+    def test_non_text_and_oversized_narration_are_rejected(self):
+        with patch.object(self.engine, "_generate") as generate:
+            self.assertIsNone(self.engine.generate_voice({"text": "Hello"}, "english"))
+            self.assertEqual(self.engine.last_error, "voice_text_must_be_text")
+            self.assertIsNone(self.engine.generate_voice("x" * (self.engine.MAX_TEXT_CHARS + 1), "english"))
+            self.assertEqual(self.engine.last_error, "voice_text_too_long")
+        generate.assert_not_called()
+
+    def test_language_normalization_accepts_explicit_supported_aliases(self):
+        self.assertEqual(self.engine._normalise_language("bn_BD"), "bengali")
+        self.assertEqual(self.engine._normalise_language("en-GB"), "english")
+        self.assertEqual(self.engine._normalise_language(None), "bengali")
+
+    def test_key_lock_registry_is_cleaned_after_distinct_narrations(self):
+        with patch.object(self.engine, "_generate",
+                          side_effect=lambda text, voice, path: path.write_bytes(b"audio")):
+            for index in range(25):
+                self.assertIsNotNone(self.engine.generate_voice(f"Unique narration {index}", "english"))
+        self.assertEqual(self.engine._key_locks, {})
+
 
 if __name__ == "__main__":
     unittest.main()
