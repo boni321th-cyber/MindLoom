@@ -1036,3 +1036,15 @@ progression. Real Bengali/English pronunciation, browser-specific pause/resume
 behaviour, screen-reader interaction and physical-device audio still require
 manual browser/device QA; the existing Node voice tests do not emulate an audio
 device.
+
+
+### Independent physics references for the Astronomy/Electronics checks
+
+- NASA NSSDC, *Earth Fact Sheet*: reports Earth's sidereal orbital period as 365.256 days and semi-major axis as approximately 1 AU. https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+- NASA Science, *Orbits and Kepler's Laws*: explains the period–semi-major-axis relationship and Newton's gravitational form. https://science.nasa.gov/solar-system/orbits-and-keplers-laws/
+- OpenStax, *Physics 19.1: Ohm's Law*: states the empirical relation (V=IR), its units, and notes that it applies to ohmic materials rather than every material. https://openstax.org/books/physics/pages/19-1-ohms-law
+
+The Kepler test uses the ideal two-body model with a solar central mass, so its
+reference is approximate and does not reproduce Earth's perturbations or
+osculating-element variation. The Ohm's-law capability is deliberately limited
+to an ideal DC resistor; it does not model non-ohmic components.
