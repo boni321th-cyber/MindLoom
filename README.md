@@ -1327,3 +1327,10 @@ not mean the Vercel production deployment is live.
 
 - A passage review is no longer committed if its authorizer was replaced or revoked while the authorization callback was executing.
 - The active policy identity is rechecked under the knowledge lock before review state changes. No new tests were added, per instruction.
+
+
+### Persistent RAG input-contract hardening (2026-12-18)
+
+- RAG chunking rejects non-text input and non-integer/bool size parameters instead of coercing or failing later.
+- Document ingestion requires typed subject/title values and a non-empty title; retrieval validates query, subject identifier and integer limit before database access.
+- No tests were added, per instruction. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
