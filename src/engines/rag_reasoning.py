@@ -105,9 +105,9 @@ class SharedRAGReasoner:
         } for item in matches]
         context_parts = []
         context_chars = 0
-        for item in matches:
-            part = (f"[SOURCE: {item['source']['title']} — {item['source']['locator']}]\n"
-                    f"{item['content']}")
+        for source_number, item in enumerate(matches, start=1):
+            part = (f"[SOURCE {source_number}: {item['source']['title']} — "
+                    f"{item['source']['locator']}]\n{item['content']}")
             remaining = 12_000 - context_chars
             if remaining <= 0:
                 break
