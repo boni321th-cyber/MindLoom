@@ -1341,3 +1341,10 @@ not mean the Vercel production deployment is live.
 - Persistent RAG now enforces extracted-text and page/section limits while reading PDF pages and DOCX paragraphs, rather than only after building the complete staging list.
 - Pending-chunk preview validates document IDs and integer limits; retrieval caps valid limits to 1–30 before database work.
 - No tests were added. Hostile document parsing still requires deployment-level CPU/memory isolation.
+
+
+### Universal local-knowledge search bounds (2026-12-18)
+
+- Local Markdown/text search validates input types and query length; caps results at 20, directory entries at 2,000, files at 500, and total scanned bytes at 25MB (existing per-file cap remains 2MB).
+- Retains only top-ranked results in bounded memory and reports scan counters plus truncation status; a truncated search is explicitly partial.
+- No tests were added. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
