@@ -767,3 +767,8 @@ Two further defects were corrected:
 - **DOM injection in chemistry balancing table:** the lesson player assembled table HTML by concatenating element labels from lesson data into `innerHTML`. It now builds table rows/cells with DOM APIs and assigns all dynamic labels/values through `textContent`. Remaining `innerHTML` assignments in this area only clear an element to an empty string.
 
 No new tests were added. CI is pending for these revisions.
+
+
+## Language-aware narration correction (2026-12-18)
+
+Found a cross-language voice defect: backend symbol expansion always substituted Bengali words, even when the selected voice was English. Thus English narration containing equations could switch into Bengali for operators (for example, `x = 2`), damaging pronunciation and language consistency. `prepare_text` now accepts the selected language and uses separate Bengali/English operator vocabularies; Bengali pronunciation substitutions are applied only to Bengali narration. `generate_voice` normalizes the requested language before preparing text. Existing default-Bengali preparation behavior is preserved. No new test cases were added.
