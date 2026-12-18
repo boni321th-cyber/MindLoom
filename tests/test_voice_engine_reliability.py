@@ -19,7 +19,7 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(self.engine.last_error, "empty_text")
 
     def test_bengali_and_english_voice_selection(self):
-        self.assertEqual(self.engine.voices["bengali"], "bn-IN-TanishaaNeural")
+        self.assertEqual(self.engine.voices["bengali"], "bn-BD-NabanitaNeural")
         self.assertEqual(self.engine.voices["english"], "en-US-AriaNeural")
 
     def test_prepare_text(self):
@@ -46,7 +46,7 @@ class VoiceEngineTests(unittest.TestCase):
     def test_language_aliases(self):
         with patch.object(self.engine, "_generate", side_effect=lambda text, voice, path: path.write_bytes(b"audio")) as generate:
             self.engine.generate_voice("হ্যালো", "বাংলা")
-        self.assertEqual(generate.call_args.args[1], "bn-IN-TanishaaNeural")
+        self.assertEqual(generate.call_args.args[1], "bn-BD-NabanitaNeural")
 
     def test_unknown_language_fails_closed_without_calling_provider(self):
         with patch.object(self.engine, "_generate") as generate:
