@@ -1394,3 +1394,11 @@ not mean the Vercel production deployment is live.
 
 
 - RAG context compatibility: bounded evidence context retains sequential `[SOURCE 1]`-style labels for existing lesson consumers.
+
+
+### Follow-up reliability fixes (2026-12-18)
+
+- Cantera rejects oversized numeric inputs through its normal validation response instead of leaking integer-to-float overflow.
+- Voice error state is isolated per requesting thread; narration text is bounded both before normalization and after symbol/pronunciation expansion.
+- Subject knowledge search safely validates persistent RAG adapter responses before projecting source records.
+- No new test cases were added. Details and review limitations: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
