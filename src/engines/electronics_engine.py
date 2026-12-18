@@ -8,7 +8,10 @@ def _ohms_law(p):
     try:
         raw = {k: p.get(k) for k in ("voltage_v", "current_a", "resistance_ohm")}
         known = [k for k, v in raw.items() if v is not None]
-        if len(known) != 2 or any(isinstance(v, bool) for v in raw.values() if v is not None):
+        if len(known) != 2 or any(
+            isinstance(v, bool) or not isinstance(v, (int, float))
+            for v in raw.values() if v is not None
+        ):
             raise ValueError
         values = {k: float(v) for k, v in raw.items() if v is not None}
         if any(not math.isfinite(v) for v in values.values()) or values.get("resistance_ohm", 1) <= 0:
