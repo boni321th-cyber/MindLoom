@@ -1136,3 +1136,16 @@ ring-rotation invariance. GeographicLib's polygon area accumulation is not a
 self-intersection/topology validator. See
 `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md` and
 `docs/SUBJECT_ENGINE_EXECUTION_MATRIX.md` for scope and limitations.
+
+
+## Learning-science evaluation rubric (2026-12-18)
+
+The live subject lesson benchmark is version 3.2. Its human-review rubric now
+has 16 explicitly described dimensions: factual accuracy, conceptual
+completeness, reasoning, learner-level fit, transfer, misconception handling,
+active retrieval, self-explanation, spaced practice, interleaving/cumulative
+review, actionable feedback, cognitive load, spoken language, board/visual
+quality, multimodal alignment, and source/uncertainty honesty. Every score
+remains null until a human reviewer supplies it. The rubric does not convert
+prompt shape or fluent prose into an automated factuality score or a claim of
+learning gain. Offline tests verify all dimensions and their guidance.
