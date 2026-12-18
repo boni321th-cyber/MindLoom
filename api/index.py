@@ -74,6 +74,7 @@ def _supabase_config() -> tuple[str, str]:
         os.getenv("SUPABASE_PUBLISHABLE_KEY")
         or os.getenv("SUPABASE_ANON_KEY")
         or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
         or ""
     )
     if not url or not key:
@@ -108,8 +109,10 @@ def _sb_request(path: str, token: str, *, method: str = "GET", body: Any = None,
             return (json.loads(payload) if payload else None), content_range
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:500]
-        if exc.code in (401, 403):
-            raise HTTPException(status_code=401, detail="Your session is invalid or no longer authorized.") from exc
+        if exc.code == 401:
+            raise HTTPException(status_code=401, detail="Your session is invalid or has expired.") from exc
+        if exc.code == 403:
+            raise HTTPException(status_code=403, detail="Your account is authenticated but does not have permission for this action.") from exc
         raise HTTPException(status_code=502, detail=f"Supabase request failed ({exc.code}).") from exc
     except (urllib.error.URLError, TimeoutError) as exc:
         raise HTTPException(status_code=503, detail="Supabase is temporarily unavailable.") from exc
