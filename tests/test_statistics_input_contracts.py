@@ -52,6 +52,47 @@ class StatisticsInputContractTests(unittest.TestCase):
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["error"], "invalid_one_sample_t_test_inputs")
 
+    def test_probability_operation_requires_text(self):
+        result = self.engine.execute("probability_distribution", {
+            "distribution": "norm", "parameters": {}, "operation": {"name": "cdf"}, "x": 0,
+        })["result"]
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "operation_must_be_text")
+
+    def test_hypothesis_fisher_counts_reject_numeric_strings_and_booleans(self):
+        for bad in ("1", True, 1.5):
+            with self.subTest(value=bad):
+                result = self.engine.execute("hypothesis_test", {
+                    "test": "fisher_exact",
+                    "contingency": [[bad, 2], [3, 4]],
+                })["result"]
+                self.assertFalse(result["ok"], result)
+                self.assertEqual(result["error"], "invalid_hypothesis_test_inputs")
+
+    def test_binomial_exact_rejects_coerced_null_probability(self):
+        for bad in ("0.5", True, {"p": 0.5}):
+            with self.subTest(value=bad):
+                result = self.engine.execute("hypothesis_test", {
+                    "test": "binomial_exact", "trials": 10, "successes": 5,
+                    "null_probability": bad,
+                })["result"]
+                self.assertFalse(result["ok"], result)
+                self.assertEqual(result["error"], "invalid_hypothesis_test_inputs")
+
+    def test_hypothesis_test_options_require_text_and_numeric_confidence(self):
+        for payload in (
+            {"test": {"name": "one_sample_t"}, "values": [1, 2, 3], "population_mean": 2},
+            {"test": "one_sample_t", "values": [1, 2, 3], "population_mean": 2,
+             "alternative": ["greater"]},
+            {"test": "independent_t", "sample_a": [1, 2, 3], "sample_b": [2, 3, 4],
+             "confidence_level": "0.95"},
+            {"test": "independent_t", "sample_a": [1, 2, 3], "sample_b": [2, 3, 4],
+             "confidence_level": True},
+        ):
+            with self.subTest(payload=payload):
+                result = self.engine.execute("hypothesis_test", payload)["result"]
+                self.assertFalse(result["ok"], result)
+
     def test_valid_numeric_probability_calculation_is_unchanged(self):
         result = self.engine.execute("probability_distribution", {
             "distribution": "binom", "parameters": {"n": 4, "p": 0.5},
