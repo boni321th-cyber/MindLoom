@@ -1443,3 +1443,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 
 - Quartile interpolation now uses endpoint-relative arithmetic for same-sign values, avoiding a possible overflow from separately rounded weighted terms near the finite floating-point boundary. Opposite-sign endpoints retain the weighted-sum form to avoid overflowing their difference.
 - No tests were added; existing CI is used for regression validation.
+
+### Geography distance model metadata correction (2026-12-18)
+
+- Corrected the great-circle capability's reported model: the implementation computes the central angle from the 3D unit-vector cross-product norm and dot product with `atan2`; it does not use the haversine formula. The result now describes the actual numerical method, and the capability description makes the stable vector-angle formulation explicit.
+- No calculation behavior or public result fields changed; no tests were added.
