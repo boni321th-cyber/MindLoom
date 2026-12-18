@@ -665,3 +665,7 @@ one optional Cantera test skipped, and the Next.js production build passed.
 The live AI topic benchmark remains skipped because it requires its separately
 configured provider secret. CI success validates the tested code paths; it does
 not establish production deployment or full subject-matter correctness.
+
+## Biology sequence input hardening (2026-12-18)
+
+A second-pass input-boundary audit found that Unicode case conversion could expand or normalize non-ASCII characters into symbols accepted by the DNA ambiguity alphabet (for example, long-s to `S`). Sequence normalization now rejects non-ASCII input before uppercasing and applies a raw-input size bound before whitespace removal, preventing normalization from silently changing supplied biological data or processing arbitrarily large whitespace payloads. Two regression tests cover Unicode lookalikes and oversized raw whitespace. This is a targeted input-integrity correction; it does not validate biological provenance or sequence annotation.
