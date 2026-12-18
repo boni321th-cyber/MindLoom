@@ -135,10 +135,10 @@ export default function Home() {
     if (!("speechSynthesis" in window)) {
       const words = current.say.trim().split(/\s+/).filter(Boolean).length;
       const duration = Math.min(15000, Math.max(1800, words * 420 * (speed / 2.2)));
-      const timer = window.setTimeout(finishStep, duration);
+      const timer = globalThis.setTimeout(finishStep, duration);
       return () => {
         cancelled = true;
-        window.clearTimeout(timer);
+        globalThis.clearTimeout(timer);
       };
     }
 
