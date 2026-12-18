@@ -202,3 +202,15 @@ reaction kinetics, or molecular structure correctness beyond the called library.
 - Karney, C. F. F. (2013). *Algorithms for geodesics*. Journal of Geodesy, 87, 43–55. https://doi.org/10.1007/s00190-012-0578-z
 
 These references inform design and implementation choices; they do not replace domain-expert review or MindLoom-specific student outcome experiments.
+
+
+## Physics strict-measurement audit (2026-12-18)
+
+A cross-capability consistency review found that projectile motion,
+constant-acceleration kinematics and work/energy accepted numeric strings
+through implicit `float()` coercion, while the Pint adapter already required
+actual JSON numbers. A shared finite-measurement validator now rejects
+strings, booleans and structured values before calculations. Formula outputs
+and physical assumptions are unchanged. Four tests cover invalid types,
+non-finite values and known reference results. This is input-integrity
+hardening, not validation of the idealized models against experimental data.
