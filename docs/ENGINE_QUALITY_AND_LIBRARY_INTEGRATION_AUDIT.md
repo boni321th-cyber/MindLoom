@@ -42,7 +42,7 @@ Optional manifests are deployment boundaries, not proof of installation or integ
 ## Duplicate and correctness candidates requiring follow-up
 
 - The inherited `domain_query` and `knowledge_search` capabilities share one handler. Confirm all call sites and any compatibility contract before removing one.
-- Statistics implements one-sample t-testing both as `one_sample_t_test` and inside `hypothesis_test`. Extract a single tested calculation path, preserve output schemas, and add equivalence tests before de-duplicating.
+- Statistics exposes both `one_sample_t_test` and the `one_sample_t` member of `hypothesis_test` for compatibility. This branch now routes both through one shared SciPy calculation and confidence-interval helper while preserving their distinct output schemas; an equivalence regression test checks statistic, p-value and interval.
 - Chemistry's internal formula parser tokenizes element-like symbols but does not independently validate them against a periodic table. Add authoritative element validation before accepting a balanced reaction; do not silently accept unknown symbols.
 - The cross-discipline capability module is large. Split by domain only when tests prove the extraction preserves capability IDs, handler behavior and registration order.
 
