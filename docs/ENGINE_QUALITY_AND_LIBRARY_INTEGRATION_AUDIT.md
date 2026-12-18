@@ -489,3 +489,6 @@ The shared financial-ratio calculator no longer rejects cost of goods sold great
 
 
 The Biology sequence suite explicitly simulates a missing Biopython installation and checks the standard-library fallback against the same full-IUPAC expected results. Both dependency-present and dependency-absent paths therefore have direct regression coverage.
+
+
+A deeper adapter check showed that Biopython's `gc_fraction(..., ambiguous="remove")` still treats the IUPAC S symbol as GC rather than excluding every ambiguity symbol from the denominator. To keep the public contract unambiguous and backend-independent, GC percentage is now calculated directly as (G+C)/(A+C+G+T) from the validated canonical base counts. Biopython remains responsible for sequence complement, reverse-complement and transcription; the fallback returns the same GC calculation. The mixed-IUPAC test explicitly distinguishes this from the library helper's behaviour.
