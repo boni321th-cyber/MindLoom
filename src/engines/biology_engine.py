@@ -42,22 +42,19 @@ def _sequence_analysis(payload: dict[str, Any]) -> dict[str, Any]:
     known = sum(counts[base] for base in _CANONICAL_DNA)
     ambiguous = len(sequence) - known
 
+    gc_percent = ((counts["G"] + counts["C"]) / known * 100) if known else None
+
     try:
         import Bio
         from Bio.Seq import Seq
-        from Bio.SeqUtils import gc_fraction
     except ImportError:
         complemented = sequence.translate(_IUPAC_DNA_COMPLEMENT)
-        gc_percent = (
-            (counts["G"] + counts["C"]) / known * 100 if known else None
-        )
         reverse_complement = complemented[::-1]
         transcript = sequence.replace("T", "U")
         tool = "Python standard-library fallback"
         tool_version = None
     else:
         dna = Seq(sequence)
-        gc_percent = gc_fraction(sequence, ambiguous="remove") * 100 if known else None
         complemented = str(dna.complement())
         reverse_complement = str(dna.reverse_complement())
         transcript = str(dna.transcribe())
