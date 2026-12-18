@@ -17,3 +17,10 @@ Limitations: Edge-TTS requires network access and provider availability. A timed
 - Browser and backend text normalization preserve paragraph breaks and sentence punctuation for more natural pauses. The lesson-generation prompt now explicitly requests warm, conversational teacher speech rather than written-prose phrasing.
 - Updated only the two existing default-voice assertions; no new test cases were added.
 - Voice choice and prosody are materially improved, but perceived naturalness still depends on the playback device/browser voice inventory and provider audio. Human listening review on target Android, desktop and mobile browsers remains necessary before claiming production voice quality.
+
+
+## Concurrent status and text-size hardening (2026-12-18)
+
+- `last_error` now uses thread-local storage behind the same property API, preventing concurrent callers from observing another request's status.
+- Raw narration length is checked before normalization, then normalized text is checked again after symbol and pronunciation expansion so the provider-facing text remains within `MAX_TEXT_CHARS`.
+- No new tests were added; CI for the commit is pending.
