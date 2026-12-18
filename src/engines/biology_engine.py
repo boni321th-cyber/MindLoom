@@ -7,6 +7,10 @@ fallback keeps the base API usable without loading optional native/scientific pa
 from __future__ import annotations
 
 from collections import Counter
+
+_IUPAC_DNA = "ACGTRYSWKMBDHVN"
+_IUPAC_DNA_COMPLEMENT = str.maketrans(_IUPAC_DNA, "TGCAYRSWMKVHDBN")
+_CANONICAL_DNA = frozenset("ACGT")
 from typing import Any
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec
@@ -21,7 +25,7 @@ def _normalise_sequence(value: object) -> str:
         raise ValueError("sequence_required")
     if len(sequence) > 2_000_000:
         raise ValueError("sequence_too_long")
-    if any(base not in "ACGTN" for base in sequence):
+    if any(base not in _IUPAC_DNA for base in sequence):
         raise ValueError("sequence_contains_invalid_bases")
     return sequence
 
@@ -32,17 +36,18 @@ def _sequence_analysis(payload: dict[str, Any]) -> dict[str, Any]:
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
 
-    counts = {base: 0 for base in "ACGTN"}
+    counts = {base: 0 for base in _IUPAC_DNA}
     counts.update(Counter(sequence))
-    known = len(sequence) - counts["N"]
+    # Only unambiguous A/C/G/T bases contribute to the canonical GC fraction.
+    known = sum(counts[base] for base in _CANONICAL_DNA)
+    ambiguous = len(sequence) - known
 
     try:
         import Bio
         from Bio.Seq import Seq
         from Bio.SeqUtils import gc_fraction
     except ImportError:
-        complement = str.maketrans("ACGTN", "TGCAN")
-        complemented = sequence.translate(complement)
+        complemented = sequence.translate(_IUPAC_DNA_COMPLEMENT)
         gc_percent = (
             (counts["G"] + counts["C"]) / known * 100 if known else None
         )
@@ -64,7 +69,7 @@ def _sequence_analysis(payload: dict[str, Any]) -> dict[str, Any]:
         "length_bases": len(sequence),
         "base_counts": counts,
         "known_bases": known,
-        "ambiguous_bases": counts["N"],
+        "ambiguous_bases": ambiguous,
         "gc_percent_of_known_bases": round(gc_percent, 6) if gc_percent is not None else None,
         "complement": complemented,
         "reverse_complement": reverse_complement,
@@ -73,7 +78,7 @@ def _sequence_analysis(payload: dict[str, Any]) -> dict[str, Any]:
         "tool_version": tool_version,
         "assumptions": [
             "Input is treated as a DNA sequence; U is normalized to T.",
-            "N denotes an unknown/ambiguous nucleotide and is excluded from GC percentage.",
+            "IUPAC ambiguity symbols (including N) are preserved by complement operations and excluded from GC percentage.",
         ],
     }
 
@@ -82,10 +87,10 @@ class BiologyEngine(SourceGroundedSubjectEngine):
     """One Biology engine; evidence-based knowledge plus reusable biological computation."""
 
     def __init__(self) -> None:
-        super().__init__("biology", "Biology", version="1.2.0")
+        super().__init__("biology", "Biology", version="1.3.0")
         self.declare_capability(CapabilitySpec(
             "dna_sequence_analysis", "Validate and analyze a supplied DNA sequence with Biopython when available",
-            lambda: _sequence_analysis, ("sequence",), version="1.1.0"))
+            lambda: _sequence_analysis, ("sequence",), version="1.2.0"))
 
 
 def create_engine() -> BiologyEngine:
