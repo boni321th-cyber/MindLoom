@@ -1478,3 +1478,8 @@ A numerical review found that the constant-acceleration solver formed `a*t` and 
 ## Statistics overflow-safe means (2026-12-18)
 
 A source review found that descriptive statistics, Pearson correlation and one-sample effect-size reporting used the standard raw-sum mean. Large same-sign finite observations can overflow during summation even though their mathematical mean is within the finite input range. These paths now use a scale-normalized mean: divide observations by their maximum absolute magnitude, sum the bounded values with `fsum`, average, then restore the scale. Public response fields and statistical definitions are unchanged. No new tests were added in this change.
+
+
+## Complex-topic teachability upgrade (2026-12-18)
+
+The lesson-generation prompt now requires a prerequisite/dependency ladder for difficult concepts, one genuinely new difficult idea per step, plain-language definitions alongside correct technical vocabulary, and analogies with explicit limits. It asks the model to connect real-world, verbal, visual/table, symbolic and worked-example representations where the subject supports them; show intermediate reasoning and units; contrast misconceptions; check understanding at natural boundaries; and fade scaffolding from a worked example to a transfer task. It explicitly defines accessibility as clearer explanation rather than removal of nuance, assumptions or exceptions. Lesson step budgets were expanded to 10–14 for beginners, 8–11 for intermediate learners and 6–9 for advanced learners, within the existing 14-step cap. These are generation instructions, not measured learning gains; factual/pedagogical quality still requires independent human review. No tests were added.
