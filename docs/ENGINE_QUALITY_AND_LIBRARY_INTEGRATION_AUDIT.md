@@ -179,3 +179,16 @@ rubric schema and ensure that no unreviewed score is fabricated.
 The live benchmark is version 3.2. Its five-point automated lesson score still
 measures structure only. No human ratings or student pre/post outcomes are
 claimed by this code change.
+
+
+## Chemistry strict-input audit (2026-12-18)
+
+A focused review found that Chemistry converted caller-provided SMILES and
+reaction formula values with `str()`. This could turn an object, number,
+boolean or list into a plausible-looking input string. The RDKit adapter now
+requires actual text before importing or calling RDKit; formula parsing and
+both ChemPy/SymPy balancing paths reject non-text formula entries. Empty,
+oversized and duplicate reaction formulas remain rejected, and periodic-table
+symbol validation still precedes balancing. Offline regression tests exercise
+these negative cases. This validates input contracts, not chemical feasibility,
+reaction kinetics, or molecular structure correctness beyond the called library.
