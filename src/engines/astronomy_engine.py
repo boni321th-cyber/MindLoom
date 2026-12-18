@@ -34,7 +34,7 @@ def _kepler_period(p):
             raise ValueError
         return {"ok": True, "orbital_period_seconds": period, "orbital_period_days": period_days,
                 "orbital_period_years": period_years,
-                "model": "Newtonian two-body Kepler period; orbit assumed bound and semi-major axis supplied"}
+                "model": "Newtonian central-mass-dominant Kepler approximation; orbiting-body mass is assumed negligible and the supplied semi-major axis describes a bound orbit"}
     except (KeyError, TypeError, ValueError, OverflowError):
         return {"ok": False, "error": "invalid_semi_major_axis_or_central_mass"}
 
