@@ -792,3 +792,9 @@ VoiceEngine previously cached any non-empty provider output even though the less
 - Re-reviewed linear demand/supply equilibrium arithmetic against the existing regression contract. The established behavior intentionally rejects a non-finite intermediate numerator or denominator rather than returning a potentially misleading finite-looking equilibrium.
 - An experimental scaled-ratio implementation was not retained because it changed that established rejection contract. No new tests were added.
 - Production readiness remains gated on the full current CI run and live deployment verification.
+
+### Physics projectile numerical stability (2026-12-18)
+
+- Reworked ideal projectile flight time to use the gravity-divided quadratic form and `math.hypot`, avoiding the avoidable `v_y^2` and `2gh` discriminant overflow.
+- Horizontal range and maximum-height gain now use the existing exponent-aware product helper, avoiding intermediate product overflow where the final result remains representable.
+- The existing finite-result checks remain the boundary: genuinely non-finite derived times, ranges, or heights are rejected. No tests were added.
