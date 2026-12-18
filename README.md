@@ -1010,3 +1010,37 @@ connectivity or user permissions.
 ## Guest access (no sign-in)
 
 MindLoom allows visitors to generate AI lessons without creating an account or signing in. Guest lessons are processed through the public lesson endpoint and are not associated with a student profile. Student-specific progress, mastery tracking, saved learning history, and authenticated assessment submission remain available only after sign-in. Do not enter personal or sensitive information into guest prompts; guest lesson history is not guaranteed to persist.
+
+## Engine quality and scientific-library integration audit (2026-12-18)
+
+The repository now distinguishes engine registration from demonstrated subject
+capability. MindLoom has 25 lazy-loaded subject modules: 14 modules declare
+subject-local deterministic tools, while 11 register 31 bounded domain
+calculators from the shared cross-discipline capability module. These are
+implemented capabilities with explicit scope—not 25 complete sector-wide
+expert systems.
+
+Biology DNA sequence analysis uses Biopython when the optional package is
+available for GC fraction, complement, reverse complement and transcription.
+A bounded standard-library fallback remains available when Biopython is absent.
+The CI test environment installs Biopython to exercise the real adapter.
+
+Optional library manifests are not evidence of integration. A library is
+considered wired only when a named capability calls it, validates inputs,
+normalizes outputs/errors and has tests against the actual package API.
+`library_readiness.py` reports package discoverability only. Physics currently
+does not wire Pint/Pymunk into its subject engine; geography, astronomy,
+electronics and music still have candidate GIS, astronomy, circuit and music
+libraries that need real adapters and tests before being described as
+integrated.
+
+The stale student-access test was aligned with the guest lesson policy:
+unauthenticated lesson generation is allowed without student identity or
+persistence, while invalid supplied bearer tokens and student-specific
+progress, completion, assessment and admin operations remain authenticated.
+
+See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`,
+`docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md` and
+`docs/LEARNING_LIBRARY_CATALOG.md` for evidence, capability scope, known
+duplication candidates and the next engineering priorities.
+
