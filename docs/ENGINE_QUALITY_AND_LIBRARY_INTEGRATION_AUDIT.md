@@ -1,0 +1,63 @@
+# Engine quality and scientific-library integration audit
+
+Audit baseline: GitHub `main` at `ae7e574858de61db92c6d32aa2a31455abb678a5`; changes in this audit branch are identified separately below.
+
+## Executive finding
+
+MindLoom has 25 registered subject-engine modules, but registration must not be described as 25 complete expert systems. The code contains real bounded calculators and source-retrieval contracts; its main quality gap is narrow capability coverage and uneven use of the optional scientific libraries. The library inventory is substantially broader than the set of adapters actually wired into engines.
+
+No hardcoded chapter catalogue or sample curriculum was found in the subject-engine modules reviewed in this pass. That does not certify every file in the repository; continued duplicate and placeholder scanning is required.
+
+## Confirmed architecture
+
+- `GlobalCore` lazily loads 25 subject modules.
+- 14 subject modules declare local deterministic capabilities.
+- 11 additional subject modules call `register_discipline_capabilities`; the shared module maps 31 bounded handlers to those domains.
+- All engines inherit source-grounded retrieval. `domain_query` and `knowledge_search` currently load the same `_search_knowledge` handler and should be treated as aliases, not independent reasoning systems.
+- The 11 shared calculators are actual input-driven calculations with validation and limitations; centralizing them is not by itself evidence of fake code. The single 59 KB module is, however, a maintainability/refactoring candidate.
+
+## Library wiring evidence
+
+| Domain | Verified code path | Current gap |
+|---|---|---|
+| Mathematics | `SymbolicMathExecutor` imports SymPy for bounded polynomial solving | NumPy, SciPy and Z3 are candidates, not all integrated |
+| Physics | Local bounded Python calculations for projectile motion, kinematics and work/energy | Pint and Pymunk are listed but not wired into PhysicsEngine |
+| Chemistry | RDKit SMILES descriptors; ChemPy balancing with SymPy fallback; Cantera equilibrium | Needs broader reference/validation tests and native-worker checks |
+| Biology | Biopython-backed sequence operations added in this branch, with standard-library fallback | scikit-bio and Biotite remain unintegrated candidates |
+| Statistics | SciPy distributions and hypothesis tests; standard-library descriptive calculations | A standalone one-sample t-test overlaps with the one-sample branch of `hypothesis_test`; consolidate computation without breaking either capability contract |
+| English | Optional spaCy model loaded only when explicitly named and installed | No model is downloaded; grammar/learner feedback is not a broad NLP engine |
+| Computer Science | Bounded Python AST static analysis; submitted code is not executed | This is static analysis, not a sandbox or full compiler |
+| Geography, Astronomy, Electronics, Music | Current engine modules use bounded local calculations | GeoPandas/Cartopy, Astropy/Skyfield, PySpice/Schemdraw and music21/pretty_midi are not yet wired to those engines |
+| Remaining domains | 31 deterministic calculators are centralized in `cross_discipline_capabilities.py` | Each capability is narrow and input-driven; they are not comprehensive expert systems |
+
+Optional manifests are deployment boundaries, not proof of installation or integration. The base Render API should not install every native, ML, audio or GIS dependency. Heavy libraries belong in isolated workers with pinned environments and tested runtime limits.
+
+## Concrete changes in this branch
+
+1. Replaced a stale access-boundary test that rejected all unauthenticated lesson requests. Guest lessons are now tested as allowed without student identity; non-Bearer credentials and invalid supplied tokens remain rejected, and student progress/admin endpoints remain protected.
+2. Wired Biopython into Biology DNA sequence analysis for GC fraction, complement, reverse complement and transcription. A bounded standard-library fallback remains for environments without Biopython.
+3. Added real Biopython tests and a fallback-path test; CI installs the optional Biopython package for these tests.
+4. Corrected the subject-engine capability inventory and stale batch-status/library-catalogue statements to match current executable code.
+
+## Duplicate and correctness candidates requiring follow-up
+
+- The inherited `domain_query` and `knowledge_search` capabilities share one handler. Confirm all call sites and any compatibility contract before removing one.
+- Statistics implements one-sample t-testing both as `one_sample_t_test` and inside `hypothesis_test`. Extract a single tested calculation path, preserve output schemas, and add equivalence tests before de-duplicating.
+- Chemistry's internal formula parser tokenizes element-like symbols but does not independently validate them against a periodic table. Add authoritative element validation before accepting a balanced reaction; do not silently accept unknown symbols.
+- The cross-discipline capability module is large. Split by domain only when tests prove the extraction preserves capability IDs, handler behavior and registration order.
+
+## Acceptance standard for future engine work
+
+A capability is not complete merely because it returns `ok: true`. Every addition must include:
+- A real domain problem and a named, bounded capability.
+- An appropriate library when it provides a maintained, scientifically correct implementation; no library for its name alone.
+- Explicit units, assumptions, supported domain and limitations.
+- Strict input validation, finite/range checks, resource bounds and safe failure behavior.
+- Independent reference-value tests, edge cases and metamorphic/property tests where appropriate.
+- At least one test against the actual optional library API in CI or a dedicated worker image.
+- Teaching usefulness: explainable steps, units, assumptions and a student-checkable result.
+- README/catalogue updates; no invented curriculum data or dummy engine claims.
+
+## Validation caveats
+
+This report is a source-level audit plus the branch's CI results. It does not claim production deployment, full scientific validation of every capability, factual accuracy of AI lessons, or measured learning gains.
