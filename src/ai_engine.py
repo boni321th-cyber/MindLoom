@@ -36,7 +36,7 @@ except Exception:  # graph module unavailable: every graph step becomes a text s
 
 # How many steps a lesson of each level should have, and how many output tokens to allow.
 # Reasoning models spend part of the budget on thinking, so these are deliberately generous.
-_STEP_RANGE = {"beginner": (8, 11), "intermediate": (6, 8), "advanced": (5, 7)}
+_STEP_RANGE = {"beginner": (10, 14), "intermediate": (8, 11), "advanced": (6, 9)}
 _TOKEN_BUDGET = {"beginner": 4500, "intermediate": 3500, "advanced": 3000}
 _MIN_STEPS = 3
 _MAX_STEPS = 14
@@ -433,15 +433,26 @@ TASK-SPECIFIC OBJECTIVE: {intent_guidance}
 DISCIPLINARY PRACTICE GUIDANCE: {disciplinary_guidance or "Use the relevant discipline's authentic methods, evidence standards and representations; do not force an unrelated framework."}
 Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
 
+COMPLEXITY DECOMPOSITION (mandatory for explanation or teaching, especially for advanced or abstract topics):
+  - First identify the smallest prerequisite ideas the requested concept depends on. If a prerequisite is essential, explain it briefly before using it; do not assume the student already understands hidden prerequisites.
+  - Build a dependency ladder from familiar intuition to the formal concept. Introduce only ONE genuinely new difficult idea in a step. Define technical vocabulary immediately in plain language, then retain the correct technical term.
+  - Use a concrete, accurate analogy to open the idea, explicitly state where the analogy stops matching reality, and then connect it to the real mechanism. Never let an analogy replace the scientific or mathematical explanation.
+  - Move through multiple useful representations when the subject supports them: real-world situation, verbal explanation, visual/diagram or table, symbols/equation, and a worked example. Explain how each representation describes the SAME underlying idea.
+  - For a difficult procedure, show one fully worked example with every meaningful intermediate step and the reason for each step. Then remove some help gradually: a partially completed example, followed by a new transfer situation. Do not skip algebra, unit conversion, causal links or logical justifications.
+  - Predict likely points of confusion before they occur. Contrast easily confused concepts side by side and explain the exact difference. Correct the misconception gently with a counterexample when useful.
+  - Check understanding at natural boundaries using a small prediction or recall question, then continue the explanation; do not make the learner answer multiple unrelated questions in one step.
+  - If the concept cannot be made clear within the step budget, prioritize conceptual correctness and the core dependency chain. Do not compress several difficult ideas into one sentence or pretend the topic is fully mastered; state what remains to learn.
+  - Keep advanced content accurate. "Easy" means accessible explanations, not removing important nuance, conditions, proofs, exceptions or uncertainty.
+
 LESSON ARC (follow this order when the task is explanation or teaching; for other intents, prioritize the task-specific objective above):
   a. Why this matters, and what the student must already know.
-  b. The simplest everyday example.
-  c. The idea or rule in plain words.
-  d. The method broken into small layers. In every layer say what you do and why. When a layer is hard
-     (new term, sign rule, unit, easy-to-confuse pair), slow down and explain that spot again in its own step.
-  e. A warning about the most common mistake, with how to avoid it.
-  f. A one-line recap.
-  g. One practice question.
+  b. Start with a familiar example, then show precisely how it maps to the real concept and where the comparison has limits.
+  c. Explain prerequisites and the core idea in plain language before introducing formal terminology or notation.
+  d. Build the formal model in small connected layers. For each new layer, explain what it means, why it is needed, and how it follows from the previous layer.
+  e. Work through a complete representative example with visible intermediate steps, units and checks where relevant.
+  f. Show a common misconception, why it seems plausible, and the evidence or counterexample that corrects it.
+  g. Ask one short retrieval/prediction checkpoint at a natural boundary; then give a brief recap.
+  h. End with one answerable transfer/practice question without revealing its answer.
 
 LEARNING-SCIENCE RULES (apply when the requested task is teaching or explanation; adapt to subject and level):
   - ACTIVE RETRIEVAL: make the learner recall, predict or produce an answer before revealing the explanation; do not rely only on recognition or "do you understand?".
