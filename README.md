@@ -1160,3 +1160,13 @@ validation still occurs before ChemPy or the SymPy fallback is invoked. Added
 offline regression tests cover malformed SMILES and formula payloads. This
 change strengthens input integrity; it does not claim that a balanced reaction
 is chemically feasible or that every SMILES descriptor is experimentally valid.
+
+
+## Physics measurement validation (2026-12-18)
+
+Projectile motion, one-dimensional kinematics and work/energy now require
+actual finite JSON numeric measurements; numeric strings, booleans and
+structured objects are rejected rather than implicitly converted by
+`float()`. Existing formulas, units and assumptions are unchanged. Four
+offline tests cover malformed values and reference outputs. Pint unit
+conversion remains a separate real-library adapter.
