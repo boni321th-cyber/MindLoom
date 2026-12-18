@@ -823,3 +823,8 @@ Review of hypothesis-test aggregation found that individually finite observed/ex
 ## Symbolic mathematics intermediate-degree guard (2026-12-18)
 
 The symbolic solver previously checked the final expanded polynomial degree only after recursively constructing the SymPy expression. Nested powers such as repeated fourth powers could therefore create an unnecessarily high-degree intermediate despite the public degree-four limit. The restricted AST evaluator now checks the degree before variable-bearing multiplication and exponentiation, and after addition/subtraction. This bounds intermediate polynomial growth to the supported degree. No parser syntax or response schema changed; no tests were added.
+
+
+## Physics kinematics exact-sum stability (2026-12-18)
+
+A numerical review found that the constant-acceleration solver formed `a*t` and the displacement terms as floating-point intermediates before combining them. An intermediate product can exceed the float range even when cancellation in the complete expression leaves a representable final result. The solver now evaluates the complete expressions `v = u + at` and `s = ut + at²/2` as exact rational combinations of the supplied binary-float inputs, converting to float only once at the end. Inputs, output units, formulas and response fields are unchanged; a genuinely out-of-range final result still fails through the existing bounded error path. No new tests were added in this change.
