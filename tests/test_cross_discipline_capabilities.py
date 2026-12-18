@@ -499,5 +499,34 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         self.fail_tool("sociology_anthropology", "gini_coefficient", {"values": [0, 0]})
 
 
+    def test_z_score_handles_extreme_finite_values_without_zeroing_scores(self):
+        result = self.run_tool("psychology", "z_score_standardization",
+                               {"values": [1e308, -1e308]})
+        scores = result["z_scores"]
+        self.assertTrue(all(math.isfinite(value) for value in scores), result)
+        self.assertAlmostEqual(scores[0], 1.0, places=12)
+        self.assertAlmostEqual(scores[1], -1.0, places=12)
+        self.assertEqual(result["mean"], 0.0)
+        self.assertAlmostEqual(result["population_standard_deviation"], 1e308, places=12)
+
+    def test_z_score_is_invariant_under_positive_scaling(self):
+        base = [1.0, 2.0, 4.0, 8.0, 16.0]
+        original = self.run_tool("psychology", "z_score_standardization", {"values": base})
+        scaled = self.run_tool("psychology", "z_score_standardization",
+                               {"values": [value * 1e150 for value in base]})
+        for actual, expected in zip(scaled["z_scores"], original["z_scores"]):
+            self.assertAlmostEqual(actual, expected, places=11)
+
+    def test_cronbach_alpha_is_stable_under_large_global_scaling(self):
+        base = [[1, 1], [2, 3], [3, 2], [4, 5], [5, 4], [6, 7]]
+        original = self.run_tool("psychology", "cronbach_alpha", {"responses": base})
+        scaled = self.run_tool("psychology", "cronbach_alpha",
+                               {"responses": [[value * 1e150 for value in row] for row in base]})
+        self.assertAlmostEqual(scaled["cronbach_alpha"], original["cronbach_alpha"], places=10)
+        self.assertTrue(math.isfinite(scaled["total_score_variance"]))
+        self.assertTrue(all(math.isfinite(value) for value in scaled["item_variances"]))
+
+
+
 if __name__ == "__main__":
     unittest.main()
