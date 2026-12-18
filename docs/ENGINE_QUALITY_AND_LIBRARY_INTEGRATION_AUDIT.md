@@ -721,3 +721,7 @@ A concurrency review of `VoiceEngine` found that the provider-generation worker 
 ## RAG reasoner response-contract hardening (2026-12-18)
 
 The shared RAG reasoner previously trusted the store response shape and indexed nested citation fields directly. A custom, stale, partially migrated or faulty store adapter could therefore raise during lesson generation or create malformed citation/context records. The reasoner now requires a dictionary response, a list of no more than 30 matches, typed chunk content and identifiers, complete source provenance fields, and an attributable reviewer field before it builds citations or context. Invalid store output fails closed with `invalid_store_response`, `invalid_store_matches`, or `invalid_store_match`; context assembly is bounded to 12,000 characters incrementally. No tests were added, per user instruction.
+
+## LessonPlayer explanation/narration synchronization (2026-12-18)
+
+Review of the browser lesson player found that opening a text-only “আরও সহজ করে” explanation did not stop the previous step's narration. When the extra explanation had no audio of its own, the earlier audio could continue under newly displayed text, breaking voice/board synchronization. `showMore` now pauses the previous narration first and clears/loads the media element when the additional explanation is text-only; when it has its own audio, that audio is explicitly loaded and played. No tests were added, per user instruction.
