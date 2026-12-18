@@ -1048,3 +1048,16 @@ The Kepler test uses the ideal two-body model with a solar central mass, so its
 reference is approximate and does not reproduce Earth's perturbations or
 osculating-element variation. The Ohm's-law capability is deliberately limited
 to an ideal DC resistor; it does not model non-ohmic components.
+
+
+## Chemistry equilibrium input contract (2026-12-18)
+
+The Cantera equilibrium adapter now validates JSON types and bounds before
+loading the optional native Cantera package. Temperature and pressure must be
+finite positive JSON numbers (booleans and numeric strings are rejected);
+composition and mechanism must be strings; composition is trimmed and capped
+at 1,000 characters; and mechanism names remain restricted to the explicit
+built-in allowlist. Regression tests cover malformed types, non-finite values,
+blank/oversized compositions and unsupported mechanisms. This validates the
+API boundary only; actual thermodynamic output still depends on the selected
+Cantera mechanism and must be checked in the target worker environment.
