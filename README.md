@@ -1334,3 +1334,10 @@ not mean the Vercel production deployment is live.
 - RAG chunking rejects non-text input and non-integer/bool size parameters instead of coercing or failing later.
 - Document ingestion requires typed subject/title values and a non-empty title; retrieval validates query, subject identifier and integer limit before database access.
 - No tests were added, per instruction. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### Incremental RAG document extraction limits (2026-12-18)
+
+- Persistent RAG now enforces extracted-text and page/section limits while reading PDF pages and DOCX paragraphs, rather than only after building the complete staging list.
+- Pending-chunk preview validates document IDs and integer limits; retrieval caps valid limits to 1–30 before database work.
+- No tests were added. Hostile document parsing still requires deployment-level CPU/memory isolation.
