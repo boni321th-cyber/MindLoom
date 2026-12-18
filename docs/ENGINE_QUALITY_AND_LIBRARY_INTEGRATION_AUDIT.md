@@ -689,3 +689,7 @@ A source review found that the one-sample t-test recomputed sample standard devi
 ## Shared subject-knowledge ingestion resource bounds (2026-12-18)
 
 A cross-engine resource audit found that the 1,000-record per-call limit and 200,000-character per-passage limit did not bound cumulative memory: repeated calls could grow the in-memory store without a total passage or text budget, and a single PDF ingestion could stage a large extracted-page batch before storage. Added a 5,000,000-character per-batch limit, a 10,000-passage per-engine cap, and a 50,000,000-character per-engine stored-text cap, enforced while holding the knowledge lock. PDF page extraction is also bounded before staging. This is a process-local memory bound, not persistent storage, tenant isolation, or a substitute for deployment-level quotas. No tests were added, per user instruction; existing CI is required to validate the change.
+
+## Reviewer-policy revocation race correction (2026-12-18)
+
+A concurrency/security review found that `review_passage` snapshots the reviewer authorizer, invokes it outside the knowledge lock, and then commits the approval without checking whether the policy was replaced or revoked during the callback. The method now rechecks authorizer identity under the lock before changing passage review state. A decision made under a stale authorization policy is rejected. No tests were added, per user instruction; CI validation is pending.
