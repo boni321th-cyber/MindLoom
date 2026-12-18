@@ -65,7 +65,12 @@ def _kinematics(p: dict[str, Any]) -> dict[str, Any]:
         if t < 0:
             raise ValueError
         v = u + a * t
-        displacement = u * t + 0.5 * a * t * t
+        # Combine the acceleration term's factors before multiplication;
+        # left-to-right 0.5*a*t*t can overflow at an intermediate step.
+        displacement = math.fsum((
+            _finite_product(u, t),
+            _finite_product(0.5, a, t, t),
+        ))
         if not all(math.isfinite(x) for x in (v, displacement)):
             raise ValueError("derived_kinematics_result_not_finite")
         average_velocity = displacement / t if t else None
