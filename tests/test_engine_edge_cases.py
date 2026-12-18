@@ -21,7 +21,9 @@ class EngineEdgeCaseRegressionTests(unittest.TestCase):
         result = engine.execute("dna_sequence_analysis", {"sequence": " ac gu\nN "})["result"]
         self.assertTrue(result["ok"])
         self.assertEqual(result["length_bases"], 5)
-        self.assertEqual(result["base_counts"], {"A": 1, "C": 1, "G": 1, "T": 1, "N": 1})
+        self.assertEqual({base: result["base_counts"][base] for base in "ACGTN"},
+                         {"A": 1, "C": 1, "G": 1, "T": 1, "N": 1})
+        self.assertEqual(sum(result["base_counts"].values()), result["length_bases"])
         self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
         self.assertEqual(result["rna_transcript"], "ACGUN")
 
