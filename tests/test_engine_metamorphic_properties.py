@@ -195,6 +195,31 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
         self.assertAlmostEqual(east["initial_bearing_deg"], 90.0, places=10)
         self.assertAlmostEqual(west["initial_bearing_deg"], 270.0, places=10)
 
+    def test_geography_spherical_rectangle_area_matches_independent_reference(self):
+        radius = 6_371_008.8
+        rectangles = [
+            (0, 0, 1, 1),
+            (-20, 170, 10, 179),
+            (70, -45, 80, 45),
+            (-75, 20, -60, 100),
+        ]
+        for south, west, north, east in rectangles:
+            with self.subTest(bounds=(south, west, north, east)):
+                result = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": [
+                        [south, west], [south, east],
+                        [north, east], [north, west],
+                    ],
+                })
+                expected = (
+                    math.radians(east - west) * radius**2
+                    * (math.sin(math.radians(north)) - math.sin(math.radians(south)))
+                )
+                self.assertTrue(math.isclose(
+                    result["area_m2"], expected,
+                    rel_tol=1e-12, abs_tol=1e-4,
+                ))
+
     def test_geography_polygon_area_is_invariant_to_winding_and_ring_closure(self):
         polygons = [
             [[0, 0], [0, 2], [2, 2], [2, 0]],
