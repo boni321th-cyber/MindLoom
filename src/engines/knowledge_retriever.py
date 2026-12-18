@@ -6,6 +6,7 @@ This module does not treat arbitrary web/model output as verified source materia
 from __future__ import annotations
 
 import hashlib
+import itertools
 import re
 from pathlib import Path
 from typing import Optional
@@ -14,6 +15,10 @@ from typing import Optional
 _MIN_CHARS = 120
 _MAX_CHARS = 4000
 _PLACEHOLDERS = ("পাঠ্যবই থেকে", "এখানে এই লাইনের নিচে")
+_MAX_QUERY_CHARS = 4096
+_MAX_SCAN_FILES = 200
+_MAX_SCAN_BYTES = 20_000_000
+_MAX_FILE_BYTES = 2_000_000
 
 
 def _normalize(value: str) -> str:
@@ -24,9 +29,14 @@ class KnowledgeRetriever:
     """Retrieve a matching local note and report exactly where it came from."""
 
     def __init__(self, knowledge_dir: Optional[str] = None):
-        self.root = Path(knowledge_dir) if knowledge_dir else Path(__file__).resolve().parents[2] / "knowledge"
+        self.root = (Path(knowledge_dir) if knowledge_dir else
+                     Path(__file__).resolve().parents[2] / "knowledge").resolve()
 
     def retrieve(self, subject: str, question: str) -> dict:
+        if not isinstance(subject, str) or not isinstance(question, str):
+            return {"ok": False, "found": False, "status": "invalid_input", "evidence": None}
+        if len(subject) > 64 or len(question) > _MAX_QUERY_CHARS:
+            return {"ok": False, "found": False, "status": "query_too_long", "evidence": None}
         subject = _normalize(subject)
         question_n = _normalize(question)
         if not subject or not question_n:
@@ -35,13 +45,30 @@ class KnowledgeRetriever:
             return {"ok": True, "found": False, "status": "invalid_subject", "evidence": None}
 
         folder = self.root / subject
-        if not folder.is_dir():
+        if folder.is_symlink() or not folder.is_dir():
             return {"ok": True, "found": False, "status": "no_local_subject_notes", "evidence": None}
+        try:
+            folder.resolve().relative_to(self.root)
+        except (OSError, ValueError):
+            return {"ok": True, "found": False, "status": "invalid_subject", "evidence": None}
 
-        candidates = sorted(list(folder.glob("*.md")) + list(folder.glob("*.txt")))
+        candidates = sorted(itertools.islice(
+            itertools.chain(folder.glob("*.md"), folder.glob("*.txt")),
+            _MAX_SCAN_FILES + 1,
+        ))
+        truncated = len(candidates) > _MAX_SCAN_FILES
+        candidates = candidates[:_MAX_SCAN_FILES]
+        scanned_bytes = 0
         for path in candidates:
+            if path.is_symlink():
+                continue
             try:
+                size = path.stat().st_size
+                if size > _MAX_FILE_BYTES or scanned_bytes + size > _MAX_SCAN_BYTES:
+                    truncated = True
+                    continue
                 raw = path.read_text(encoding="utf-8-sig")
+                scanned_bytes += size
             except (OSError, UnicodeError):
                 continue
 
@@ -81,4 +108,7 @@ class KnowledgeRetriever:
             }
             return {"ok": True, "found": True, "status": "local_note_found", "evidence": evidence}
 
-        return {"ok": True, "found": False, "status": "no_matching_local_note", "evidence": None}
+        return {"ok": True, "found": False,
+                "status": "partial_search_no_match" if truncated else "no_matching_local_note",
+                "evidence": None, "files_scanned": len(candidates),
+                "bytes_scanned": scanned_bytes, "scan_truncated": truncated}
