@@ -38,11 +38,15 @@ def _tokens(value: str) -> list[str]:
 def split_into_chunks(text: str, size: int = CHUNK_CHARS,
                       overlap: int = CHUNK_OVERLAP) -> list[str]:
     """Split extracted text without creating curriculum or sample content."""
-    clean = re.sub(r"[ \t]+", " ", str(text or "")).strip()
+    if not isinstance(text, str):
+        raise TypeError("Chunk input must be text.")
+    if (isinstance(size, bool) or not isinstance(size, int)
+            or isinstance(overlap, bool) or not isinstance(overlap, int)
+            or size < 200 or overlap < 0 or overlap >= size):
+        raise ValueError("Invalid chunk size/overlap.")
+    clean = re.sub(r"[ \t]+", " ", text).strip()
     if not clean:
         return []
-    if size < 200 or overlap < 0 or overlap >= size:
-        raise ValueError("Invalid chunk size/overlap.")
     chunks, start = [], 0
     while start < len(clean):
         end = min(len(clean), start + size)
@@ -184,12 +188,18 @@ class RAGKnowledgeBase:
 
     def ingest(self, filename: str, payload: bytes, subject: str = "general",
                title: str | None = None) -> dict[str, Any]:
-        subject_key = str(subject or "general").strip().lower().replace(" ", "_")
+        if subject is not None and not isinstance(subject, str):
+            raise ValueError("Subject identifier must be text.")
+        subject_key = (subject or "general").strip().lower().replace(" ", "_")
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", subject_key):
             raise ValueError("Invalid subject identifier.")
+        if title is not None and not isinstance(title, str):
+            raise ValueError("Document title must be text.")
         pages, digest = extract_document(filename, payload)
         document_id = digest
-        title_value = str(title or Path(filename).stem).strip()[:240]
+        title_value = (title if title is not None else Path(filename).stem).strip()[:240]
+        if not title_value:
+            raise ValueError("Document title must not be empty.")
         rows = []
         for page in pages:
             if page.get("status") == "ocr_required":
@@ -270,13 +280,22 @@ class RAGKnowledgeBase:
         return {"ok": True, "status": status, "reviewed_chunks": result.rowcount}
 
     def retrieve(self, query: str, subject: str | None = None, limit: int = 8) -> dict[str, Any]:
-        if not isinstance(query, str) or len(query) > MAX_QUERY_CHARS:
+        if not isinstance(query, str):
+            return {"ok": False, "matches": [], "status": "invalid_query",
+                    "error": "Query must be text."}
+        if len(query) > MAX_QUERY_CHARS:
             return {"ok": False, "matches": [], "status": "query_too_long", "error": "Query exceeds 4,096 characters."}
+        if subject is not None and not isinstance(subject, str):
+            return {"ok": False, "matches": [], "status": "invalid_subject",
+                    "error": "Subject identifier must be text."}
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            return {"ok": False, "matches": [], "status": "invalid_limit",
+                    "error": "Limit must be an integer."}
         terms = _tokens(query)
         if not terms:
             return {"ok": True, "matches": [], "status": "empty_query"}
         terms = terms[:MAX_QUERY_TERMS]
-        subject_key = str(subject or "").strip().lower().replace(" ", "_")
+        subject_key = (subject or "").strip().lower().replace(" ", "_")
         subject_key = {"math": "mathematics", "geo": "geography",
                        "computer_ict": "ict", "computer/ict": "ict"}.get(subject_key, subject_key)
         clauses, params = ["c.review_status='approved'"], []
