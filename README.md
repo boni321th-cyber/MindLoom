@@ -1027,6 +1027,8 @@ Physics also exposes a Pint-backed unit-conversion capability that checks
 physical dimensional compatibility and reports the converted quantity.
 Chemistry reaction balancing validates formula element symbols against the
 maintained `periodictable` package before running ChemPy or the SymPy fallback.
+The Statistics engine's standalone and composite one-sample t-test capabilities
+share one SciPy calculation path while preserving both output schemas.
 The CI test environment installs Biopython to exercise the real adapter.
 
 Optional library manifests are not evidence of integration. A library is
