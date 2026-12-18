@@ -1279,3 +1279,10 @@ fixes: 12,640 Python tests passed (one optional Cantera test skipped), and the
 Next.js production build passed. The live AI topic benchmark remains a separate
 secret-dependent workflow and was skipped in this run. A passing CI run does
 not mean the Vercel production deployment is live.
+
+
+### Biology input-integrity hardening (2026-12-18)
+
+- DNA sequence normalization now rejects non-ASCII input before case conversion, preventing Unicode lookalikes or case-expanding characters from being silently accepted as IUPAC symbols.
+- Raw sequence payloads are bounded before whitespace normalization to limit avoidable preprocessing work.
+- Added regression tests for Unicode lookalikes and oversized whitespace-only payloads; see `tests/test_biology_engine.py` and `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
