@@ -14,8 +14,13 @@ class VoiceEngine:
     """Generate Bengali/English narration with strict contracts and cache safety."""
 
     MAX_TEXT_CHARS = 12_000
-    SYMBOLS = {"=": " সমান ", "+": " যোগ ", "×": " গুণ ", "÷": " ভাগ ", "−": " বিয়োগ ", "²": " বর্গ "}
-    PRONUNCIATION = {"বিয়োগ": "বিয়োগ", "বিয়োগ": "বিয়োগ"}
+    SYMBOLS = {
+        "bengali": {"=": " সমান ", "+": " যোগ ", "×": " গুণ ",
+                    "÷": " ভাগ ", "−": " বিয়োগ ", "²": " বর্গ "},
+        "english": {"=": " equals ", "+": " plus ", "×": " times ",
+                    "÷": " divided by ", "−": " minus ", "²": " squared "},
+    }
+    PRONUNCIATION = {"বিয়োগ": "বিয়োগ"}
 
     def __init__(self, cache_dir="cache/audio", timeout=45):
         if isinstance(timeout, bool) or not isinstance(timeout, int):
@@ -56,9 +61,10 @@ class VoiceEngine:
     def last_error(self, value):
         self._thread_state.last_error = value
 
-    def prepare_text(self, text: str) -> str:
+    def prepare_text(self, text: str, lang: str = "bengali") -> str:
         if not isinstance(text, str):
             raise ValueError("voice_text_must_be_text")
+        language = self._normalise_language(lang)
         if len(text) > self.MAX_TEXT_CHARS:
             raise ValueError("voice_text_too_long")
         clean = text.replace("\r\n", "\n").replace("\r", "\n").strip()
@@ -68,10 +74,11 @@ class VoiceEngine:
         clean = re.sub(r" *\n *", "\n", clean)
         clean = re.sub(r"\n{3,}", "\n\n", clean)
         clean = re.sub(r" {2,}", " ", clean)
-        for symbol, spoken in self.SYMBOLS.items():
+        for symbol, spoken in self.SYMBOLS[language].items():
             clean = clean.replace(symbol, spoken)
-        for old, new in self.PRONUNCIATION.items():
-            clean = clean.replace(old, new)
+        if language == "bengali":
+            for old, new in self.PRONUNCIATION.items():
+                clean = clean.replace(old, new)
         if len(clean) > self.MAX_TEXT_CHARS:
             raise ValueError("normalized_voice_text_too_long")
         return clean
@@ -137,8 +144,8 @@ class VoiceEngine:
 
     def generate_voice(self, text: str, lang: str = "bengali") -> Path | None:
         try:
-            clean_text = self.prepare_text(text)
             clean_lang = self._normalise_language(lang)
+            clean_text = self.prepare_text(text, clean_lang)
         except ValueError as exc:
             self.last_error = str(exc)
             return None
