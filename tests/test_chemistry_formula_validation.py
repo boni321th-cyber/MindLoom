@@ -23,7 +23,8 @@ class ChemistryFormulaValidationTests(unittest.TestCase):
             "products": ["H2O"],
         })["result"]
         self.assertTrue(result["ok"], result)
-        self.assertEqual(result["coefficients"], [2, 1, 2])
+        self.assertEqual(result["reactants"], {"H2": 2, "O2": 1})
+        self.assertEqual(result["products"], {"H2O": 2})
 
 
 if __name__ == "__main__":
