@@ -497,3 +497,8 @@ A deeper adapter check showed that Biopython's `gc_fraction(..., ambiguous="remo
 ## Break-even derived-output overflow correction (2026-12-18)
 
 The break-even calculator validated finite inputs but did not validate the final whole-unit revenue field. A finite fixed cost of 1e308, price of 1e308 and variable cost of 5e307 produces a finite two-unit threshold but an infinite revenue product. The implementation now validates every exposed derived numeric field before success and fails closed with `derived_result_not_finite`. A targeted regression test captures the case; the broader business model assumptions remain unchanged.
+
+
+## First 12,620-test CI run: failure triage (2026-12-18)
+
+The first run reported 491 failures. The failure distribution was traced to: a new expected-failure test using the success-only helper; a legacy Biology assertion expecting the old restricted base-count dictionary; a 7-decimal Astronomy unit round-trip assertion that was tighter than floating-point representation warranted; and Accounting cash-cycle / Business inventory fixtures whose expanded periods exceeded the actual 366-day input ceiling. No production range was widened. The tests now use the expected-failure helper, assert canonical Biology counts and total conservation, use a six-decimal Astronomy round-trip tolerance, and generate period days in the supported 300–366 range. Re-run CI before considering the expansion verified.
