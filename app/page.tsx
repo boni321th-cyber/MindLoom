@@ -118,23 +118,48 @@ export default function Home() {
   }, [sb]);
 
   useEffect(() => {
-    if (!playing || !total || step >= total - 1) {
-      if (playing && total && step >= total - 1) setPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setStep((value) => Math.min(value + 1, total - 1)), speed * 1000);
-    return () => window.clearTimeout(timer);
-  }, [playing, step, total, speed]);
+    if (!playing || !current?.say) return;
 
-  useEffect(() => {
-    if (!playing || !current?.say || !("speechSynthesis" in window)) return;
+    // Advance only after the current narration finishes. A fixed timer used to
+    // cancel long utterances and desynchronize speech from the visible board.
+    let cancelled = false;
+    const finishStep = () => {
+      if (cancelled) return;
+      if (step >= total - 1) {
+        setPlaying(false);
+      } else {
+        setStep(step + 1);
+      }
+    };
+
+    if (!("speechSynthesis" in window)) {
+      const words = current.say.trim().split(/\s+/).filter(Boolean).length;
+      const duration = Math.min(15000, Math.max(1800, words * 420 * (speed / 2.2)));
+      const timer = window.setTimeout(finishStep, duration);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
+    }
+
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(current.say);
     utterance.lang = /[\u0980-\u09FF]/.test(current.say) ? "bn-BD" : "en-US";
-    utterance.rate = 0.82;
+    utterance.rate = Math.max(0.65, Math.min(1.15, 0.88 * Math.sqrt(2.2 / speed)));
+    utterance.onend = finishStep;
+    utterance.onerror = (event) => {
+      if (cancelled || event.error === "canceled" || event.error === "interrupted") return;
+      setError("ভয়েস চালানো যায়নি। আবার চেষ্টা করো।");
+      setPlaying(false);
+    };
     window.speechSynthesis.speak(utterance);
-    return () => window.speechSynthesis.cancel();
-  }, [step, playing, current?.say]);
+    return () => {
+      cancelled = true;
+      utterance.onend = null;
+      utterance.onerror = null;
+      window.speechSynthesis.cancel();
+    };
+  }, [step, playing, current?.say, total, speed]);
 
   async function auth(event: FormEvent) {
     event.preventDefault();
