@@ -195,9 +195,33 @@ def _cantera(p:dict[str,Any])->dict[str,Any]:
     try:
         import cantera as ct
         gas=ct.Solution(mechanism)
-        gas.TPX=temperature,pressure*ct.one_atm,composition
+        gas.TPX = temperature, pressure * ct.one_atm, composition
         gas.equilibrate("TP")
-        return {"ok":True,"temperature_k":gas.T,"pressure_pa":gas.P,"mole_fractions":{name:float(gas[name].X[0]) for name in gas.species_names if gas[name].X[0]>1e-10},"tool":"Cantera"}
+        try:
+            result_temperature = float(gas.T)
+            result_pressure = float(gas.P)
+            all_fractions = {
+                name: float(gas[name].X[0]) for name in gas.species_names
+            }
+            fraction_total = sum(all_fractions.values())
+            if (not math.isfinite(result_temperature) or result_temperature <= 0
+                    or not math.isfinite(result_pressure) or result_pressure <= 0
+                    or not all_fractions
+                    or any(not math.isfinite(value) or value < 0 or value > 1
+                           for value in all_fractions.values())
+                    or not math.isclose(fraction_total, 1.0, rel_tol=0, abs_tol=1e-6)):
+                raise ValueError("invalid_equilibrium_output")
+        except (TypeError, ValueError, OverflowError, KeyError, IndexError):
+            return {"ok": False, "error": "cantera_invalid_result"}
+        return {
+            "ok": True,
+            "temperature_k": result_temperature,
+            "pressure_pa": result_pressure,
+            "mole_fractions": {
+                name: value for name, value in all_fractions.items() if value > 1e-10
+            },
+            "tool": "Cantera",
+        }
     except ImportError as exc: return {"ok":False,"error":"cantera_unavailable","detail":type(exc).__name__}
     except Exception as exc: return {"ok":False,"error":"cantera_calculation_failed","detail":type(exc).__name__}
 class ChemistryEngine(SourceGroundedSubjectEngine):
