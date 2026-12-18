@@ -1109,3 +1109,20 @@ confidence level, and nonnegative integer JSON counts for Fisher's exact test.
 Regression tests cover malformed types, numeric strings, booleans, overflow
 and underflow boundaries. These are deterministic calculation and input
 contract checks, not proof of full domain expertise or professional approval.
+
+
+## Expanded 1,000-case cross-engine regression suite (2026-12-18)
+
+Added 1,000 separately discoverable deterministic regression methods to
+`tests/test_engine_regression_200.py`, across 20 real calculation capabilities
+(50 cases each): Statistics descriptive statistics/frequency/Pearson;
+Physics kinematics/work-energy/projectile motion; Electronics Ohm's law;
+Astronomy Kepler scaling; Geography equatorial great-circle distance;
+Accounting financial ratios/depreciation; Business break-even/discounted cash
+flow; Engineering axial member/central-load beam/thermal expansion; Political
+Science voter turnout; Psychology z-score standardization; and Sociology
+Gini/Shannon diversity. Each case checks independent formula or metamorphic
+properties rather than merely asserting that a response exists. The existing
+200-case suite is retained. CI must pass before these 1,000 cases are described
+as verified; the live teaching benchmark remains separate from deterministic
+calculation tests.
