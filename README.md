@@ -124,7 +124,7 @@ role or server key fails closed.
 ## Environment variables
 
 - Next.js/Vercel: `NEXT_PUBLIC_SUPABASE_URL`,
-  `NEXT_SUPABASE_PUBLISHABLE_KEY`.
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - FastAPI: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
 - Admin-only FastAPI secret: `SUPABASE_SERVICE_ROLE_KEY`.
 - Existing AI/CORS: `GROQ_API_KEY`, `MINDLOOM_ALLOWED_ORIGINS`.
@@ -240,7 +240,7 @@ Guest AI lesson generation works without a Supabase session. Only signed-in stud
 uses the public publishable key and PKCE session flow; sign-up, sign-in, email
 verification handling, session refresh and sign-out are provided by Supabase Auth.
 The API receives the user's access token for protected progress, completion and
-assessment operations. Configure `NEXT_SUPABASE_PUBLISHABLE_KEY` in the hosting environment. The
+assessment operations. Configure `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the hosting environment. The
 current public Supabase project URL is supplied by `next.config.ts` by default;
 `NEXT_PUBLIC_SUPABASE_URL` remains available as an optional override. Configure
 email confirmation plus the production redirect URL in Supabase Auth settings.
@@ -261,7 +261,7 @@ URL or publishable key is missing, the sidebar now displays a visible setup
 notice instead of silently hiding the account area. This notice is not a working
 sign-up form: account creation and sign-in become available only after the
 deployment receives NEXT_PUBLIC_SUPABASE_URL and
-NEXT_SUPABASE_PUBLISHABLE_KEY and is rebuilt. The connected Supabase
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and is rebuilt. The connected Supabase
 project exists and is healthy, but the currently connected Vercel team exposes
 no project linked to this repository, so its production environment variables
 could not be configured from the available Vercel connection. Do not claim
@@ -294,7 +294,7 @@ student JWT and server privilege boundary separate.
 The current Supabase project URL has a public build-time fallback in
 `next.config.ts`; `NEXT_PUBLIC_SUPABASE_URL` can still override it. The
 publishable key remains configured using the existing
-`NEXT_SUPABASE_PUBLISHABLE_KEY` variable name. Never put the secret key in a
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` variable name. Never put the secret key in a
 `NEXT_PUBLIC_*` variable.
 
 
@@ -1080,3 +1080,15 @@ string to the browser. If the shared validator is unavailable, graph output
 degrades to board text. Graph ranges wider than 200 units are bounded to the
 default view, and graph payloads are reduced to an explicit allowlist of fields.
 Regression tests cover canonicalization, validator absence and oversized ranges.
+
+### Authentication configuration and error semantics (2026-12-18)
+
+The canonical browser key name is `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+matching the Next.js client and the API. The legacy browser-safe
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` is accepted as a fallback during migration.
+The server API accepts the same public fallback and never reads a secret key
+into browser code. Supabase 401 responses remain authentication failures;
+403 responses remain permission failures so the UI/API do not misreport an
+authenticated user's RLS or role denial as a sign-in failure. Regression tests
+cover bearer verification, malformed tokens, missing Auth user identity,
+publishable/legacy key configuration, and distinct 401/403 handling.
