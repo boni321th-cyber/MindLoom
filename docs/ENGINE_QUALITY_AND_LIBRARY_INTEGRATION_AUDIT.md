@@ -502,3 +502,19 @@ The break-even calculator validated finite inputs but did not validate the final
 ## First 12,620-test CI run: failure triage (2026-12-18)
 
 The first run reported 491 failures. The failure distribution was traced to: a new expected-failure test using the success-only helper; a legacy Biology assertion expecting the old restricted base-count dictionary; a 7-decimal Astronomy unit round-trip assertion that was tighter than floating-point representation warranted; and Accounting cash-cycle / Business inventory fixtures whose expanded periods exceeded the actual 366-day input ceiling. No production range was widened. The tests now use the expected-failure helper, assert canonical Biology counts and total conservation, use a six-decimal Astronomy round-trip tolerance, and generate period days in the supported 300–366 range. Re-run CI before considering the expansion verified.
+
+
+## Verified 10,000-case expansion CI (2026-12-18)
+
+GitHub Actions workflow run **#1507** completed successfully for the expanded branch:
+- **12,620 Python tests passed**, with **1 optional native Cantera test skipped**.
+- FastAPI entrypoint import and required-route checks passed.
+- Browser lesson voice tests passed.
+- Next.js production build compiled successfully.
+- The separate live topic/teaching benchmark was skipped; it is not part of this offline deterministic run.
+
+The initial expanded run #1506 reported 491 failures. They were traced to test-fixture/expectation issues: an expected-failure test using a success helper, a legacy Biology assertion that assumed only five base-count keys, an overly tight Astronomy conversion tolerance, and generated Accounting/Business periods above the engine's 366-day maximum. Those test issues were corrected without loosening production limits, and run #1507 passed.
+
+The 12,620 total includes 12,000 generated regression methods across 40 selected capabilities (300 scenarios each), plus the rest of the existing suite. This validates the tested software contracts only; it is not full coverage of all 25 subjects, a specialist review, live native Cantera validation, or measured student learning gain.
+
+Vercel's separate preview status is still limited by the account's daily deployment quota. That deployment limitation does not change the successful GitHub Actions unit/build result.
