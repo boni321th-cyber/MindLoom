@@ -523,3 +523,8 @@ Vercel's separate preview status is still limited by the account's daily deploym
 ## Statistics scale-stability correction (2026-12-18)
 
 The Statistics engine's Pearson calculation used raw squared deviations and `sqrt(sum(dx²) * sum(dy²))`. This could report an incorrect zero correlation or an undefined constant-variable error when finite data were merely very large or small. The implementation now scales each centered variable independently before sums of squares and cross-products. Descriptive statistics also scales deviations before squaring, avoiding intermediate overflow when the final variance is representable. If a genuinely nonzero variance underflows to zero in float64, the engine now returns the explicit error `variance_below_finite_numeric_precision` rather than silently misreporting zero. Regression tests cover inverse correlation at scales 1e150 and 1e-150, variance around 1e308 input scale with representable output, and explicit underflow handling.
+
+
+## Chemistry empty-group parsing correction (2026-12-18)
+
+The molecular-formula parser previously accepted empty nested groups, e.g. `H2()`, `H2[]` and `Ca(OH)2[]`, silently treating them as no-op syntax. The parser now rejects an empty group with `empty_formula_group`; regression tests verify malformed empty groups fail through the public reaction-balancing capability. The supported grammar remains nested parentheses/brackets and integer subscripts; hydrate dots, formal charge and isotope notation are not claimed as supported.
