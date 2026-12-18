@@ -735,3 +735,8 @@ Review of the browser lesson player found that opening a text-only “আরও 
 - Browser and backend text normalization preserve paragraph breaks and sentence punctuation for more natural pauses. The lesson-generation prompt now explicitly requests warm, conversational teacher speech rather than written-prose phrasing.
 - Updated only the two existing default-voice assertions; no new test cases were added.
 - Voice choice and prosody are materially improved, but perceived naturalness still depends on the playback device/browser voice inventory and provider audio. Human listening review on target Android, desktop and mobile browsers remains necessary before claiming production voice quality.
+
+
+## RAG context compatibility follow-up (2026-12-18)
+
+CI exposed a backward-compatibility regression in the bounded reasoner context formatter: it changed the established `[SOURCE 1]` marker to `[SOURCE: ...]`. Restored stable sequential source numbering while retaining validated provenance fields and the 12,000-character context ceiling. No test cases were added.
