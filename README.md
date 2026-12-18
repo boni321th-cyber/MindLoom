@@ -1061,3 +1061,22 @@ built-in allowlist. Regression tests cover malformed types, non-finite values,
 blank/oversized compositions and unsupported mechanisms. This validates the
 API boundary only; actual thermodynamic output still depends on the selected
 Cantera mechanism and must be checked in the target worker environment.
+
+
+## Geography polygon validation and Cantera adapter contract (2026-12-18)
+
+Geography's spherical and WGS84 polygon-area capabilities now reject repeated
+non-adjacent vertices as well as degenerate/collinear rings. Regression tests
+cover repeated-vertex rejection and polygons crossing the antimeridian, where
+longitude edges must use the shorter wrapped difference. This is input
+validation, not a complete GIS topology engine: arbitrary self-intersection
+and hole validation are still not claimed.
+
+Chemistry's Cantera adapter now checks solver outputs before exposing them:
+temperature and pressure must be finite and positive, every species mole
+fraction must be finite and within [0, 1], and the complete species fractions
+must sum to one within 1e-6. Deterministic adapter tests use a fake Cantera
+module to verify TPX setup, TP equilibrium invocation, pressure conversion,
+output mapping and rejection of invalid solver output. These tests verify the
+adapter contract, not Cantera's native numerical solver or a particular
+mechanism's scientific suitability.
