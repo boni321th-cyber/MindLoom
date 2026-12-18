@@ -71,6 +71,28 @@ class BiologyEngineTests(unittest.TestCase):
         self.assertFalse(oversized["result"]["ok"], oversized)
         self.assertEqual(oversized["result"]["error"], "sequence_too_long")
 
+
+    def test_full_iupac_dna_alphabet_is_supported_and_complement_is_involution(self):
+        sequence = "ACGTRYSWKMBDHVN"
+        result = self.analyse(sequence)
+        self.assertEqual(result["length_bases"], len(sequence))
+        self.assertEqual(result["known_bases"], 4)
+        self.assertEqual(result["ambiguous_bases"], 11)
+        once = result["reverse_complement"]
+        self.assertEqual(self.analyse(once)["reverse_complement"], sequence)
+
+    def test_iupac_ambiguity_codes_are_excluded_from_gc_denominator(self):
+        result = self.analyse("GCRYSWKMBDHVN")
+        self.assertEqual(result["known_bases"], 2)
+        self.assertEqual(result["ambiguous_bases"], 11)
+        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
+
+    def test_all_iupac_ambiguous_bases_have_undefined_gc_fraction(self):
+        result = self.analyse("RYSWKMBDHVN")
+        self.assertIsNone(result["gc_percent_of_known_bases"])
+        self.assertEqual(result["known_bases"], 0)
+        self.assertEqual(result["ambiguous_bases"], 11)
+
     def test_all_ambiguous_sequence_has_undefined_gc_fraction(self):
         result = self.analyse("NNNN")
         self.assertIsNone(result["gc_percent_of_known_bases"])
