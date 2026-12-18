@@ -1369,3 +1369,10 @@ not mean the Vercel production deployment is live.
 - Same-text voice requests now have a bounded wait for the per-key generation lock; a stuck earlier provider call cannot make later callers block indefinitely.
 - Busy-lock timeout returns `voice_generation_busy_timeout`; configured timeout must be an integer and is capped at 300 seconds.
 - A stuck provider worker still cannot be forcibly terminated by Python threads. No tests were added.
+
+
+### RAG reasoner response validation (2026-12-18)
+
+- RAG reasoning now validates store response shape, match count, chunk content/IDs, provenance fields and reviewer attribution before constructing citations or context.
+- Invalid adapter output fails closed; context is assembled incrementally within a 12,000-character ceiling.
+- No tests were added. See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
