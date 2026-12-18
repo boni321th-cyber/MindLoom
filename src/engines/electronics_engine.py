@@ -29,7 +29,7 @@ def _ohms_law(p):
         if not all(math.isfinite(v) for v in values.values()):
             raise ValueError
         return {"ok": True, **values, "equation": "V = I × R", "model": "ideal DC Ohm's law"}
-    except (TypeError, ValueError, ZeroDivisionError):
+    except (TypeError, ValueError, OverflowError, ZeroDivisionError):
         return {"ok": False, "error": "provide_exactly_two_finite_values_and_positive_resistance"}
 
 class ElectronicsEngine(SourceGroundedSubjectEngine):
