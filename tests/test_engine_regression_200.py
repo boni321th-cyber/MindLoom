@@ -237,7 +237,7 @@ for i in range(25):
 
 
 # ---------------------------------------------------------------------------
-# Expanded suite: 1,000 independent cases across 20 real engine capabilities.
+# Expanded suite: 6,000 independent cases across 20 real engine capabilities (300 each).
 # Each generated case is a separately discoverable unittest method.
 # ---------------------------------------------------------------------------
 from collections import Counter
@@ -578,11 +578,11 @@ for i in range(300):
 
 
 if len([name for name in vars(EngineRegression1000Tests) if name.startswith("test_")]) != EXPECTED_CASES_1000:
-    raise RuntimeError("expected exactly 1,000 separately discoverable regression methods")
+    raise RuntimeError("expected exactly 6,000 separately discoverable regression methods")
 
 
 # ---------------------------------------------------------------------------
-# Second 1,000-case batch: 20 additional registered capabilities, 50 cases each.
+# Second 6,000-case batch: 20 additional registered capabilities, 300 cases each.
 # ---------------------------------------------------------------------------
 from datetime import date, timedelta
 
@@ -854,7 +854,7 @@ for i in range(300):
 
 
 if len([name for name in vars(EngineRegression2000Tests) if name.startswith("test_")]) != EXPECTED_CASES_2000:
-    raise RuntimeError("expected exactly 1,000 second-batch test methods")
+    raise RuntimeError("expected exactly 6,000 second-batch test methods")
 
 
 if __name__ == "__main__":
