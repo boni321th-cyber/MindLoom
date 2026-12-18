@@ -55,6 +55,101 @@ _ENGINE_CONTRACTS = {
 }
 
 
+# Keep the AI routing schema aligned with capabilities that are actually
+# registered by the subject engines. These are input contracts, not topic banks.
+_ENGINE_CONTRACTS["physics"].update({
+    "unit_conversion": ({"value", "source_unit", "target_unit"}, set()),
+})
+_ENGINE_CONTRACTS["geography"].update({
+    "ellipsoidal_geodesic_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
+    "ellipsoidal_polygon_area": ({"coordinates"}, set()),
+})
+_ENGINE_CONTRACTS["statistics"].update({
+    "probability_distribution": ({"distribution", "parameters", "operation"}, set()),
+    "hypothesis_test": ({"test"}, {
+        "values", "sample_a", "sample_b", "population_mean", "alternative",
+        "confidence_level", "observed", "expected", "table", "successes",
+        "trials", "probabilities", "correction", "groups", "paired",
+    }),
+})
+_ENGINE_CONTRACTS["electronics"].update({
+    "ohms_law": ({"voltage_v", "current_a", "resistance_ohm"}, set()),
+})
+_ENGINE_CONTRACTS["astronomy"].update({
+    "kepler_orbital_period": ({"semi_major_axis_au", "central_mass_solar"}, set()),
+})
+_ENGINE_CONTRACTS["english"].update({
+    "text_profile": ({"text"}, set()),
+})
+_ENGINE_CONTRACTS["bangla"].update({
+    "text_profile": ({"text"}, set()),
+})
+_ENGINE_CONTRACTS["music"].update({
+    "midi_pitch_frequency": ({"midi_note"}, {"concert_a_hz"}),
+})
+_ENGINE_CONTRACTS["computer_science"].update({
+    "python_static_analysis": ({"code"}, set()),
+})
+_ENGINE_CONTRACTS["accounting_finance"].update({
+    "financial_ratios": ({"current_assets", "current_liabilities", "total_liabilities",
+        "total_equity", "revenue", "cost_of_goods_sold", "operating_income", "net_income"}, set()),
+    "straight_line_depreciation": ({"asset_cost", "salvage_value", "useful_life_years"}, set()),
+    "cash_conversion_cycle": ({"net_credit_sales", "cost_of_goods_sold", "average_receivables",
+        "average_inventory", "average_payables"}, set()),
+})
+_ENGINE_CONTRACTS["arts_design"].update({
+    "color_contrast": ({"foreground", "background"}, set()),
+    "hsl_color_harmony": ({"color"}, set()),
+    "palette_contrast_audit": ({"foregrounds", "background"}, set()),
+})
+_ENGINE_CONTRACTS["business_management"].update({
+    "break_even_analysis": ({"fixed_cost", "price_per_unit", "variable_cost_per_unit"}, set()),
+    "unit_economics": ({"acquisition_spend", "new_customers", "monthly_revenue_per_customer",
+        "monthly_variable_cost_per_customer", "monthly_customer_churn_rate"}, set()),
+    "discounted_cash_flow": ({"initial_investment", "cash_flows", "discount_rate"}, set()),
+    "inventory_turnover": ({"cost_of_goods_sold", "opening_inventory", "closing_inventory"}, set()),
+})
+_ENGINE_CONTRACTS["engineering"].update({
+    "axial_member_analysis": ({"axial_force_n", "cross_section_area_mm2", "length_mm",
+        "youngs_modulus_gpa", "yield_strength_mpa"}, set()),
+    "simply_supported_beam_center_load": ({"point_load_n", "span_m", "youngs_modulus_gpa",
+        "second_moment_mm4"}, set()),
+    "thermal_expansion": ({"original_length_m", "linear_expansion_per_c", "temperature_change_c"}, set()),
+})
+_ENGINE_CONTRACTS["health_sports_science"].update({
+    "session_training_load": ({"sessions"}, set()),
+    "weekly_training_load_summary": ({"daily_loads"}, set()),
+})
+_ENGINE_CONTRACTS["history"].update({
+    "chronology_audit": ({"events"}, set()),
+    "timeline_interval_analysis": ({"start_date", "end_date"}, set()),
+})
+_ENGINE_CONTRACTS["law"].update({
+    "legal_citation_completeness": ({"jurisdiction", "court", "year", "case_name"}, set()),
+    "irac_structure_check": ({"issue", "rule", "application", "conclusion"}, set()),
+})
+_ENGINE_CONTRACTS["philosophy_ethics"].update({
+    "argument_structure": ({"premises", "conclusion", "inferential_link"}, set()),
+    "propositional_truth_table": ({"expression"}, set()),
+    "propositional_argument_validity": ({"premises", "conclusion"}, set()),
+})
+_ENGINE_CONTRACTS["political_science"].update({
+    "dhondt_seat_allocation": ({"parties", "seats"}, set()),
+    "largest_remainder_allocation": ({"parties", "seats"}, set()),
+    "voter_turnout": ({"eligible_voters", "ballots_cast"}, set()),
+})
+_ENGINE_CONTRACTS["psychology"].update({
+    "likert_scale_score": ({"items"}, set()),
+    "cronbach_alpha": ({"responses"}, set()),
+    "z_score_standardization": ({"values"}, set()),
+})
+_ENGINE_CONTRACTS["sociology_anthropology"].update({
+    "categorical_crosstab": ({"records", "row_field", "column_field"}, set()),
+    "shannon_diversity": ({"counts"}, set()),
+    "gini_coefficient": ({"values"}, set()),
+})
+
+
 _ALLOWED_SUBJECTS = {
     "math", "mathematics", "physics", "chemistry", "biology", "geography",
     "ict", "economics", "statistics", "history", "computer_science", "business_management", "accounting_finance", "psychology", "sociology_anthropology", "political_science", "philosophy_ethics", "law", "engineering", "health_sports_science", "arts_design", "bangla",
