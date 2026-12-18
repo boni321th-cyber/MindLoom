@@ -1,5 +1,7 @@
 """Chemistry formula validation against a maintained periodic table."""
 import unittest
+import types
+from unittest.mock import patch
 
 from src.engines.chemistry_engine import ChemistryEngine
 
@@ -63,6 +65,81 @@ class ChemistryFormulaValidationTests(unittest.TestCase):
                     result["error"],
                     {"invalid_thermodynamic_state", "unsupported_builtin_mechanism"},
                 )
+
+    def test_cantera_adapter_executes_tp_equilibrium_and_validates_result(self):
+        class FakeSpecies:
+            def __init__(self, fraction):
+                self.X = [fraction]
+
+        class FakeGas:
+            species_names = ["H2", "O2", "H2O"]
+
+            def __init__(self):
+                self.T = 300.0
+                self.P = 101325.0
+                self.equilibrium_pair = None
+                self.initial_state = None
+
+            @property
+            def TPX(self):
+                return self.initial_state
+
+            @TPX.setter
+            def TPX(self, state):
+                self.initial_state = state
+
+            def equilibrate(self, pair):
+                self.equilibrium_pair = pair
+
+            def __getitem__(self, name):
+                return FakeSpecies({"H2": 0.2, "O2": 0.3, "H2O": 0.5}[name])
+
+        gas = FakeGas()
+        fake_cantera = types.SimpleNamespace(one_atm=101325.0, Solution=lambda mechanism: gas)
+        with patch.dict("sys.modules", {"cantera": fake_cantera}):
+            result = self.engine.execute("chemical_equilibrium", {
+                "temperature_k": 900,
+                "pressure_atm": 2,
+                "composition": "H2:2,O2:1",
+                "mechanism": "h2o2.yaml",
+            })["result"]
+
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(gas.initial_state, (900.0, 202650.0, "H2:2,O2:1"))
+        self.assertEqual(gas.equilibrium_pair, "TP")
+        self.assertEqual(result["mole_fractions"], {"H2": 0.2, "O2": 0.3, "H2O": 0.5})
+        self.assertEqual(result["pressure_pa"], 101325.0)
+
+    def test_cantera_adapter_rejects_non_normalized_solver_output(self):
+        class FakeSpecies:
+            X = [0.25]
+
+        class FakeGas:
+            T = 300.0
+            P = 101325.0
+            species_names = ["H2", "O2"]
+
+            @property
+            def TPX(self):
+                return None
+
+            @TPX.setter
+            def TPX(self, state):
+                pass
+
+            def equilibrate(self, pair):
+                pass
+
+            def __getitem__(self, name):
+                return FakeSpecies()
+
+        fake_cantera = types.SimpleNamespace(one_atm=101325.0, Solution=lambda mechanism: FakeGas())
+        with patch.dict("sys.modules", {"cantera": fake_cantera}):
+            result = self.engine.execute("chemical_equilibrium", {
+                "temperature_k": 300, "pressure_atm": 1, "composition": "H2:1,O2:1"
+            })["result"]
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["error"], "cantera_invalid_result")
 
     def test_cantera_rejects_oversized_composition_before_optional_import(self):
         result = self.engine.execute("chemical_equilibrium", {
