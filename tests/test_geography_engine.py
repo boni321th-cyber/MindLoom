@@ -23,6 +23,16 @@ class GeographyEngineTests(unittest.TestCase):
             "coordinates": [[0, 0], [0, 1], [1, 1], [1, 0]]})
         self.assertTrue(distance["ok"])
         self.assertTrue(area["ok"])
+        for payload in (
+            {"lat1": "0", "lon1": 0, "lat2": 0, "lon2": 1},
+            {"lat1": 0, "lon1": 0, "lat2": True, "lon2": 1},
+        ):
+            invalid_distance = self.engine.execute("great_circle_distance", payload)
+            self.assertFalse(invalid_distance["result"]["ok"])
+        invalid_area = self.engine.execute("spherical_polygon_area", {
+            "coordinates": [[0, 0], ["1", 1], [1, 1], [1, 0]],
+        })
+        self.assertFalse(invalid_area["result"]["ok"])
         self.assertEqual(self.engine.coverage()["approved_passages"], 0)
 
     def test_ingestion_requires_traceable_source_and_explicit_id(self):
