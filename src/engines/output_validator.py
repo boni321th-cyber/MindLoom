@@ -195,9 +195,28 @@ class EngineOutputValidator:
                         ("demand_intercept", "demand_slope", "supply_intercept", "supply_slope"))
                     price = (a-c)/(b+d)
                     quantity = a-b*price
-                    if not close("equilibrium_price", price) or not close("equilibrium_quantity", quantity):
+                    if not math.isfinite(price) or not math.isfinite(quantity):
+                        return self._blocked("Market equilibrium inputs produce non-finite results.")
+                    if (not close("equilibrium_price", price)
+                            or not close("equilibrium_quantity", quantity)
+                            or not close("demand_at_equilibrium", quantity)
+                            or not close("supply_at_equilibrium", quantity)):
                         return self._blocked("Market equilibrium does not match independent recomputation.")
-                    checks.append("market_equilibrium_recomputed")
+                    choke_price = a / b
+                    consumer_surplus = 0.5 * (choke_price - price) * quantity
+                    if (not close("demand_choke_price", choke_price)
+                            or not close("consumer_surplus", consumer_surplus)):
+                        return self._blocked("Demand-side surplus does not match independent recomputation.")
+                    if d > 0:
+                        supply_intercept = -c / d
+                        producer_surplus = 0.5 * (price - supply_intercept) * quantity
+                        if (not close("supply_intercept_price", supply_intercept)
+                                or not close("producer_surplus", producer_surplus)):
+                            return self._blocked("Supply-side surplus does not match independent recomputation.")
+                    elif (payload.get("supply_intercept_price") is not None
+                            or payload.get("producer_surplus") is not None):
+                        return self._blocked("A horizontal supply curve must not report a finite supply-intercept surplus.")
+                    checks.append("market_equilibrium_and_surplus_recomputed")
                     domain_checked = True
                 elif capability == "price_elasticity":
                     q1, q2, p1, p2 = (float(input_payload[k]) for k in
@@ -205,7 +224,41 @@ class EngineOutputValidator:
                     elasticity = ((q2-q1)/((q1+q2)/2))/((p2-p1)/((p1+p2)/2))
                     if not close("arc_price_elasticity", elasticity):
                         return self._blocked("Elasticity does not match independent recomputation.")
-                    checks.append("price_elasticity_recomputed")
+                    classification = (
+                        "elastic" if abs(elasticity) > 1
+                        else "inelastic" if abs(elasticity) < 1
+                        else "unit_elastic"
+                    )
+                    if payload.get("classification") != classification:
+                        return self._blocked("Price-elasticity classification does not match its coefficient.")
+                    checks.append("price_elasticity_and_classification_recomputed")
+                    domain_checked = True
+                elif capability == "ohms_law":
+                    raw = {key: input_payload.get(key)
+                           for key in ("voltage_v", "current_a", "resistance_ohm")}
+                    known = {key: value for key, value in raw.items() if value is not None}
+                    if (len(known) != 2 or any(
+                            isinstance(value, bool) or not isinstance(value, (int, float))
+                            or not math.isfinite(float(value))
+                            for value in known.values())):
+                        return self._blocked("Ohm's-law inputs are malformed.")
+                    values = {key: float(value) for key, value in known.items()}
+                    if values.get("resistance_ohm", 1.0) <= 0:
+                        return self._blocked("Ohm's-law resistance must be positive.")
+                    if "voltage_v" not in values:
+                        values["voltage_v"] = values["current_a"] * values["resistance_ohm"]
+                    elif "current_a" not in values:
+                        values["current_a"] = values["voltage_v"] / values["resistance_ohm"]
+                    else:
+                        if values["current_a"] == 0:
+                            return self._blocked("Ohm's-law current cannot be zero when solving resistance.")
+                        values["resistance_ohm"] = values["voltage_v"] / values["current_a"]
+                        if values["resistance_ohm"] <= 0:
+                            return self._blocked("Derived resistance must be positive.")
+                    if (not all(math.isfinite(value) for value in values.values())
+                            or not all(close(key, value) for key, value in values.items())):
+                        return self._blocked("Ohm's-law output does not match independent recomputation.")
+                    checks.append("ohms_law_recomputed")
                     domain_checked = True
                 elif capability == "great_circle_distance":
                     lat1, lon1, lat2, lon2 = (math.radians(float(input_payload[k])) for k in
