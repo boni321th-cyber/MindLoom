@@ -34,11 +34,34 @@ def _describe(payload: dict[str, Any]) -> dict[str, Any]:
         values = _numeric_list(payload["values"])
         ordered = sorted(values)
         average = mean(values)
-        squared_deviations = [(value - average) ** 2 for value in values]
-        population_variance = sum(squared_deviations) / len(values)
-        sample_variance = (
-            sum(squared_deviations) / (len(values) - 1) if len(values) > 1 else None
-        )
+        deviations = [value - average for value in values]
+        if any(not isfinite(value) for value in deviations):
+            return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
+        deviation_scale = max((abs(value) for value in deviations), default=0.0)
+        if deviation_scale == 0:
+            population_variance = 0.0
+            sample_variance = 0.0 if len(values) > 1 else None
+        else:
+            # Normalize before squaring: raw deviations can overflow even when
+            # the final variance is representable (e.g. values around 1e154).
+            scaled_square_sum = sum(
+                (value / deviation_scale) ** 2 for value in deviations
+            )
+            population_factor = scaled_square_sum / len(values)
+            population_variance = deviation_scale * (
+                deviation_scale * population_factor
+            )
+            sample_factor = (
+                scaled_square_sum / (len(values) - 1) if len(values) > 1 else None
+            )
+            sample_variance = (
+                deviation_scale * (deviation_scale * sample_factor)
+                if sample_factor is not None else None
+            )
+            if (population_variance == 0 and population_factor > 0
+                    or sample_variance == 0 and sample_factor is not None
+                    and sample_factor > 0):
+                return {"ok": False, "error": "variance_below_finite_numeric_precision"}
         q1, q3 = _quantile(ordered, 0.25), _quantile(ordered, 0.75)
         derived = [average, median(values), ordered[-1] - ordered[0], q1, q3,
                    population_variance, sqrt(population_variance)]
@@ -84,11 +107,18 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("unequal_pair_count")
         mx, my = mean(x), mean(y)
         dx, dy = [value - mx for value in x], [value - my for value in y]
-        sx, sy = sum(value * value for value in dx), sum(value * value for value in dy)
-        if sx == 0 or sy == 0:
+        if any(not isfinite(value) for value in (*dx, *dy)):
+            return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
+        scale_x = max(abs(value) for value in dx)
+        scale_y = max(abs(value) for value in dy)
+        if scale_x == 0 or scale_y == 0:
             return {"ok": False, "error": "correlation_undefined_for_constant_variable"}
-        cross = sum(a * b for a, b in zip(dx, dy))
-        covariance = cross / len(x)
+        normalized_x = [value / scale_x for value in dx]
+        normalized_y = [value / scale_y for value in dy]
+        sx = sum(value * value for value in normalized_x)
+        sy = sum(value * value for value in normalized_y)
+        cross = sum(a * b for a, b in zip(normalized_x, normalized_y))
+        covariance = (cross / len(x)) * scale_x * scale_y
         coefficient = cross / sqrt(sx * sy)
         if not isfinite(covariance) or not isfinite(coefficient):
             return {"ok": False, "error": "result_exceeds_finite_numeric_range"}
