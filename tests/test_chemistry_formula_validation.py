@@ -44,6 +44,35 @@ class ChemistryFormulaValidationTests(unittest.TestCase):
         self.assertEqual(result["reactants"], {"H2": 2, "O2": 1})
         self.assertEqual(result["products"], {"H2O": 2})
 
+    def test_cantera_rejects_coerced_thermodynamic_inputs_before_optional_import(self):
+        invalid_cases = (
+            {"temperature_k": "300", "pressure_atm": 1, "composition": "H2:2,O2:1"},
+            {"temperature_k": 300, "pressure_atm": "1", "composition": "H2:2,O2:1"},
+            {"temperature_k": True, "pressure_atm": 1, "composition": "H2:2,O2:1"},
+            {"temperature_k": 300, "pressure_atm": 1, "composition": {"H2": 2}},
+            {"temperature_k": 300, "pressure_atm": 1, "composition": "H2:2", "mechanism": ["gri30.yaml"]},
+            {"temperature_k": float("inf"), "pressure_atm": 1, "composition": "H2:2"},
+            {"temperature_k": 300, "pressure_atm": 1, "composition": " "},
+            {"temperature_k": 300, "pressure_atm": 1, "composition": "H2:2", "mechanism": "unknown.yaml"},
+        )
+        for payload in invalid_cases:
+            with self.subTest(payload=payload):
+                result = self.engine.execute("chemical_equilibrium", payload)["result"]
+                self.assertFalse(result["ok"], result)
+                self.assertIn(
+                    result["error"],
+                    {"invalid_thermodynamic_state", "unsupported_builtin_mechanism"},
+                )
+
+    def test_cantera_rejects_oversized_composition_before_optional_import(self):
+        result = self.engine.execute("chemical_equilibrium", {
+            "temperature_k": 300,
+            "pressure_atm": 1,
+            "composition": "H2:1," + ("X" * 1000),
+        })["result"]
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "invalid_thermodynamic_state")
+
 
 if __name__ == "__main__":
     unittest.main()
