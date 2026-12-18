@@ -797,4 +797,5 @@ VoiceEngine previously cached any non-empty provider output even though the less
 
 - Reworked ideal projectile flight time to use the gravity-divided quadratic form and `math.hypot`, avoiding the avoidable `v_y^2` and `2gh` discriminant overflow.
 - Horizontal range and maximum-height gain now use the existing exponent-aware product helper, avoiding intermediate product overflow where the final result remains representable.
+- Constant-acceleration displacement now evaluates the acceleration term with exponent-aware multiplication and combines the two finite terms with `math.fsum`, avoiding the left-to-right `0.5*a*t*t` intermediate overflow.
 - The existing finite-result checks remain the boundary: genuinely non-finite derived times, ranges, or heights are rejected. No tests were added.
