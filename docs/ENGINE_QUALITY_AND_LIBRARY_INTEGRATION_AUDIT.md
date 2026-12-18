@@ -799,3 +799,7 @@ VoiceEngine previously cached any non-empty provider output even though the less
 - Horizontal range and maximum-height gain now use the existing exponent-aware product helper, avoiding intermediate product overflow where the final result remains representable.
 - Constant-acceleration displacement now evaluates the acceleration term with exponent-aware multiplication and combines the two finite terms with `math.fsum`, avoiding the left-to-right `0.5*a*t*t` intermediate overflow.
 - The existing finite-result checks remain the boundary: genuinely non-finite derived times, ranges, or heights are rejected. No tests were added.
+
+## Statistics quantile interpolation stability (2026-12-18)
+
+Review of the quantile interpolation helper found that linear interpolation used a weighted sum for every endpoint pair. Near the finite float boundary, same-sign weighted terms can round outward and overflow even though the mathematical convex combination is bounded by the endpoints. Same-sign values now interpolate relative to one endpoint; opposite-sign values keep the weighted sum because the endpoint difference can overflow. The existing finite-result boundary remains in place. No tests were added; CI is the regression gate.
