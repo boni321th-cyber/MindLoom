@@ -380,3 +380,28 @@ through the actual Cantera package when installed; it checks the returned TP
 state and normalized species fractions. It is explicitly skipped when Cantera
 is absent, so fake-module tests remain the always-on adapter-contract coverage
 and a skipped native test must not be reported as native solver verification.
+
+
+## Cross-engine numeric boundary audit (2026-12-18)
+
+A focused adversarial-input review found three additional numerical edge cases:
+
+- **Electronics:** converting a very large Python integer to float could raise
+  OverflowError outside the handler's caught exceptions. The Ohm's-law path
+  now normalizes this into its documented invalid-input response.
+- **Astronomy:** an extremely small but positive semi-major axis can underflow
+  the cubic term and produce a zero computed period. The Kepler adapter now
+  rejects non-finite or non-positive derived periods.
+- **Engineering:** the thermal expansion result checked metres but not the
+  separately converted millimetre field. The handler now verifies all three
+  derived quantities are finite before returning success.
+
+Statistics strict contracts were also tightened: hypothesis test and
+alternative identifiers must be text; probability operation must be text;
+Fisher exact-table counts must be nonnegative integer JSON values (no strings,
+booleans or fractional values); binomial null probability and confidence
+levels must be numeric JSON values rather than coerced strings/booleans.
+
+New regression coverage exercises all these cases. The tests establish the
+specific error-handling and output-finiteness contracts only; they do not
+validate all numerical stability limits or replace specialist review.
