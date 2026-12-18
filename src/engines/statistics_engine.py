@@ -176,9 +176,22 @@ def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
         statistic, p_value = float(result.statistic), float(result.pvalue)
         low, high = float(interval.low), float(interval.high)
         sample_mean = mean(values)
-        sample_sd = sqrt(sum((value - sample_mean) ** 2 for value in values) / (len(values) - 1))
-        effect_size = (sample_mean - population_mean) / sample_sd if sample_sd else None
-        derived = [statistic, p_value, low, high, sample_mean]
+        sample_deviations = [value - sample_mean for value in values]
+        if any(not isfinite(value) for value in sample_deviations):
+            return {"ok": False, "error": "test_undefined_for_supplied_sample"}
+        deviation_scale = max((abs(value) for value in sample_deviations), default=0.0)
+        if deviation_scale == 0:
+            sample_sd = 0.0
+        else:
+            # Scale before squaring so representable standard deviations do
+            # not fail because an intermediate deviation**2 overflows.
+            scaled_ss = sum((value / deviation_scale) ** 2 for value in sample_deviations)
+            sample_sd = deviation_scale * sqrt(scaled_ss / (len(values) - 1))
+        effect_size = (
+            sample_mean / sample_sd - population_mean / sample_sd
+            if sample_sd else None
+        )
+        derived = [statistic, p_value, low, high, sample_mean, sample_sd]
         if effect_size is not None:
             derived.append(effect_size)
         if not all(isfinite(value) for value in derived):
