@@ -20,6 +20,13 @@ from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngi
 def _normalise_sequence(value: object) -> str:
     if not isinstance(value, str):
         raise ValueError("sequence_must_be_text")
+    # DNA/IUPAC symbols are ASCII by definition. Reject Unicode before case
+    # conversion: characters such as long-s and sharp-s can uppercase into
+    # valid-looking IUPAC letters and silently change the supplied sequence.
+    if not value.isascii():
+        raise ValueError("sequence_contains_invalid_bases")
+    if len(value) > 4_000_000:
+        raise ValueError("sequence_input_too_large")
     sequence = "".join(value.upper().split()).replace("U", "T")
     if not sequence:
         raise ValueError("sequence_required")
