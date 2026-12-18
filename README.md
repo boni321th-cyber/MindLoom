@@ -1408,3 +1408,6 @@ not mean the Vercel production deployment is live.
 
 
 - Lesson delivery now caps each generated audio file at 8 MiB before base64 encoding and renders dynamic chemistry table content via safe DOM text nodes rather than HTML concatenation.
+
+
+- Voice narration now expands mathematical operators using the selected speech language: English lessons speak English operator names; Bangla lessons use Bangla names. Bangla pronunciation substitutions no longer alter English narration.
