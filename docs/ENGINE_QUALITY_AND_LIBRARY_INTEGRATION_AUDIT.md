@@ -334,3 +334,33 @@ cover numeric strings, booleans, structured values, infinity, blank and
 oversized composition, and unknown mechanisms. These tests prove the input
 contract even when Cantera is not installed; they do not validate Cantera's
 actual equilibrium solver or the scientific suitability of a chosen mechanism.
+
+
+## Geography polygon edge cases and Cantera solver-output validation (2026-12-18)
+
+### Geography
+
+Both spherical and GeographicLib/WGS84 polygon-area paths now reject any
+revisited vertex, including a non-adjacent repeated vertex, in addition to
+requiring at least three distinct vertices and rejecting zero-area rings.
+New regression cases cover repeated-vertex and collinear input. Antimeridian
+rings are tested across both models to ensure longitude wrapping selects the
+short edge rather than a near-global edge. The implementation remains an area
+calculator, not a full GIS topology validator: arbitrary self-intersections,
+ring holes, polygon collections and raster topology are not certified.
+
+### Chemistry / Cantera
+
+The official Cantera Python tutorial documents the same execution contract
+used by the adapter: construct a Solution, assign TPX (temperature, pressure
+and composition), then call equilibrate("TP") to hold temperature and pressure
+fixed. The adapter now validates the returned state before publishing it:
+finite positive temperature/pressure, finite species fractions in [0, 1], and
+a complete mole-fraction sum within 1e-6 of unity. Fake-module regression
+tests verify the actual adapter call sequence, atm-to-Pa conversion,
+major-species output mapping and malformed-result rejection. These tests do
+not replace a native Cantera integration run against each allowed mechanism;
+that remains a deployment-environment check.
+
+Reference: Cantera, Python Tutorial — Chemical Equilibrium (TPX assignment
+and equilibrate("TP") example). https://www.cantera.org/3.1/userguide/python-tutorial.html
