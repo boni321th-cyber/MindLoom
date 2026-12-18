@@ -92,7 +92,7 @@ class HypothesisTestCoverage(unittest.TestCase):
         parameters = {
             "values": values,
             "population_mean": 3.0,
-            "alternative": "greater",
+            "alternative": "two-sided",
             "confidence_level": 0.9,
         }
         standalone = self.engine.execute(
