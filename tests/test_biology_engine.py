@@ -1,5 +1,6 @@
 """Biology DNA sequence adapter correctness and metamorphic tests."""
 import unittest
+from unittest.mock import patch
 
 from src.engines.biology_engine import BiologyEngine
 
@@ -84,6 +85,29 @@ class BiologyEngineTests(unittest.TestCase):
     def test_iupac_ambiguity_codes_are_excluded_from_gc_denominator(self):
         result = self.analyse("GCRYSWKMBDHVN")
         self.assertEqual(result["known_bases"], 2)
+        self.assertEqual(result["ambiguous_bases"], 11)
+        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
+
+
+    def test_iupac_complement_fallback_matches_biopython_semantics(self):
+        import builtins
+
+        sequence = "ACGTRYSWKMBDHVN"
+        original_import = builtins.__import__
+
+        def without_biopython(name, *args, **kwargs):
+            if name == "Bio" or name.startswith("Bio."):
+                raise ImportError("Biopython intentionally disabled for fallback test")
+            return original_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=without_biopython):
+            response = self.engine.execute("dna_sequence_analysis", {"sequence": sequence})
+        self.assertTrue(response["ok"], response)
+        result = response["result"]
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["complement"], "TGCAYRSWMKVHDBN")
+        self.assertEqual(result["reverse_complement"], "NBDHVKMWSRYACGT")
+        self.assertEqual(result["known_bases"], 4)
         self.assertEqual(result["ambiguous_bases"], 11)
         self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
 
