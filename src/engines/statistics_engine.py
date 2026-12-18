@@ -208,7 +208,10 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         from scipy import stats
         name = payload.get("distribution")
-        operation = str(payload.get("operation", "cdf")).strip().lower()
+        raw_operation = payload.get("operation", "cdf")
+        if not isinstance(raw_operation, str):
+            return {"ok": False, "error": "operation_must_be_text"}
+        operation = raw_operation.strip().lower()
         if name not in _DISTRIBUTION_REQUIRED:
             return {"ok": False, "error": "unsupported_probability_distribution",
                     "supported": sorted(_DISTRIBUTION_REQUIRED)}
@@ -344,8 +347,12 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
     """Validated frequentist tests; output never equates p-values with H0 probability."""
     try:
         from scipy import stats
-        test = str(payload.get("test", "")).strip().lower()
-        alternative = str(payload.get("alternative", "two-sided")).strip().lower()
+        raw_test = payload.get("test", "")
+        raw_alternative = payload.get("alternative", "two-sided")
+        if not isinstance(raw_test, str) or not isinstance(raw_alternative, str):
+            raise ValueError("test_and_alternative_must_be_text")
+        test = raw_test.strip().lower()
+        alternative = raw_alternative.strip().lower()
         if alternative not in {"two-sided", "less", "greater"}:
             return {"ok": False, "error": "invalid_alternative"}
         supports_directional = {"one_sample_t", "independent_t", "paired_t",
@@ -431,11 +438,10 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
             if (not isinstance(table, list) or len(table) != 2 or
                     any(not isinstance(row, list) or len(row) != 2 for row in table)):
                 raise ValueError("fisher_exact_requires_two_by_two_table")
-            rows = [[int(value) if not isinstance(value, bool) and float(value).is_integer()
-                     else (_ for _ in ()).throw(ValueError("counts_must_be_nonnegative_integers"))
-                     for value in row] for row in table]
-            if any(value < 0 for row in rows for value in row):
-                raise ValueError("counts_must_be_nonnegative")
+            if any(isinstance(value, bool) or not isinstance(value, int) or value < 0
+                   for row in table for value in row):
+                raise ValueError("counts_must_be_nonnegative_integers")
+            rows = [list(row) for row in table]
             result = stats.fisher_exact(rows, alternative=alternative)
             sample_sizes = [sum(map(sum, rows))]
             statistic_name = "odds_ratio"
@@ -445,7 +451,10 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
                     not isinstance(trials, int) or not isinstance(successes, int) or
                     trials < 1 or not 0 <= successes <= trials):
                 raise ValueError("successes_and_trials_must_be_valid_integers")
-            p0 = float(payload.get("null_probability", 0.5))
+            raw_p0 = payload.get("null_probability", 0.5)
+            if isinstance(raw_p0, bool) or not isinstance(raw_p0, (int, float)):
+                raise ValueError("null_probability_must_be_numeric")
+            p0 = float(raw_p0)
             if not isfinite(p0) or not 0 <= p0 <= 1:
                 raise ValueError("null_probability_out_of_range")
             result = stats.binomtest(successes, trials, p=p0, alternative=alternative)
@@ -482,11 +491,14 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
         if hasattr(result, "confidence_interval") and test in {
             "one_sample_t", "independent_t", "paired_t"
         }:
-            confidence_level = (
-                confidence_level_override
-                if confidence_level_override is not None
-                else float(payload.get("confidence_level", 0.95))
-            )
+            if confidence_level_override is not None:
+                confidence_level = confidence_level_override
+            else:
+                raw_confidence_level = payload.get("confidence_level", 0.95)
+                if (isinstance(raw_confidence_level, bool)
+                        or not isinstance(raw_confidence_level, (int, float))):
+                    raise ValueError("confidence_level_must_be_numeric")
+                confidence_level = float(raw_confidence_level)
             if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
                 return {"ok": False, "error": "invalid_confidence_level"}
             ci = (
