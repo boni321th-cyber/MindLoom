@@ -32,11 +32,13 @@ a large dependency list. MindLoom should use them to enable:
 | Subject routing | 25 lazy-loaded subject engines; shared Global AI for general/science | Registered and routed |
 | Evidence retrieval | SQLite FTS5 with lexical fallback; source provenance and human review gate | Implemented; no semantic embedding retrieval yet |
 | Mathematics | `SymbolicMathExecutor` uses SymPy for bounded polynomial solving | Adapter present; optional package |
+| Physics | Selected kinematics, projectile and work/energy calculations use bounded Python numeric routines | No Pint/Pymunk adapter is currently wired into `PhysicsEngine`; optional manifests are not integration proof |
 | Statistics | SciPy one-sample t-test with confidence interval, degrees of freedom and effect-size context | Adapter present; exercised in CI via optional science group |
 | Chemistry | RDKit molecule descriptors, ChemPy reaction balancing with SymPy fallback, Cantera equilibrium | Lazy adapters present; optional native packages |
+| Biology | Biopython sequence validation, GC fraction, complement, reverse complement and transcription; bounded standard-library fallback | Lazy adapter present; Biopython is optional and exercised in CI on this branch |
 | Documents | `RAGKnowledgeBase` extracts PDF via pypdf and DOCX via python-docx; TXT/Markdown use standard library | Lazy adapters present; optional packages |
 | Voice | Edge TTS provider in `src/engines/voice_engine.py` | Provider code present; package/model availability must be checked per worker |
-| Other new 12 domains | Shared source-grounded query and knowledge-search contract | Foundation only; domain-specific tools still need implementation |
+| 11 additional domains | 31 bounded deterministic capabilities registered from `cross_discipline_capabilities.py` across History, Business, Accounting, Psychology, Sociology, Political Science, Philosophy, Law, Engineering, Health & Sports Science and Arts & Design | Implemented calculators with explicit assumptions and limitations; narrow capabilities, not complete expert systems |
 | Browser visual tools | Next.js/React teaching workspace | No full interactive scientific visualization suite wired yet |
 | Semantic retrieval | Sentence embeddings/vector database/reranker | Not integrated |
 | OCR | No end-to-end OCR adapter is claimed by this catalogue | Candidate integration |
@@ -45,6 +47,12 @@ a large dependency list. MindLoom should use them to enable:
 Do not describe candidate libraries as integrated capabilities. Every adapter
 must have a named capability, input validation, output schema, error behavior,
 security review, tests, and runtime/quality measurements.
+
+
+Package discovery from `library_readiness.py` is inventory only. It does not prove
+that an adapter exists. The Biology sequence adapter is the first new library
+wiring in this audit branch; other candidates remain explicitly unintegrated
+until a named engine capability and real-library tests exist.
 
 ## Optional Python dependency groups
 
