@@ -118,3 +118,7 @@ A focused audit found that customer acquisition cost accepted fractional `new_cu
 ## Geography coordinate type validation (2026-12-18)
 
 The Geography engine previously passed coordinate values directly to `float()`, which silently accepted numeric strings such as `"1"`. Coordinates now require actual JSON numeric values and reject booleans and strings before range and finite-value checks. Regression coverage exercises both great-circle distance and spherical polygon inputs. This prevents accidental input coercion; the calculations remain spherical models rather than ellipsoidal geodesy or GIS topology validation.
+
+## Geography metamorphic validation (2026-12-18)
+
+Added three public-GlobalCore metamorphic tests for Geography: distance symmetry and zero-distance/undefined-bearing behavior, invariance under equivalent ±360° longitude wrapping (including near the dateline and high latitudes), and spherical polygon area invariance under reversed vertex winding and explicit ring closure. The cases include transcontinental, near-polar and antimeridian-crossing fixtures. These tests target mathematical invariants, not authoritative geodesy: the engine still uses a mean-radius spherical Earth and does not validate polygon self-intersection or replace ellipsoidal GIS libraries.
