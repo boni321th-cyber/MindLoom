@@ -62,6 +62,8 @@ def _parse_formula(formula: str) -> dict[str, int]:
                 expected = ")" if char == "(" else "]"
                 index += 1
                 nested = group(expected, depth + 1)
+                if not nested:
+                    raise ValueError("empty_formula_group")
                 multiplier = number()
                 for element, amount in nested.items():
                     counts[element] = counts.get(element, 0) + amount * multiplier
