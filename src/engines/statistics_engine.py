@@ -226,7 +226,9 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(raw_params, dict):
             return {"ok": False, "error": "parameters_must_be_an_object"}
         required = _DISTRIBUTION_REQUIRED[name]
-        permitted = required | {"loc", "scale"}
+        # SciPy's discrete distributions support a location shift but no scale
+        # parameter; accepting it here only defers a schema error to SciPy.
+        permitted = required | ({"loc"} if discrete else {"loc", "scale"})
         if not required.issubset(raw_params) or not set(raw_params).issubset(permitted):
             return {"ok": False, "error": "invalid_distribution_parameters",
                     "required_parameters": sorted(required),
