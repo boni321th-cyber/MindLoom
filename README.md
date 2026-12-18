@@ -1080,3 +1080,9 @@ module to verify TPX setup, TP equilibrium invocation, pressure conversion,
 output mapping and rejection of invalid solver output. These tests verify the
 adapter contract, not Cantera's native numerical solver or a particular
 mechanism's scientific suitability.
+
+
+The polygon degeneracy threshold is one square metre in both models. This
+also suppresses sub-square-metre floating-point residue observed for exactly
+collinear equatorial coordinates; it intentionally treats areas below that
+resolution as degenerate for this capability.
