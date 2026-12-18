@@ -234,3 +234,16 @@ contract, not proof that a live model follows every instruction or that
 students retain more. The benchmark's human rubric evaluates these dimensions
 separately; only a human review or controlled learner study can assess the
 resulting quality and learning outcomes.
+
+
+## Statistics strict numeric-input audit (2026-12-18)
+
+A cross-domain consistency pass found that Statistics converted numeric strings
+and some structured values through `float()` in descriptive samples,
+one-sample t-test parameters, SciPy distribution parameters, probability
+arguments and confidence levels. These operations now require actual finite
+JSON numbers and reject booleans, strings and objects with explicit errors.
+Six regression tests include malformed payloads and an unchanged binomial
+probability-mass reference result. The SciPy statistical methods and their
+interpretation warnings are unchanged; this is input-contract hardening, not
+a guarantee of sampling validity, causal inference or statistical significance.
