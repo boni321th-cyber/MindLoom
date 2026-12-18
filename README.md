@@ -1258,3 +1258,10 @@ decisions and bounded reviewer/rationale text. It also prevents a second review
 from changing document status after all chunks have already been reviewed,
 keeping document and chunk review state consistent. Regression tests are
 recorded in the engine quality audit.
+
+
+## Geography edge-case hardening
+
+The spherical great-circle calculation now reports an undefined (null) initial
+bearing for exact antipodal coordinates, where no unique shortest great-circle
+direction exists. A nearby non-antipodal case retains a numeric bearing.
