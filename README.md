@@ -1017,3 +1017,22 @@ remain in place. Regression tests cover malformed types and an independent
 Earth–Sun Kepler-period reference (approximately 365.2569 days). This hardens
 the input boundary; it does not turn the simplified two-body or ideal-DC
 models into full orbital-dynamics or circuit simulators.
+
+
+## Narration-paced teaching board synchronization (2026-12-18)
+
+The browser lesson player previously advanced the board on a fixed writing-speed
+timer while speech synthesis narrated the current step independently. Long
+spoken explanations could therefore be cut off when the timer advanced. The
+player now advances to the next board step from the active utterance's
+`onend` event, and cancels stale utterance callbacks when playback is paused,
+the step changes or a new lesson replaces the current one. The speed control
+adjusts speech rate; browsers without Speech Synthesis use a bounded text-length
+fallback timer. Playback errors stop the sequence and surface a message rather
+than silently skipping content.
+
+This is source-level synchronization of the current step's narration and board
+progression. Real Bengali/English pronunciation, browser-specific pause/resume
+behaviour, screen-reader interaction and physical-device audio still require
+manual browser/device QA; the existing Node voice tests do not emulate an audio
+device.
