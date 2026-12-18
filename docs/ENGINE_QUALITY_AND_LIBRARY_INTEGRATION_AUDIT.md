@@ -819,3 +819,7 @@ Review found that each subscript was individually limited, but nested groups cou
 ## Statistics chi-square aggregation overflow (2026-12-18)
 
 Review of hypothesis-test aggregation found that individually finite observed/expected values could overflow ordinary `sum()` when computing goodness-of-fit totals. This could invalidate the total-equality tolerance check. Replaced those aggregations with `math.fsum`, explicitly reject non-finite totals before invoking SciPy, and apply the same finite-total guard to contingency-table sample-size metadata. No public result shape changed and no tests were added.
+
+## Symbolic mathematics intermediate-degree guard (2026-12-18)
+
+The symbolic solver previously checked the final expanded polynomial degree only after recursively constructing the SymPy expression. Nested powers such as repeated fourth powers could therefore create an unnecessarily high-degree intermediate despite the public degree-four limit. The restricted AST evaluator now checks the degree before variable-bearing multiplication and exponentiation, and after addition/subtraction. This bounds intermediate polynomial growth to the supported degree. No parser syntax or response schema changed; no tests were added.
