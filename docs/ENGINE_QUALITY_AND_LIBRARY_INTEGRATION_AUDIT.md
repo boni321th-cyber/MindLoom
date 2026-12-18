@@ -192,3 +192,13 @@ oversized and duplicate reaction formulas remain rejected, and periodic-table
 symbol validation still precedes balancing. Offline regression tests exercise
 these negative cases. This validates input contracts, not chemical feasibility,
 reaction kinetics, or molecular structure correctness beyond the called library.
+
+
+### Research references used
+
+- Dunlosky, J. et al. (2013). *Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology*. Psychological Science in the Public Interest, 14(1), 4–58. https://doi.org/10.1177/1529100612453266
+- Mawson, R. D. & Kang, S. H. K. (2025). *The Distributed Practice Effect on Classroom Learning: A Meta-Analytic Review of Applied Research*. Behavioral Sciences, 15(6), 771. https://doi.org/10.3390/bs15060771. The pooled estimate favored distributed over massed practice (d=0.54, 95% CI 0.31–0.77), but substantial heterogeneity (I² about 92.8%) means MindLoom should not hard-code one universal review interval or claim equal effects in every subject.
+- GeographicLib Python documentation, version 2.1 (2025-08-21): https://geographiclib.sourceforge.io/html/python/. The documented API provides ellipsoidal inverse/direct geodesics and polygon area; the WGS84 implementation is based on Karney's geodesic algorithms.
+- Karney, C. F. F. (2013). *Algorithms for geodesics*. Journal of Geodesy, 87, 43–55. https://doi.org/10.1007/s00190-012-0578-z
+
+These references inform design and implementation choices; they do not replace domain-expert review or MindLoom-specific student outcome experiments.
