@@ -273,3 +273,17 @@ These are design frameworks, not claims that every prompt will implement every p
 ## Statistics probability API audit (2026-12-18)
 
 SciPy discrete distributions support a location shift but do not expose the continuous-distribution scale parameter. The previous allowlist accepted `scale` for all distributions and deferred rejection to SciPy's runtime. The API now rejects that parameter for discrete families before execution, while retaining `loc`. Regression and metamorphic tests assert that binomial PMF probabilities sum to one, the CDF is monotonic and reaches one, standard-normal CDF and survival probabilities are complementary/symmetric, and normal quantile/CDF round trips recover the requested probability. These are numerical invariants, not a substitute for validating sampling design, model fit, assumptions or the broader SciPy catalogue.
+
+## Astronomy and Electronics strict numeric contracts (2026-12-18)
+
+The cross-subject input audit found inconsistent coercion rules in two
+remaining local engines. Astronomy's Kepler-period capability and Electronics'
+Ohm's-law capability converted numeric strings with `float()`, unlike the
+strict JSON-number contracts now used by Physics, Statistics and Geography.
+Both adapters now accept only integer/float JSON values (excluding booleans)
+and retain finite-value, range and derived-result checks. New regression tests
+reject strings, booleans, lists and null-like values, and verify the solar
+Earth-orbit period against an independent reference value. No external library
+was added: these compact equations do not benefit from introducing a heavy
+dependency. The calculations remain a Newtonian two-body period and ideal DC
+Ohm's law, not complete astronomy or electronics simulation engines.
