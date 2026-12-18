@@ -1458,3 +1458,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 
 - Formula parsing now caps the expanded atom count at 1,000,000 across all elements, including nested group multipliers. This closes a resource-amplification path where individually valid subscripts could multiply through nested groups into enormous arbitrary-precision integers before stoichiometric solving.
 - Existing formula grammar and normal chemistry inputs remain supported; no tests were added.
+
+### Statistics chi-square total validation (2026-12-18)
+
+- Goodness-of-fit totals and contingency-table sample totals now use `math.fsum` and reject non-finite totals before calling SciPy. Finite individual observations can otherwise overflow during ordinary summation and produce misleading total-matching checks or invalid sample-size metadata.
+- No tests were added; existing CI remains the regression gate.
