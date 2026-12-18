@@ -65,11 +65,16 @@ _ENGINE_CONTRACTS["geography"].update({
     "ellipsoidal_polygon_area": ({"coordinates"}, set()),
 })
 _ENGINE_CONTRACTS["statistics"].update({
-    "probability_distribution": ({"distribution", "parameters", "operation"}, set()),
+    "frequency_table": ({"values"}, set()),
+    "pearson_correlation": ({"x", "y"}, set()),
+    "probability_distribution": (
+        {"distribution", "parameters", "operation"},
+        {"x", "q", "confidence_level"},
+    ),
     "hypothesis_test": ({"test"}, {
         "values", "sample_a", "sample_b", "population_mean", "alternative",
-        "confidence_level", "observed", "expected", "table", "successes",
-        "trials", "probabilities", "correction", "groups", "paired",
+        "confidence_level", "observed", "expected", "contingency", "successes",
+        "trials", "null_probability", "correction", "groups", "equal_var",
     }),
 })
 _ENGINE_CONTRACTS["electronics"].update({
@@ -164,7 +169,9 @@ class QuestionRouter:
         self.ai = ai_engine
 
     def understand(self, question):
-        question = str(question or "").strip()
+        if not isinstance(question, str):
+            return {"ok": False, "error": "প্রশ্নটি অবশ্যই text হতে হবে।"}
+        question = question.strip()
         if not question:
             return {"ok": False, "error": "প্রথমে তোমার প্রশ্নটি লিখো।"}
         if len(question) > 6000:
@@ -223,15 +230,34 @@ class QuestionRouter:
                 )
                 raw = response.choices[0].message.content
                 data = json.loads(raw)
-                subject = str(data.get("subject", "general")).strip().lower()
-                intent = str(data.get("intent", "explain")).strip().lower()
-                level = str(data.get("level", "beginner")).strip().lower()
-                topic = str(data.get("topic", "")).strip()
-                expression = str(data.get("expression") or "").strip()
-                equation = str(data.get("equation") or "").strip()
-                graph_expression = str(data.get("graph_expression") or "").strip()
-                engine_capability = str(data.get("engine_capability") or "").strip().lower()
-                engine_payload = data.get("engine_payload")
+                if not isinstance(data, dict):
+                    raise ValueError("router_response_must_be_object")
+                text_fields = {
+                    "subject": "general", "intent": "explain", "level": "beginner",
+                    "topic": "", "language": "Bengali", "clarification": "",
+                    "expression": "", "equation": "", "graph_expression": "",
+                    "engine_capability": "",
+                }
+                for field, default in text_fields.items():
+                    value = data.get(field, default)
+                    if not isinstance(value, str):
+                        raise ValueError(f"router_{field}_must_be_text")
+                    if len(value) > (6000 if field == "topic" else 1000 if field == "clarification" else 256):
+                        raise ValueError(f"router_{field}_too_long")
+                if type(data.get("clarification_needed", False)) is not bool:
+                    raise ValueError("router_clarification_flag_must_be_boolean")
+                engine_payload = data.get("engine_payload", {})
+                if not isinstance(engine_payload, dict):
+                    raise ValueError("router_engine_payload_must_be_object")
+                subject = data.get("subject", "general").strip().lower()
+                intent = data.get("intent", "explain").strip().lower()
+                level = data.get("level", "beginner").strip().lower()
+                topic = data.get("topic", "").strip()
+                expression = data.get("expression", "").strip()
+                equation = data.get("equation", "").strip()
+                graph_expression = data.get("graph_expression", "").strip()
+                engine_capability = data.get("engine_capability", "").strip().lower()
+                language = data.get("language", "Bengali").strip()
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
@@ -241,11 +267,11 @@ class QuestionRouter:
                     "analyze", "summarize", "translate", "create", "other"
                 }:
                     intent = "explain"
-                if data.get("clarification_needed"):
+                if data.get("clarification_needed") is True:
                     return {
                         "ok": False,
                         "needs_clarification": True,
-                        "error": str(data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?"),
+                        "error": data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?",
                         "subject": subject,
                         "intent": intent,
                     }
@@ -335,7 +361,7 @@ class QuestionRouter:
                     "intent": intent,
                     "topic": topic,
                     "level": level,
-                    "language": str(data.get("language") or "Bengali"),
+                    "language": language or "Bengali",
                     "original_question": question,
                     "expression": expression,
                     "equation": equation,
