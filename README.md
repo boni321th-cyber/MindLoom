@@ -1519,3 +1519,29 @@ This is a progress record, not a completion claim:
 | 7. Verification and documentation | In progress | README and audit log were updated for this batch. CI for the latest source and documentation commits must finish before the batch can be marked verified. |
 
 No new tests, topic fixtures, dummy engines or seeded learning data were added in this batch. Existing CI is the regression gate. The 1,000-cell audit, independent pedagogical review, perceptual voice QA and optional-worker runtime verification remain open work.
+
+## Phase 8–14 execution batch: router and domain-output integrity (2026-12-18)
+
+### Phase 8 — cross-engine contract audit
+
+Reviewed the 25 subject-engine modules, shared 31-capability registration map, GlobalCore, AI router contracts, output validator, runtime library inventory and Render service manifest. The documented architecture remains 14 engines with subject-local deterministic capabilities and 11 engines sharing 31 bounded cross-discipline handlers. The execution matrix documents 55 deterministic capability calls across all 25 engines; this is not exhaustive input-boundary coverage and is not evidence of broad sector-wide expertise. A router-contract gap was identified for Statistics frequency tables and Pearson correlation, and the hypothesis-test schema did not expose the engine's actual contingency, equal_var and null_probability inputs.
+
+### Phase 9 — independent result verification
+
+EngineOutputValidator now independently recounts Statistics frequency-table rows and verifies Pearson's coefficient with Python's standard-library correlation implementation. The Geography validator now independently computes distance and initial bearing using the same stable 3D unit-vector cross/dot angle model as the engine, including undefined bearing at coincident and antipodal points. Statistics count metadata must be literal integers, not booleans that compare equal to integers in Python. These checks remain narrow and explicitly do not establish general scientific truth.
+
+### Phase 10–11 — teaching and visual learning
+
+The existing teaching prompt and visual output contracts were inspected. The current prompt already requires prerequisite decomposition, one difficult idea per step, worked reasoning, misconceptions and transfer. This batch did not claim learning-gain evidence or invent new visual capabilities. The subject execution matrix explicitly states that deterministic handler success does not measure generated explanation accuracy or learner learning gain.
+
+### Phase 12 — voice
+
+Existing language-aware Bangla/English TTS, Bangladesh-locale voice selection, neutral prosody, audio bounds and writing synchronization were reviewed. No voice change was made in this batch; real listening QA on Android/desktop/browser devices remains unverified.
+
+### Phase 13 — libraries and Render boundary
+
+The runtime library inventory and Render manifest were reviewed. The base Render build installs requirements.txt only; optional scientific/native groups are not installed by that manifest. Package discoverability is not adapter integration. No heavy package was moved into the public API dependency set and no unverified runtime readiness claim was made. GeographicLib, Cantera, RDKit and other native/optional adapters still need their intended worker-runtime checks.
+
+### Phase 14 — verification and outstanding scope
+
+The question router now rejects non-text student input and malformed model response field types instead of stringifying arbitrary JSON values. It now exposes the missing Statistics frequency/correlation contracts, uses the engine's actual hypothesis-test payload field names, and grounds common test/distribution/operation labels against natural student wording without accepting unmentioned numeric inputs. No new tests, dummy engines, fake benchmark results or seeded topic data were added. Existing CI is required to verify the latest commits. The full 1,000-cell review, target-device voice QA, learner-outcome evaluation and optional worker-runtime verification remain incomplete.
