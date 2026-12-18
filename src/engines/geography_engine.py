@@ -41,7 +41,10 @@ def _distance(payload: dict) -> dict:
         return {
             "ok": True, "great_circle_distance_m": _EARTH_RADIUS_M * central,
             "great_circle_distance_km": _EARTH_RADIUS_M * central / 1000,
-            "initial_bearing_deg": bearing if central > 1e-12 else None,
+            # A spherical antipode has no unique initial great-circle bearing.
+            "initial_bearing_deg": (
+                bearing if 1e-12 < central < math.pi - 1e-12 else None
+            ),
             "model": "spherical Earth haversine; mean Earth radius 6,371,008.8 m",
         }
     except (KeyError, TypeError, ValueError, OverflowError):
