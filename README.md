@@ -1149,3 +1149,6 @@ A domain review found that the financial-ratio calculator rejected cost of goods
 
 
 Biology adapter parity tests also force the optional Biopython import to fail and verify that the standard-library fallback returns the same IUPAC complement, reverse-complement, ambiguity counts and GC result. This ensures the dependency-optional path is exercised rather than merely documented.
+
+
+The IUPAC GC audit also identified that Biopython's `gc_fraction(..., ambiguous="remove")` does not implement the engine's stricter denominator contract for every IUPAC symbol (for example, S is counted as GC by that helper). The adapter now computes GC percentage directly from canonical G+C counts divided by canonical A+C+G+T counts, independent of which sequence-transform backend is active. The existing mixed-IUPAC regression case catches this distinction.
