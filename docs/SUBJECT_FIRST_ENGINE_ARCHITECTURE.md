@@ -17,7 +17,7 @@ implemented; it is not a claim of complete sector coverage.
 | Subject engine | Implemented domain-specific capability IDs | Current scope |
 |---|---|---|
 | Mathematics | `linear_equation` | One symbolic equation capability plus shared evidence retrieval |
-| Physics | `projectile_motion`, `linear_kinematics`, `work_and_energy` | Selected mechanics calculations |
+| Physics | `projectile_motion`, `linear_kinematics`, `work_and_energy`, `unit_conversion` | Selected mechanics calculations plus Pint-backed dimensional unit conversion |
 | Chemistry | `molecule_analysis`, `reaction_balance`, `chemical_equilibrium` | Selected molecular and reaction calculations |
 | Biology | `dna_sequence_analysis` | Sequence analysis capability |
 | Geography | `great_circle_distance`, `spherical_polygon_area` | Spherical coordinate calculations |
