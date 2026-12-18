@@ -727,35 +727,56 @@ def cronbach_alpha(p: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(matrix, list) or not 2 <= len(matrix) <= 10000:
             raise ValueError("responses_must_have_2_to_10000_rows")
         width = None
-        columns = []
+        clean_rows = []
         for row in matrix:
             if not isinstance(row, list) or not 2 <= len(row) <= 200:
                 raise ValueError("each_response_row_must_have_2_to_200_items")
             if width is None:
                 width = len(row)
-                columns = [[] for _ in range(width)]
             if len(row) != width:
                 raise ValueError("response_matrix_must_be_rectangular")
-            for index, value in enumerate(row):
-                columns[index].append(_number(value, "response"))
-        def sample_variance(values):
-            mean = sum(values) / len(values)
-            return sum((value - mean) ** 2 for value in values) / (len(values) - 1)
-        total_scores = [sum(row) for row in matrix]
-        total_variance = sample_variance(total_scores)
-        if total_variance == 0:
+            clean_rows.append([_number(value, "response") for value in row])
+
+        # Normalize before summation/variance: raw squares of finite values can
+        # overflow, and raw sums can overflow even when their mean is finite.
+        scale = max(abs(value) for row in clean_rows for value in row)
+        if scale == 0:
             raise ValueError("total_score_variance_must_be_positive")
-        item_variances = [sample_variance(column) for column in columns]
-        alpha = width / (width - 1) * (1 - sum(item_variances) / total_variance)
-        if not math.isfinite(alpha):
+        normalized = [[value / scale for value in row] for row in clean_rows]
+
+        def sample_variance(values):
+            mean = math.fsum(values) / len(values)
+            return math.fsum((value - mean) ** 2 for value in values) / (len(values) - 1)
+
+        total_scores = [math.fsum(row) for row in normalized]
+        total_variance_scaled = sample_variance(total_scores)
+        if total_variance_scaled <= 0 or not math.isfinite(total_variance_scaled):
+            raise ValueError("total_score_variance_must_be_positive")
+        item_variances_scaled = [
+            sample_variance([row[index] for row in normalized])
+            for index in range(width)
+        ]
+        alpha = width / (width - 1) * (
+            1 - math.fsum(item_variances_scaled) / total_variance_scaled
+        )
+        # The output contract exposes variances in original units. Reject a
+        # result that cannot be represented rather than leaking Infinity/NaN.
+        scale_squared_root = scale * math.sqrt(total_variance_scaled)
+        total_variance = scale_squared_root * scale_squared_root
+        item_variances = []
+        for variance in item_variances_scaled:
+            standard_deviation = scale * math.sqrt(variance)
+            item_variance = standard_deviation * standard_deviation
+            item_variances.append(item_variance)
+        if (not math.isfinite(alpha) or not math.isfinite(total_variance)
+                or not all(math.isfinite(value) for value in item_variances)):
             raise ValueError("derived_result_not_finite")
-        return {"ok": True, "cronbach_alpha": alpha, "respondent_count": len(matrix),
+        return {"ok": True, "cronbach_alpha": alpha, "respondent_count": len(clean_rows),
                 "item_count": width, "item_variances": item_variances,
                 "total_score_variance": total_variance,
                 "limitations": "Internal-consistency statistic only. Alpha does not prove unidimensionality, validity, test-retest reliability or clinical suitability; interpretation depends on sample and measurement assumptions."}
     except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
         return _failure(exc)
-
 
 def shannon_diversity(p: dict[str, Any]) -> dict[str, Any]:
     try:
@@ -991,20 +1012,28 @@ def z_score_standardization(p: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(values, list) or not 2 <= len(values) <= 10000:
             raise ValueError("values_must_be_list_of_2_to_10000")
         numbers = [_number(value, f"value_{i}") for i, value in enumerate(values)]
-        mean = sum(numbers) / len(numbers)
-        variance = sum((value - mean) ** 2 for value in numbers) / len(numbers)
-        deviation = math.sqrt(variance)
-        if deviation == 0:
+        # Scale first so finite extreme inputs do not overflow while squaring
+        # deviations. Standardized scores are invariant under positive scaling.
+        scale = max(abs(value) for value in numbers)
+        if scale == 0:
             raise ValueError("standard_deviation_must_be_positive")
-        scores = [(value - mean) / deviation for value in numbers]
-        if not all(math.isfinite(x) for x in scores):
+        scaled = [value / scale for value in numbers]
+        mean_scaled = math.fsum(scaled) / len(scaled)
+        variance_scaled = math.fsum((value - mean_scaled) ** 2 for value in scaled) / len(scaled)
+        deviation_scaled = math.sqrt(variance_scaled)
+        if deviation_scaled == 0 or not math.isfinite(deviation_scaled):
+            raise ValueError("standard_deviation_must_be_positive_and_finite")
+        mean = mean_scaled * scale
+        deviation = deviation_scaled * scale
+        scores = [(value - mean_scaled) / deviation_scaled for value in scaled]
+        if (not math.isfinite(mean) or not math.isfinite(deviation)
+                or deviation <= 0 or not all(math.isfinite(x) for x in scores)):
             raise ValueError("derived_result_not_finite")
         return {"ok": True, "mean": mean, "population_standard_deviation": deviation,
                 "z_scores": scores, "method": "population-standard-deviation standardization",
                 "limitations": "Standardization describes relative position within this supplied set; it does not imply normality, percentile rank, clinical meaning or comparability across different populations."}
     except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
         return _failure(exc)
-
 
 def gini_coefficient(p: dict[str, Any]) -> dict[str, Any]:
     try:
