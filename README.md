@@ -1202,3 +1202,8 @@ representative or establish causation.
 - Biology now has a dedicated sequence test suite covering GC percentage with ambiguous bases, reverse-complement involution, complement lengths, DNA/RNA normalization, whitespace/case normalization, invalid alphabet/type/length rejection, and all-ambiguous sequences.
 - Teaching prompts now add discipline-appropriate practices: mathematics emphasizes connected representations, reasoning, conceptual-to-procedural fluency, productive struggle and evidence of student thinking; science/engineering subjects integrate authentic inquiry, modeling, investigation, data/uncertainty, explanation/design and crosscutting concepts when relevant.
 - These additions are regression and prompt-contract tests, not evidence of measured learning gains. See the engine audit for the source frameworks and scope limits.
+
+
+## Statistics probability API consistency (2026-12-18)
+
+SciPy discrete distributions now accept only their supported shape parameters plus location shift; the continuous-only `scale` parameter is rejected for discrete families at the API boundary. Added distribution invariants: binomial PMF sums to one, CDF is monotonic and reaches one, standard-normal CDF/survival are complementary and symmetric, and quantile/CDF round trips recover their input probabilities. These checks validate numerical API behavior for representative distributions, not every possible parameter combination or inferential assumption.
