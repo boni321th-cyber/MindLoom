@@ -348,7 +348,8 @@ def main() -> int:
     if not ai.client:
         raise SystemExit("Groq client initialization failed; no live benchmark was run.")
     report={"created_at":datetime.now(timezone.utc).isoformat(),
-      "benchmark_version":"3.0","mode":"lesson_structure_plus_human_review",
+      "benchmark_version":"3.1","mode":"coverage_checked_lesson_structure_plus_human_review",
+      "coverage_validation":{"passed":True,"minimum_prompts_per_subject":6,"duplicate_prompts_rejected":True},
       "prompt_count":sum(len(questions) for questions in all_cases.values()),
       "subjects_with_prompt_coverage":sorted(all_cases),
       "subjects_without_prompt_coverage":sorted(set(core.subjects)-set(all_cases)),
