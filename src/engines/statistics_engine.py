@@ -294,7 +294,7 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
 
         argument_key = "q" if operation in {"ppf", "isf"} else "x"
         raw_argument = payload.get(argument_key)
-        if isinstance(raw_argument, bool) or raw_argument is None:
+        if raw_argument is None:
             return {"ok": False, "error": f"{argument_key}_must_be_a_number_or_numeric_list"}
         is_sequence = isinstance(raw_argument, (list, tuple))
         arguments = list(raw_argument) if is_sequence else [raw_argument]
