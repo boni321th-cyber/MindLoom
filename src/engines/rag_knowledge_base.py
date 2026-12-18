@@ -243,19 +243,28 @@ class RAGKnowledgeBase:
 
     def review_document(self, document_id: str, approved: bool, reviewer: str,
                         rationale: str) -> dict[str, Any]:
-        reviewer, rationale = str(reviewer).strip(), str(rationale).strip()
-        if not reviewer or not rationale:
-            raise ValueError("Reviewer and rationale are required.")
+        # Do not let truthy strings/integers silently approve source material.
+        if (not isinstance(document_id, str) or not document_id.strip()
+                or len(document_id) > 128 or type(approved) is not bool
+                or not isinstance(reviewer, str) or not isinstance(rationale, str)):
+            raise ValueError("Invalid document review input.")
+        document_id = document_id.strip()
+        reviewer, rationale = reviewer.strip(), rationale.strip()
+        if not reviewer or not rationale or len(reviewer) > 160 or len(rationale) > 1000:
+            raise ValueError("Reviewer and rationale are required within their size limits.")
         status = "approved" if approved else "rejected"
         with self._lock, self._session() as db:
             result = db.execute("""UPDATE chunks SET review_status=?,reviewer=?,rationale=?,reviewed_at=?
                 WHERE document_id=? AND review_status='pending'""",
-                (status, reviewer[:160], rationale[:1000], _now(), document_id))
+                (status, reviewer, rationale, _now(), document_id))
             if result.rowcount == 0:
                 exists = db.execute("SELECT 1 FROM documents WHERE document_id=?",
                                     (document_id,)).fetchone()
                 if not exists:
                     return {"ok": False, "status": "document_not_found", "reviewed_chunks": 0}
+                # A second decision must not relabel the document while its already
+                # reviewed chunks retain the previous decision.
+                return {"ok": False, "status": "no_pending_chunks", "reviewed_chunks": 0}
             db.execute("UPDATE documents SET status=? WHERE document_id=?",
                        (status, document_id))
         return {"ok": True, "status": status, "reviewed_chunks": result.rowcount}
