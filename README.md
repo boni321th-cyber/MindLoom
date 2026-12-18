@@ -1194,3 +1194,11 @@ rejected rather than coerced. Six offline tests cover negative inputs and a
 known binomial PMF reference result. Statistical assumptions and interpretation
 limits remain explicit; input validation does not make an observational sample
 representative or establish causation.
+
+
+## Mathematics and Biology quality expansion (2026-12-18)
+
+- The symbolic Mathematics solver now rejects variable denominators. Its stated scope is polynomial equations; accepting rational expressions and simplifying them could silently lose excluded-domain points (for example, cancellation around a zero denominator). Added regression coverage for variable denominators, division by zero, quartics with repeated roots, no-real-root cases, and solution-set invariance when an equation is multiplied by a nonzero constant.
+- Biology now has a dedicated sequence test suite covering GC percentage with ambiguous bases, reverse-complement involution, complement lengths, DNA/RNA normalization, whitespace/case normalization, invalid alphabet/type/length rejection, and all-ambiguous sequences.
+- Teaching prompts now add discipline-appropriate practices: mathematics emphasizes connected representations, reasoning, conceptual-to-procedural fluency, productive struggle and evidence of student thinking; science/engineering subjects integrate authentic inquiry, modeling, investigation, data/uncertainty, explanation/design and crosscutting concepts when relevant.
+- These additions are regression and prompt-contract tests, not evidence of measured learning gains. See the engine audit for the source frameworks and scope limits.
