@@ -31,3 +31,7 @@ Limitations: Edge-TTS requires network access and provider availability. A timed
 - `prepare_text(text, lang=...)` now selects Bengali or English operator words based on the requested TTS language. This prevents English narration from unexpectedly speaking Bengali words for `=`, `+`, `×`, `÷`, `−` and `²`.
 - Bengali pronunciation substitutions are restricted to Bengali narration. The default language remains Bengali for backward compatibility.
 - No new test cases were added; CI for this change is pending.
+
+## Voice audio cache boundary audit (2026-12-18)
+
+The lesson-delivery pipeline rejects narration files larger than 8 MiB, but VoiceEngine previously accepted and cached any non-empty provider output. That mismatch allowed cache entries that could never be delivered and permitted oversized files to accumulate. VoiceEngine now applies the same 8 MiB per-file ceiling to cache hits and newly generated output; oversized generated files are rejected before atomic promotion, and empty/oversized stale entries are discarded. Symlink cache entries are unlinked rather than returned as trusted cache files. This is a per-file bound, not a total cache-quota or eviction policy.
