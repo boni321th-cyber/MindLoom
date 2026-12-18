@@ -2,6 +2,7 @@
 
 All records are temporary fixtures; no curriculum or student data is seeded.
 """
+import math
 import unittest
 
 from src.engines.global_core import GlobalCore
