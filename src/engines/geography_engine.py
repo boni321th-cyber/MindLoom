@@ -101,7 +101,7 @@ def _ellipsoidal_polygon_area(payload: dict) -> dict:
         vertex_count, perimeter_m, signed_area_m2 = polygon.Compute(False, True)
         area = abs(float(signed_area_m2))
         if (vertex_count < 3 or not all(math.isfinite(float(v))
-                for v in (perimeter_m, signed_area_m2, area)) or area <= 1e-6):
+                for v in (perimeter_m, signed_area_m2, area)) or area <= 1.0):
             raise ValueError("degenerate_polygon")
         return {
             "ok": True, "area_m2": area, "area_km2": area / 1_000_000,
@@ -134,7 +134,7 @@ def _polygon_area(payload: dict) -> dict:
         area = abs(total) * (_EARTH_RADIUS_M ** 2) / 2
         sphere_area = 4 * math.pi * (_EARTH_RADIUS_M ** 2)
         area = min(area, sphere_area - area)
-        if not math.isfinite(area) or area <= 1e-6:
+        if not math.isfinite(area) or area <= 1.0:
             raise ValueError("degenerate_polygon")
         return {"ok": True, "area_m2": area, "area_km2": area / 1_000_000,
                 "model": "spherical polygon area; coordinates are [latitude, longitude]"}
