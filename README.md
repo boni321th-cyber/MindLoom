@@ -1141,3 +1141,8 @@ A subject-engine audit found that DNA sequence validation accepted only A/C/G/T/
 ## 10,000 additional deterministic engine regression cases (2026-12-18)
 
 Expanded the two existing 20-capability suites from 50 to 300 independently discoverable scenarios per capability. This adds exactly 10,000 new test methods across 40 real capabilities and retains the original 2,000 scenarios. Inputs vary over broader numeric ranges, sign/direction changes, date ranges, colour channels, allocation sizes, sample patterns and count distributions; each scenario retains its independent formula, invariant or oracle checks. Legal-citation year fixtures are kept inside the engine's documented supported range. The expanded suite is a parameter/property regression layer over these 40 capabilities—not 10,000 new capabilities, not exhaustive coverage of all 25 subjects, and not evidence of measured learning gains. CI results will determine the verified count.
+
+
+## Accounting ratio domain correction (2026-12-18)
+
+A domain review found that the financial-ratio calculator rejected cost of goods sold above revenue. That is a valid loss-making period and should produce a negative gross margin, not an invalid-input error. Removed the restriction and added a regression test that independently checks negative gross, operating and net margins. Input non-negativity and denominator checks remain. The calculator still does not determine accounting policy, period comparability or professional financial conclusions.
