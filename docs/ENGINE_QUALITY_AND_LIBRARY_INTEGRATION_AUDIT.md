@@ -486,3 +486,6 @@ The 40 generated scenario groups in `tests/test_engine_regression_200.py` now ex
 ## Accounting negative gross-margin correction (2026-12-18)
 
 The shared financial-ratio calculator no longer rejects cost of goods sold greater than revenue. This is a valid business outcome and yields a negative gross margin; treating it as malformed input concealed a meaningful loss signal. A focused regression case verifies gross margin of -30%, operating margin of -40% and net margin of -50% for a loss-making example. This is a domain-contract correction, not a broader accounting or investment-advice capability.
+
+
+The Biology sequence suite explicitly simulates a missing Biopython installation and checks the standard-library fallback against the same full-IUPAC expected results. Both dependency-present and dependency-absent paths therefore have direct regression coverage.
