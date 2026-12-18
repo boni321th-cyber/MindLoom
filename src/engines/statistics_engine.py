@@ -1,7 +1,7 @@
 """Unified Statistics engine with deterministic descriptive calculations."""
 from __future__ import annotations
 
-from math import isfinite, sqrt
+from math import fsum, isfinite, sqrt
 from statistics import mean, multimode
 from typing import Any
 
@@ -478,7 +478,11 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
             if (len(observed) != len(expected) or any(v < 0 or not v.is_integer() for v in observed)
                     or any(v <= 0 for v in expected)):
                 raise ValueError("invalid_observed_expected_counts")
-            if abs(sum(observed) - sum(expected)) > max(1e-8, 1e-8 * sum(observed)):
+            observed_total = fsum(observed)
+            expected_total = fsum(expected)
+            if not isfinite(observed_total) or not isfinite(expected_total):
+                raise ValueError("chi_square_totals_exceed_finite_range")
+            if abs(observed_total - expected_total) > max(1e-8, 1e-8 * observed_total):
                 raise ValueError("observed_expected_totals_must_match")
             result = stats.chisquare(observed, f_exp=expected)
             sample_sizes = [len(observed)]
@@ -494,8 +498,11 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
             correction = payload.get("correction", True)
             if not isinstance(correction, bool):
                 raise ValueError("correction_must_be_boolean")
+            total_count = fsum(value for row in rows for value in row)
+            if not isfinite(total_count):
+                raise ValueError("contingency_total_exceeds_finite_range")
             result = stats.chi2_contingency(rows, correction=correction)
-            sample_sizes = [sum(map(sum, rows))]
+            sample_sizes = [total_count]
             statistic_name = "chi_square_statistic"
         elif test == "fisher_exact":
             table = payload["contingency"]
