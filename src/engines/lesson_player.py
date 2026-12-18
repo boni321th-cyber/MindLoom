@@ -249,13 +249,27 @@ function addWidget(wd) {
     });
     const L = counts('L'), R = counts('R');
     let ok = true;
-    let html = '<table><tr><th>মৌল</th><th>বাম পাশ</th><th>ডান পাশ</th><th></th></tr>';
+    const table = document.createElement('table');
+    const header = document.createElement('tr');
+    ['মৌল', 'বাম পাশ', 'ডান পাশ', ''].forEach(label => {
+      const cell = document.createElement('th');
+      cell.textContent = label;
+      header.appendChild(cell);
+    });
+    table.appendChild(header);
     wd.elements.forEach(e => {
       const l = L[e] || 0, r = R[e] || 0, same = (l === r);
       if (!same) { ok = false; }
-      html += '<tr><td>' + e + '</td><td>' + l + '</td><td>' + r + '</td><td style="color:' + (same ? '#2e7d32' : '#c62828') + '">' + (same ? '✓' : '✗') + '</td></tr>';
+      const row = document.createElement('tr');
+      [e, l, r, same ? '✓' : '✗'].forEach((value, index) => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value);
+        if (index === 3) { cell.style.color = same ? '#2e7d32' : '#c62828'; }
+        row.appendChild(cell);
+      });
+      table.appendChild(row);
     });
-    tbl.innerHTML = html + '</table>';
+    tbl.replaceChildren(table);
     const g = co.reduce((a, b) => gcd(a, b));
     if (ok && g === 1) { stt.style.color = '#2e7d32'; stt.textContent = 'সুষম হয়েছে! সবচেয়ে ছোট পূর্ণসংখ্যায় সমতা করা হয়েছে।'; }
     else if (ok) { stt.style.color = '#e65100'; stt.textContent = 'পরমাণু মিলেছে, কিন্তু আরও ছোট সংখ্যায় লেখা যায়। সবগুলো সহগকে ' + g + ' দিয়ে ভাগ করো।'; }
