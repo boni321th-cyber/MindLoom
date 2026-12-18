@@ -39,7 +39,14 @@ def _quantile(sorted_values: list[float], fraction: float) -> float:
     lower = int(position)
     upper = min(lower + 1, len(sorted_values) - 1)
     weight = position - lower
-    return sorted_values[lower] * (1 - weight) + sorted_values[upper] * weight
+    left, right = sorted_values[lower], sorted_values[upper]
+    # For same-sign endpoints, interpolate from one endpoint: the difference
+    # cannot exceed the larger endpoint magnitude. The weighted-sum form can
+    # round both terms outward and overflow near the finite float boundary.
+    # For opposite signs, the weighted sum is safe because its terms oppose.
+    if left == 0 or right == 0 or (left < 0) == (right < 0):
+        return left + (right - left) * weight
+    return left * (1 - weight) + right * weight
 
 
 def _describe(payload: dict[str, Any]) -> dict[str, Any]:
