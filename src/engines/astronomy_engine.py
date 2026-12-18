@@ -19,7 +19,7 @@ def _kepler_period(p):
         if not math.isfinite(a) or not math.isfinite(mass) or a <= 0 or mass <= 0:
             raise ValueError
         period = 2 * math.pi * math.sqrt((a * _AU) ** 3 / (_G * mass * _SOLAR_MASS))
-        if not math.isfinite(period):
+        if not math.isfinite(period) or period <= 0:
             raise ValueError
         return {"ok": True, "orbital_period_seconds": period, "orbital_period_days": period / 86400,
                 "orbital_period_years": period / _YEAR,
