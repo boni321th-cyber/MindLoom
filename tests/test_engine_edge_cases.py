@@ -108,6 +108,52 @@ class EngineEdgeCaseRegressionTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["resistance_ohm"], 6.0)
 
+    def test_astronomy_rejects_coerced_numeric_strings_and_non_numbers(self):
+        from src.engines.astronomy_engine import AstronomyEngine
+
+        engine = AstronomyEngine()
+        for axis, value in (
+            ("semi_major_axis_au", "1"),
+            ("central_mass_solar", "1"),
+            ("semi_major_axis_au", True),
+            ("central_mass_solar", None),
+            ("semi_major_axis_au", [1]),
+        ):
+            payload = {"semi_major_axis_au": 1, "central_mass_solar": 1}
+            payload[axis] = value
+            with self.subTest(axis=axis, value=value):
+                result = engine.execute("kepler_orbital_period", payload)["result"]
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["error"], "invalid_semi_major_axis_or_central_mass")
+
+    def test_astronomy_kepler_period_matches_solar_earth_reference(self):
+        from src.engines.astronomy_engine import AstronomyEngine
+
+        result = AstronomyEngine().execute(
+            "kepler_orbital_period",
+            {"semi_major_axis_au": 1.0, "central_mass_solar": 1.0},
+        )["result"]
+        self.assertTrue(result["ok"])
+        self.assertAlmostEqual(result["orbital_period_days"], 365.2569, delta=0.01)
+
+    def test_electronics_rejects_coerced_numeric_strings_and_non_numbers(self):
+        engine = ElectronicsEngine()
+        for field, value in (
+            ("voltage_v", "12"),
+            ("current_a", "2"),
+            ("voltage_v", True),
+            ("current_a", [2]),
+        ):
+            payload = {"voltage_v": 12, "current_a": 2, "resistance_ohm": None}
+            payload[field] = value
+            with self.subTest(field=field, value=value):
+                result = engine.execute("ohms_law", payload)["result"]
+                self.assertFalse(result["ok"])
+                self.assertEqual(
+                    result["error"],
+                    "provide_exactly_two_finite_values_and_positive_resistance",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
