@@ -1086,3 +1086,8 @@ The polygon degeneracy threshold is one square metre in both models. This
 also suppresses sub-square-metre floating-point residue observed for exactly
 collinear equatorial coordinates; it intentionally treats areas below that
 resolution as degenerate for this capability.
+
+A conditional native Cantera smoke test also runs the H2/O2 equilibrium through
+the installed package when available and skips explicitly when the optional
+native dependency is absent. This keeps base CI portable while enabling a real
+solver check in chemistry-enabled workers.
