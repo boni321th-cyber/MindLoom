@@ -1348,3 +1348,10 @@ not mean the Vercel production deployment is live.
 - Local Markdown/text search validates input types and query length; caps results at 20, directory entries at 2,000, files at 500, and total scanned bytes at 25MB (existing per-file cap remains 2MB).
 - Retains only top-ranked results in bounded memory and reports scan counters plus truncation status; a truncated search is explicitly partial.
 - No tests were added. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### PDF/OCR and local-note retrieval safeguards (2026-12-18)
+
+- PDF ingestion validates page-limit and OCR callback configuration, typed OCR output, bounded source title, and normalized subject identifiers.
+- Local note retrieval rejects malformed text inputs and symlink note paths; it caps query length, file count, per-file size and total bytes, and reports partial scans.
+- No tests were added. See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
