@@ -94,6 +94,10 @@ class EngineOutputValidator:
                 return (not isinstance(actual, bool) and isinstance(actual, (int, float))
                         and math.isfinite(float(actual))
                         and math.isclose(float(actual), float(expected), rel_tol=1e-9, abs_tol=1e-9))
+            def close_frequency_value(actual, expected):
+                return (not isinstance(actual, bool) and isinstance(actual, (int, float))
+                        and math.isfinite(float(actual))
+                        and math.isclose(float(actual), float(expected), rel_tol=1e-12, abs_tol=1e-12))
             try:
                 if capability == "linear_kinematics":
                     from fractions import Fraction
@@ -170,14 +174,68 @@ class EngineOutputValidator:
                 elif capability == "great_circle_distance":
                     lat1, lon1, lat2, lon2 = (math.radians(float(input_payload[k])) for k in
                         ("lat1", "lon1", "lat2", "lon2"))
-                    dlat, dlon = lat2-lat1, lon2-lon1
-                    h = math.sin(dlat/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin(dlon/2)**2
-                    central = 2*math.atan2(math.sqrt(min(1.0, max(0.0, h))),
-                                           math.sqrt(1-min(1.0, max(0.0, h))))
-                    distance_m = 6371008.8*central
+                    sin_lat1, sin_lat2 = math.sin(lat1), math.sin(lat2)
+                    cos_lat1, cos_lat2 = math.cos(lat1), math.cos(lat2)
+                    sin_dlon, cos_dlon = math.sin(lon2 - lon1), math.cos(lon2 - lon1)
+                    cross_x = -sin_lat1 * cos_lat2 * sin_dlon
+                    cross_y = sin_lat1 * cos_lat2 * cos_dlon - cos_lat1 * sin_lat2
+                    cross_z = cos_lat1 * cos_lat2 * sin_dlon
+                    cross_norm = math.hypot(cross_x, cross_y, cross_z)
+                    dot = sin_lat1 * sin_lat2 + cos_lat1 * cos_lat2 * cos_dlon
+                    central = math.atan2(cross_norm, dot)
+                    distance_m = 6371008.8 * central
                     if not close("great_circle_distance_m", distance_m):
                         return self._blocked("Geographic distance does not match independent recomputation.")
-                    checks.append("great_circle_distance_recomputed")
+                    expected_bearing = None
+                    if 1e-12 < central < math.pi - 1e-12:
+                        expected_bearing = (math.degrees(math.atan2(
+                            sin_dlon * cos_lat2,
+                            cos_lat1 * sin_lat2 - sin_lat1 * cos_lat2 * cos_dlon,
+                        )) + 360) % 360
+                    actual_bearing = payload.get("initial_bearing_deg")
+                    if expected_bearing is None:
+                        if actual_bearing is not None:
+                            return self._blocked("Geographic bearing must be undefined at coincident or antipodal points.")
+                    elif not close("initial_bearing_deg", expected_bearing):
+                        return self._blocked("Geographic bearing does not match independent recomputation.")
+                    checks.append("great_circle_distance_and_bearing_recomputed")
+                    domain_checked = True
+                elif capability == "frequency_table":
+                    from collections import Counter
+                    values = input_payload.get("values")
+                    if (not isinstance(values, (list, tuple)) or not values
+                            or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                                   or not math.isfinite(float(value)) for value in values)):
+                        return self._blocked("Frequency-table inputs are malformed.")
+                    counts = Counter(float(value) for value in values)
+                    table = payload.get("table")
+                    if payload.get("total") != len(values) or not isinstance(table, list) or len(table) != len(counts):
+                        return self._blocked("Frequency table totals or row count do not match the supplied data.")
+                    for row, value in zip(table, sorted(counts)):
+                        if (not isinstance(row, dict)
+                                or not close_frequency_value(row.get("value"), value)
+                                or row.get("frequency") != counts[value]
+                                or not close_frequency_value(row.get("relative_frequency"), counts[value] / len(values))):
+                            return self._blocked("Frequency-table rows do not match independent counts.")
+                    checks.append("frequency_table_recomputed")
+                    domain_checked = True
+                elif capability == "pearson_correlation":
+                    from statistics import correlation
+                    x_values, y_values = input_payload.get("x"), input_payload.get("y")
+                    if (not isinstance(x_values, (list, tuple))
+                            or not isinstance(y_values, (list, tuple))
+                            or len(x_values) != len(y_values) or len(x_values) < 2
+                            or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                                   or not math.isfinite(float(value))
+                                   for value in (*x_values, *y_values))):
+                        return self._blocked("Correlation inputs are malformed.")
+                    expected_r = correlation(
+                        [float(value) for value in x_values],
+                        [float(value) for value in y_values],
+                    )
+                    if payload.get("n") != len(x_values) or not close("pearson_r", expected_r):
+                        return self._blocked("Pearson correlation does not match independent recomputation.")
+                    checks.append("pearson_correlation_recomputed")
                     domain_checked = True
                 elif capability == "base_conversion":
                     value = int(str(input_payload["value"]), int(input_payload["source_base"]))
