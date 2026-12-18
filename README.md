@@ -1582,3 +1582,8 @@ These changes improve numeric reliability and payload/resource safety; they do n
 ### Independent verification coverage: Economics and Electronics
 
 The validator previously checked only equilibrium price/quantity and the numeric elasticity coefficient. It now independently verifies the Economics engine's demand/supply quantities, demand choke price, consumer surplus, producer surplus and horizontal-supply null fields, as well as the elasticity classification. Its midpoint recomputation uses half-sums to avoid overflow in the sum of two large finite positive inputs. The Electronics Ohm's-law capability now receives independent recomputation of the missing voltage/current/resistance value and checks every returned electrical quantity. These checks reduce the gap between a successful engine return and an independently checked result; they do not validate the economic model assumptions or real-world market data.
+
+
+### Market-equilibrium validator compatibility
+
+The independent market-equilibrium validator now preserves the established minimal output contract (equilibrium price and quantity) while validating every extended field whenever it is present. This avoids rejecting older/minimal valid callers but still independently checks demand/supply quantities, choke price and surplus fields returned by the current Economics engine. A missing optional field is not treated as proof that the omitted metric was computed; the check record therefore describes equilibrium recomputation, not complete surplus verification. Existing CI is used; no tests were added.
