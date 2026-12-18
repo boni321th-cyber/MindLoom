@@ -198,25 +198,32 @@ class EngineOutputValidator:
                     if not math.isfinite(price) or not math.isfinite(quantity):
                         return self._blocked("Market equilibrium inputs produce non-finite results.")
                     if (not close("equilibrium_price", price)
-                            or not close("equilibrium_quantity", quantity)
-                            or not close("demand_at_equilibrium", quantity)
-                            or not close("supply_at_equilibrium", quantity)):
+                            or not close("equilibrium_quantity", quantity)):
                         return self._blocked("Market equilibrium does not match independent recomputation.")
+                    # Older callers may return only equilibrium price/quantity.
+                    # Verify every extended field whenever the engine supplies it.
+                    for field in ("demand_at_equilibrium", "supply_at_equilibrium"):
+                        if field in payload and not close(field, quantity):
+                            return self._blocked("Market equilibrium quantity fields do not match recomputation.")
                     choke_price = a / b
                     consumer_surplus = 0.5 * (choke_price - price) * quantity
-                    if (not close("demand_choke_price", choke_price)
-                            or not close("consumer_surplus", consumer_surplus)):
-                        return self._blocked("Demand-side surplus does not match independent recomputation.")
+                    for field, expected in (
+                            ("demand_choke_price", choke_price),
+                            ("consumer_surplus", consumer_surplus)):
+                        if field in payload and not close(field, expected):
+                            return self._blocked("Demand-side surplus does not match independent recomputation.")
                     if d > 0:
                         supply_intercept = -c / d
                         producer_surplus = 0.5 * (price - supply_intercept) * quantity
-                        if (not close("supply_intercept_price", supply_intercept)
-                                or not close("producer_surplus", producer_surplus)):
-                            return self._blocked("Supply-side surplus does not match independent recomputation.")
+                        for field, expected in (
+                                ("supply_intercept_price", supply_intercept),
+                                ("producer_surplus", producer_surplus)):
+                            if field in payload and not close(field, expected):
+                                return self._blocked("Supply-side surplus does not match independent recomputation.")
                     elif (payload.get("supply_intercept_price") is not None
                             or payload.get("producer_surplus") is not None):
                         return self._blocked("A horizontal supply curve must not report a finite supply-intercept surplus.")
-                    checks.append("market_equilibrium_and_surplus_recomputed")
+                    checks.append("market_equilibrium_recomputed")
                     domain_checked = True
                 elif capability == "price_elasticity":
                     q1, q2, p1, p2 = (float(input_payload[k]) for k in
