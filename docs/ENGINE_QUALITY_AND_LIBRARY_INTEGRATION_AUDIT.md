@@ -942,3 +942,8 @@ The validator previously checked only equilibrium price/quantity and the numeric
 ## Market-equilibrium output compatibility correction (2026-12-18)
 
 CI exposed a compatibility regression: the validator had made all newer Economics metadata mandatory, while an existing supported caller returns only equilibrium price and quantity. The validator now requires those core values and checks each extended quantity/surplus field when supplied. Current full engine output remains checked field-by-field; older minimal output remains accepted without claiming that omitted surplus metrics were verified. This restores the established output contract without weakening checks on present fields. No tests were added.
+
+
+## Biology sequence independent verification (2026-12-18)
+
+A further audit found that Biology's Biopython-backed DNA sequence handler had no independent output recomputation: malformed or altered sequence-derived fields could pass only the generic finite-structure gate. The output validator now recomputes the normalized IUPAC sequence, base counts, canonical-base GC percentage, known/ambiguous counts, complement, reverse complement and RNA transcript from the original input. Input normalization is bounded and rejects non-ASCII or unsupported bases. This verifies the deterministic sequence transformations independently of the optional Biopython adapter; it does not establish biological meaning, gene function or organism-specific interpretation. No tests were added; existing CI is the regression gate.
