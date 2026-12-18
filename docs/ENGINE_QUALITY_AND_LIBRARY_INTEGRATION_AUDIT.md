@@ -72,3 +72,13 @@ narration before network work, and reference-counts per-key locks so idle entrie
 are removed. Regression coverage exercises malformed inputs, language routing
 and cleanup across distinct narration keys. External pronunciation and real
 browser/device audio quality still require separate evaluation.
+
+## AI lesson output boundary follow-up (2026-12-18)
+
+The model-output normalizer previously used generic string conversion for
+spoken text, board content, metadata and titles. That could turn malformed
+structured values into visible narration. It now accepts text fields only,
+preserves the legacy string-form board payload, and rejects boolean graph-axis
+bounds as numeric values. Dedicated regression tests cover malformed fields
+and compatibility. The normalizer still does not independently verify factual
+claims or pedagogical effectiveness.
