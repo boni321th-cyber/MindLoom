@@ -12,8 +12,8 @@ from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngi
 def _numeric_list(raw: Any, *, minimum: int = 1, maximum: int = 100000) -> list[float]:
     if not isinstance(raw, (list, tuple)) or not minimum <= len(raw) <= maximum:
         raise ValueError("invalid_numeric_list")
-    if any(isinstance(value, bool) for value in raw):
-        raise ValueError("boolean_is_not_a_measurement")
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in raw):
+        raise ValueError("measurements_must_be_numeric")
     values = [float(value) for value in raw]
     if any(not isfinite(value) for value in values):
         raise ValueError("non_finite_measurement")
@@ -108,11 +108,16 @@ def _one_sample_t_components(payload: dict[str, Any]) -> dict[str, Any]:
     """Run the shared one-sample t-test calculation and confidence interval once."""
     values = _finite_sample(payload["values"], minimum=2, maximum=100000)
     raw_population_mean = payload["population_mean"]
-    if isinstance(raw_population_mean, bool):
-        raise ValueError("boolean_is_not_a_measurement")
+    raw_confidence_level = payload.get("confidence_level", 0.95)
+    if (isinstance(raw_population_mean, bool) or not isinstance(raw_population_mean, (int, float))
+            or isinstance(raw_confidence_level, bool) or not isinstance(raw_confidence_level, (int, float))):
+        raise ValueError("test_parameters_must_be_numeric")
     population_mean = float(raw_population_mean)
-    alternative = str(payload.get("alternative", "two-sided")).strip().lower()
-    confidence_level = float(payload.get("confidence_level", 0.95))
+    raw_alternative = payload.get("alternative", "two-sided")
+    if not isinstance(raw_alternative, str):
+        raise ValueError("invalid_test_parameters")
+    alternative = raw_alternative.strip().lower()
+    confidence_level = float(raw_confidence_level)
     if not isfinite(population_mean) or alternative not in {"two-sided", "less", "greater"}:
         raise ValueError("invalid_test_parameters")
     if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
@@ -228,8 +233,8 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
                     "allowed_parameters": sorted(permitted)}
         params: dict[str, float | int] = {}
         for key, raw in raw_params.items():
-            if isinstance(raw, bool):
-                return {"ok": False, "error": "boolean_is_not_a_distribution_parameter",
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                return {"ok": False, "error": "distribution_parameters_must_be_numeric",
                         "parameter": key}
             number = float(raw)
             if not isfinite(number):
@@ -276,7 +281,10 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
                                 zip(("mean", "variance", "skewness", "excess_kurtosis"), moments)},
                     "parameters": params, "tool": "SciPy"}
         if operation == "interval":
-            level = float(payload.get("confidence_level", 0.95))
+            raw_level = payload.get("confidence_level", 0.95)
+            if isinstance(raw_level, bool) or not isinstance(raw_level, (int, float)):
+                return {"ok": False, "error": "confidence_level_must_be_numeric"}
+            level = float(raw_level)
             if not isfinite(level) or not 0 < level < 1:
                 return {"ok": False, "error": "confidence_level_must_be_between_zero_and_one"}
             low, high = distribution.interval(level)
@@ -294,8 +302,8 @@ def _probability_distribution(payload: dict[str, Any]) -> dict[str, Any]:
             return {"ok": False, "error": "argument_list_size_out_of_range"}
         numeric_arguments = []
         for item in arguments:
-            if isinstance(item, bool):
-                return {"ok": False, "error": "boolean_is_not_a_numeric_argument"}
+            if isinstance(item, bool) or not isinstance(item, (int, float)):
+                return {"ok": False, "error": "arguments_must_be_numeric"}
             value = float(item)
             if not isfinite(value):
                 return {"ok": False, "error": "arguments_must_be_finite"}
