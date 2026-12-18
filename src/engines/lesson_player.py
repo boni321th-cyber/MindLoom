@@ -482,16 +482,6 @@ function addCurrent(s) {
   else if (s.graph) { curGraph = addGraphBlock(s, false); }
   else { curText = addTextBlock(s, true); }
 }
-function measure(s) {
-  try {
-    const bin = atob(s.audio);
-    const buf = new Uint8Array(bin.length);
-    for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC();
-    ac.decodeAudioData(buf.buffer).then(d => { s.dur = d.duration; ac.close(); }).catch(() => {});
-  } catch (e) {}
-}
 function setSpeed(r) { player.defaultPlaybackRate = r; player.playbackRate = r; }
 function ensureGain() {
   if (gainNode) { return; }
@@ -527,7 +517,7 @@ function load(i, autoplay) {
   if (s.hold) { infoEl.textContent += s.graph ? (s.graph.proj ? ' • স্লাইডার টেনে কোণ বদলাও' : ' • লাল বিন্দুটা টেনে দেখুন') : ' • নিজে করে দেখো, তারপর "পরের" চাপো'; }
   ansRow.style.display = s.answers ? 'flex' : 'none'; fb.textContent = ''; ans.value = '';
   if (s.audio) {
-    player.src = 'data:audio/mp3;base64,' + s.audio; if (!s.dur) { measure(s); }
+    player.src = 'data:audio/mp3;base64,' + s.audio; 
     setSpeed(parseFloat(spd.value));
     if (autoplay) { player.play().catch(() => {}); }
   } else {
