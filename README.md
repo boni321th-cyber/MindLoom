@@ -1355,3 +1355,10 @@ not mean the Vercel production deployment is live.
 - PDF ingestion validates page-limit and OCR callback configuration, typed OCR output, bounded source title, and normalized subject identifiers.
 - Local note retrieval rejects malformed text inputs and symlink note paths; it caps query length, file count, per-file size and total bytes, and reports partial scans.
 - No tests were added. See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### RAG review and evidence-comparison bounds (2026-12-18)
+
+- Pending document review listings now return a bounded 1–200 rows (default 50) and reject malformed limits.
+- Evidence conflict comparison validates records, caps input to 30 passages, and tokenizes each passage once before pairwise checks.
+- No tests were added. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
