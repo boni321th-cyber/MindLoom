@@ -26,7 +26,8 @@ class PDFKnowledgeIngestion:
     def ingest(self, file_path: str | Path, *, source_title: str | None = None, subject: str | None = None) -> dict:
         if not isinstance(file_path, (str, Path)) or not str(file_path).strip():
             return {"ok": False, "status": "invalid_or_missing_file", "pages": []}
-        if source_title is not None and not isinstance(source_title, str):
+        if source_title is not None and (not isinstance(source_title, str)
+                or not source_title.strip() or len(source_title) > 1000):
             return {"ok": False, "status": "invalid_source_title", "pages": []}
         if subject is not None and (not isinstance(subject, str)
                 or not subject.strip() or len(subject) > 32
