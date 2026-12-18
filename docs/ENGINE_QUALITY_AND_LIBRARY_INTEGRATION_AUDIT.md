@@ -655,3 +655,13 @@ central angle now uses the vector cross-product norm and dot product with
 `atan2`, retaining angular resolution near antipodes while preserving the
 undefined-bearing rule at the exact singularity. The near-antipodal regression
 case now exercises this stable formulation.
+
+
+## Re-validation result (2026-12-18, workflow run 1529)
+
+After the Astronomy, persistent knowledge review, and Geography edge-case fixes,
+GitHub Actions run 1529 completed successfully: 12,640 Python tests passed with
+one optional Cantera test skipped, and the Next.js production build passed.
+The live AI topic benchmark remains skipped because it requires its separately
+configured provider secret. CI success validates the tested code paths; it does
+not establish production deployment or full subject-matter correctness.
