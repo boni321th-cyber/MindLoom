@@ -13,6 +13,9 @@ from typing import Any, Callable
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
 
+_MAX_INGEST_BATCH_CHARS = 5_000_000
+_MAX_STORED_PASSAGES = 10_000
+_MAX_STORED_CHARS = 50_000_000
 _TOKEN = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 
 
@@ -31,6 +34,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         # A trusted server boundary must inject authorization; default deny.
         self._reviewer_authorizer = reviewer_authorizer
         self._knowledge: dict[str, dict[str, Any]] = {}
+        self._knowledge_chars = 0
         self._knowledge_lock = RLock()
         self.declare_capability(CapabilitySpec(
             "domain_query",
@@ -64,6 +68,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 stored = len(self._knowledge)
             return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": stored}
         accepted = rejected = duplicates = 0
+        batch_chars = 0
         with self._knowledge_lock:
             for item in passages:
                 if not isinstance(item, dict):
@@ -95,6 +100,10 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     continue
                 passage_id = passage_id.strip()
                 passage_text = passage_text.strip()
+                passage_chars = len(passage_text)
+                if batch_chars + passage_chars > _MAX_INGEST_BATCH_CHARS:
+                    rejected += 1
+                    continue
                 digest = hashlib.sha256(passage_text.encode("utf-8")).hexdigest()
                 source_record = {"title": title.strip(), "locator": locator.strip()}
                 for key, value in optional_values.items():
@@ -107,10 +116,16 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     else:
                         rejected += 1
                     continue
+                if (len(self._knowledge) >= _MAX_STORED_PASSAGES
+                        or self._knowledge_chars + passage_chars > _MAX_STORED_CHARS):
+                    rejected += 1
+                    continue
                 self._knowledge[passage_id] = {
                     "id": passage_id, "text": passage_text, "source": source_record,
                     "content_sha256": digest, "review": None,
                 }
+                self._knowledge_chars += passage_chars
+                batch_chars += passage_chars
                 accepted += 1
             stored = len(self._knowledge)
         return {"accepted": accepted, "rejected": rejected, "duplicates": duplicates,
@@ -155,6 +170,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     "stored": stored, "status": "invalid_source_provenance"}
         passages = []
         rejected_pages = 0
+        extracted_chars = 0
         for page in pages:
             if not isinstance(page, dict) or page.get("status") != "extracted":
                 rejected_pages += 1
@@ -166,6 +182,10 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 or not page_text.strip() or len(page_text) > 200_000):
                 rejected_pages += 1
                 continue
+            if extracted_chars + len(page_text) > _MAX_INGEST_BATCH_CHARS:
+                rejected_pages += 1
+                continue
+            extracted_chars += len(page_text)
             passages.append({
                 "id": f"{document_digest.lower()}:page:{page_number}",
                 "text": page_text,
