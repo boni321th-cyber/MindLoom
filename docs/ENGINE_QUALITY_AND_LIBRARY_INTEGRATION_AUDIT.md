@@ -776,3 +776,7 @@ Found a cross-language voice defect: backend symbol expansion always substituted
 ## LessonPlayer audio resource lifecycle audit (2026-12-18)
 
 A source-level review found that each narration step without a precomputed duration decoded its base64 MP3 a second time through a newly allocated Web Audio AudioContext. The decoded buffer was used only to copy the duration into step metadata, while the HTML audio element already exposes duration and emits loadedmetadata, which schedules the existing synchronized renderer. Decode failures also bypassed AudioContext.close(), potentially retaining contexts across lesson steps. Removed the duplicate decode, base64-to-byte copy and per-step context allocation; the renderer continues to use the media element's duration fallback and metadata events. This reduces avoidable memory/decoder work. It does not replace real browser/device playback QA.
+
+## Voice audio cache size boundary (2026-12-18)
+
+VoiceEngine previously cached any non-empty provider output even though the lesson-delivery pipeline rejects files above 8 MiB. This mismatch could retain audio that could never be delivered. VoiceEngine now enforces the same 8 MiB per-file ceiling for cached and newly generated narration, rejects oversized output before atomic cache promotion, removes empty/oversized stale cache entries, and refuses symlink cache entries. This does not impose a total cache quota or eviction policy. No new test cases were added; the source change is awaiting CI.
