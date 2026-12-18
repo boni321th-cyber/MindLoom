@@ -29,14 +29,22 @@ def _distance(payload: dict) -> dict:
     try:
         lat1, lon1 = _coordinate(payload["lat1"], payload["lon1"])
         lat2, lon2 = _coordinate(payload["lat2"], payload["lon2"])
-        dlat, dlon = lat2 - lat1, lon2 - lon1
-        a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-        a = min(1.0, max(0.0, a))
-        central = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        dlon = lon2 - lon1
+        sin_lat1, sin_lat2 = math.sin(lat1), math.sin(lat2)
+        cos_lat1, cos_lat2 = math.cos(lat1), math.cos(lat2)
+        sin_dlon, cos_dlon = math.sin(dlon), math.cos(dlon)
+        # atan2(cross-product norm, dot product) remains well-conditioned
+        # near both zero distance and antipodal separation; haversine loses
+        # angular resolution as its intermediate rounds to exactly one.
+        cross_x = -sin_lat1 * cos_lat2 * sin_dlon
+        cross_y = sin_lat1 * cos_lat2 * cos_dlon - cos_lat1 * sin_lat2
+        cross_z = cos_lat1 * cos_lat2 * sin_dlon
+        cross_norm = math.hypot(cross_x, cross_y, cross_z)
+        dot = sin_lat1 * sin_lat2 + cos_lat1 * cos_lat2 * cos_dlon
+        central = math.atan2(cross_norm, dot)
         bearing = (math.degrees(math.atan2(
-            math.sin(dlon) * math.cos(lat2),
-            math.cos(lat1) * math.sin(lat2) -
-            math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
+            sin_dlon * cos_lat2,
+            cos_lat1 * sin_lat2 - sin_lat1 * cos_lat2 * cos_dlon
         )) + 360) % 360
         return {
             "ok": True, "great_circle_distance_m": _EARTH_RADIUS_M * central,
