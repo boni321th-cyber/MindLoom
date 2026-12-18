@@ -242,7 +242,7 @@ for i in range(25):
 # ---------------------------------------------------------------------------
 from collections import Counter
 
-CASES_PER_CAPABILITY_1000 = 50
+CASES_PER_CAPABILITY_1000 = 300
 EXPECTED_CASES_1000 = 20 * CASES_PER_CAPABILITY_1000
 
 
@@ -270,7 +270,7 @@ def _register_1000(name, subject, capability, payload, verify):
 
 
 # 01: descriptive statistics, independently recomputed mean/variance/range.
-for i in range(50):
+for i in range(300):
     values = [i + 1, i + 2, i + 4, i + 8, i + 16]
     avg = sum(values) / len(values)
     var = sum((x - avg) ** 2 for x in values) / len(values)
@@ -284,7 +284,7 @@ for i in range(50):
 
 
 # 02: frequency distribution, Counter oracle and relative-frequency conservation.
-for i in range(50):
+for i in range(300):
     values = [((j * (i + 1)) + i) % (3 + i % 7) for j in range(1, 31)]
     expected = Counter(values)
     def verify(t, r, expected=expected, total=len(values)):
@@ -297,7 +297,7 @@ for i in range(50):
 
 
 # 03: Pearson correlation for exact positive and negative affine transforms.
-for i in range(50):
+for i in range(300):
     x = [i + 1, i + 3, i + 7, i + 12, i + 20]
     sign = 1 if i % 2 == 0 else -1
     y = [sign * (3 * value + 2 * i + 1) for value in x]
@@ -309,7 +309,7 @@ for i in range(50):
 
 
 # 04: constant-acceleration kinematics.
-for i in range(50):
+for i in range(300):
     u, a, sec = i - 15, 0.125 + i * 0.01, 0.5 + i * 0.1
     v, displacement = u + a * sec, u * sec + 0.5 * a * sec ** 2
     payload = {"initial_velocity_m_s": u, "acceleration_m_s2": a, "time_s": sec}
@@ -322,7 +322,7 @@ for i in range(50):
 
 
 # 05: work and translational kinetic energy.
-for i in range(50):
+for i in range(300):
     force, distance = 5 + 2 * i, 0.25 + 0.1 * i
     angle, mass, speed = (i * 7) % 181, 0.5 + i, 1 + i * 0.2
     work = force * distance * math.cos(math.radians(angle))
@@ -337,7 +337,7 @@ for i in range(50):
 
 
 # 06: projectile motion, no air resistance, same gravity and landing height.
-for i in range(50):
+for i in range(300):
     speed, angle, gravity = 8 + i * 1.7, 5 + (i % 17) * 5, 9.7 + (i % 5) * 0.1
     theta = math.radians(angle)
     flight = 2 * speed * math.sin(theta) / gravity
@@ -353,7 +353,7 @@ for i in range(50):
 
 
 # 07: Ohm's law, solve resistance from voltage and current.
-for i in range(50):
+for i in range(300):
     voltage, current = 1.5 + i * 2.25, 0.1 + i * 0.037
     resistance = voltage / current
     payload = {"voltage_v": voltage, "current_a": current, "resistance_ohm": None}
@@ -366,7 +366,7 @@ for i in range(50):
 
 
 # 08: Kepler third-law scaling: doubling semi-major axis multiplies period by 2^(3/2).
-for i in range(50):
+for i in range(300):
     axis, mass = 0.2 + i * 0.075, 0.5 + i * 0.125
     payload = {"semi_major_axis_au": axis, "central_mass_solar": mass}
     def verify(t, r, axis=axis, mass=mass):
@@ -383,7 +383,7 @@ for i in range(50):
 
 
 # 09: equatorial great-circle distances have an exact spherical-arc oracle.
-for i in range(50):
+for i in range(300):
     delta = 0.01 + i * 0.19
     expected_m = 6_371_008.8 * math.radians(delta)
     payload = {"lat1": 0, "lon1": 0, "lat2": 0, "lon2": delta}
@@ -396,7 +396,7 @@ for i in range(50):
 
 
 # 10: accounting ratios are recomputed independently from the supplied statements.
-for i in range(50):
+for i in range(300):
     assets, current_liabilities = 500 + 17*i, 100 + 3*i
     total_liabilities, equity = 200 + 7*i, 400 + 11*i
     revenue, cogs = 1000 + 31*i, 400 + 9*i
@@ -417,7 +417,7 @@ for i in range(50):
 
 
 # 11: straight-line depreciation allocation.
-for i in range(50):
+for i in range(300):
     cost, salvage, life = 1000 + 125*i, 100 + 7*i, 2 + i*0.5
     annual = (cost - salvage) / life
     payload = {"asset_cost": cost, "salvage_value": salvage, "useful_life_years": life}
@@ -430,7 +430,7 @@ for i in range(50):
 
 
 # 12: break-even contribution, exact units, ceiling and whole-unit revenue.
-for i in range(50):
+for i in range(300):
     fixed, price, variable = 500 + 53*i, 20 + 1.7*i, 4 + 0.3*i
     contribution = price - variable
     exact, whole = fixed/contribution, math.ceil(fixed/contribution)
@@ -446,7 +446,7 @@ for i in range(50):
 
 
 # 13: discounted cash flow with independently discounted end-of-period flows.
-for i in range(50):
+for i in range(300):
     initial, rate = 500 + 19*i, 0.01 + (i % 20)*0.007
     flows = [100 + 3*i, 140 + 2*i, 180 + i]
     pv = [amount / (1+rate)**period for period, amount in enumerate(flows, 1)]
@@ -462,7 +462,7 @@ for i in range(50):
 
 
 # 14: axial-member stress, strain, extension and yield safety factor.
-for i in range(50):
+for i in range(300):
     force, area, length = 1000 + 125*i, 50 + 2.5*i, 100 + 3*i
     modulus, yield_strength = 70 + 0.5*i, 200 + 4*i
     stress = force/area
@@ -481,7 +481,7 @@ for i in range(50):
 
 
 # 15: simply-supported beam, central point load, Euler-Bernoulli reference.
-for i in range(50):
+for i in range(300):
     force, span = 100 + 15*i, 1 + 0.1*i
     modulus, inertia = 50 + i, 1_000_000 + 25_000*i
     span_mm = span*1000
@@ -498,7 +498,7 @@ for i in range(50):
 
 
 # 16: linear thermal expansion and contraction.
-for i in range(50):
+for i in range(300):
     length, alpha, delta_t = 0.5 + i*0.2, (i+1)*1e-5, (i-20)*2.5
     change, final = length*alpha*delta_t, length + length*alpha*delta_t
     payload = {"original_length_m": length, "linear_expansion_per_c": alpha,
@@ -512,7 +512,7 @@ for i in range(50):
 
 
 # 17: election turnout and valid-ballot accounting identities.
-for i in range(50):
+for i in range(300):
     eligible, invalid = 1000 + 137*i, i % 13
     cast = eligible - i*7
     turnout, valid = cast/eligible*100, cast-invalid
@@ -529,7 +529,7 @@ for i in range(50):
 
 
 # 18: z-score centering and unit population variance.
-for i in range(50):
+for i in range(300):
     values = [i*5 + x for x in (1, 2, 4, 8, 13)]
     avg = sum(values)/len(values)
     payload = {"values": values}
@@ -544,7 +544,7 @@ for i in range(50):
 
 
 # 19: Gini coefficient, independent sorted-value formula and boundedness.
-for i in range(50):
+for i in range(300):
     scale = i+1
     values = [0, scale, 2*scale, 3*scale, 5*scale]
     ordered, n, total = sorted(values), len(values), sum(values)
@@ -560,7 +560,7 @@ for i in range(50):
 
 
 # 20: Shannon entropy and effective-category count from an independent oracle.
-for i in range(50):
+for i in range(300):
     counts = {"A": i+1, "B": 2*i+3, "C": 3*i+5, "D": 4*i+7}
     total = sum(counts.values())
     proportions = [value/total for value in counts.values()]
@@ -586,7 +586,7 @@ if len([name for name in vars(EngineRegression1000Tests) if name.startswith("tes
 # ---------------------------------------------------------------------------
 from datetime import date, timedelta
 
-EXPECTED_CASES_2000 = 20 * 50
+EXPECTED_CASES_2000 = 20 * 300
 
 
 class EngineRegression2000Tests(unittest.TestCase):
@@ -610,7 +610,7 @@ def _register_2000(name, subject, capability, payload, verify):
 
 
 # 01 cash conversion cycle
-for i in range(50):
+for i in range(300):
     period, sales, cogs = 300+i, 1000+17*i, 500+11*i
     ar, inventory, ap = 100+3*i, 80+2*i, 60+i
     dso, dio, dpo = ar/sales*period, inventory/cogs*period, ap/cogs*period
@@ -624,7 +624,7 @@ for i in range(50):
     _register_2000(f"accounting_cash_cycle_{i:03}","accounting_finance","cash_conversion_cycle",payload,verify)
 
 # 02 WCAG contrast, independent sRGB oracle and symmetry
-for i in range(50):
+for i in range(300):
     channel=(i*5)%256
     fg=f"#{channel:02X}{channel:02X}{channel:02X}"
     c=channel/255
@@ -639,7 +639,7 @@ for i in range(50):
     _register_2000(f"design_wcag_{i:03}","arts_design","color_contrast",payload,verify)
 
 # 03 HSL harmony output validity and hue bounds
-for i in range(50):
+for i in range(300):
     color=f"#{(17*i+13)%256:02X}{(29*i+71)%256:02X}{(43*i+101)%256:02X}"
     payload={"color":color.lower()}
     def verify(t,r,color=color):
@@ -652,7 +652,7 @@ for i in range(50):
     _register_2000(f"design_hsl_{i:03}","arts_design","hsl_color_harmony",payload,verify)
 
 # 04 palette audit accounting
-for i in range(50):
+for i in range(300):
     colors=[f"#{(i*3+j*37)%256:02X}{(i*7+j*19)%256:02X}{(i*11+j*13)%256:02X}" for j in range(1,6)]
     payload={"foregrounds":colors,"background":"#FFFFFF"}
     def verify(t,r,colors=colors):
@@ -663,7 +663,7 @@ for i in range(50):
     _register_2000(f"design_palette_{i:03}","arts_design","palette_contrast_audit",payload,verify)
 
 # 05 unit economics identities
-for i in range(50):
+for i in range(300):
     spend,customers=1000+23*i,10+i
     revenue,variable,churn=100+2*i,40+i,0.02+(i%10)*0.01
     cac,contribution=spend/customers,revenue-variable
@@ -679,7 +679,7 @@ for i in range(50):
     _register_2000(f"business_unit_economics_{i:03}","business_management","unit_economics",payload,verify)
 
 # 06 inventory turnover
-for i in range(50):
+for i in range(300):
     opening,closing,cogs,period=100+7*i,140+9*i,700+31*i,300+i
     average=(opening+closing)/2;turnover=cogs/average;days=period/turnover
     payload={"opening_inventory":opening,"closing_inventory":closing,"cost_of_goods_sold":cogs,"period_days":period}
@@ -690,7 +690,7 @@ for i in range(50):
     _register_2000(f"business_inventory_{i:03}","business_management","inventory_turnover",payload,verify)
 
 # 07 session-RPE training load
-for i in range(50):
+for i in range(300):
     sessions=[{"duration_minutes":20+i+j*5,"session_rpe":2+(i+j)%9} for j in range(1,5)]
     loads=[x["duration_minutes"]*x["session_rpe"] for x in sessions]
     def verify(t,r,sessions=sessions,loads=loads):
@@ -700,7 +700,7 @@ for i in range(50):
     _register_2000(f"sports_session_{i:03}","health_sports_science","session_training_load",{"sessions":sessions},verify)
 
 # 08 seven-day training load
-for i in range(50):
+for i in range(300):
     values=[10+i,15+2*i,8+i,20+3*i,12+2*i,5+i,9+2*i]
     mean=sum(values)/7;sd=math.sqrt(sum((x-mean)**2 for x in values)/7);monotony=mean/sd
     def verify(t,r,values=values,mean=mean,sd=sd,monotony=monotony):
@@ -713,7 +713,7 @@ for i in range(50):
     _register_2000(f"sports_weekly_{i:03}","health_sports_science","weekly_training_load_summary",{"daily_loads":values},verify)
 
 # 09 chronology sorting and stable duplicate ordering
-for i in range(50):
+for i in range(300):
     dates=[date(2000+i,1,3),date(2000+i,1,1),date(2000+i,1,3),date(2000+i,1,2)]
     events=[{"label":f"event-{j}","date":d.isoformat(),"source":f"source-{j}"} for j,d in enumerate(dates)]
     def verify(t,r,dates=dates):
@@ -723,7 +723,7 @@ for i in range(50):
     _register_2000(f"history_chronology_{i:03}","history","chronology_audit",{"events":events},verify)
 
 # 10 Gregorian timeline interval
-for i in range(50):
+for i in range(300):
     start=date(1990+i,1,1);end=start+timedelta(days=100+i*7);days=(end-start).days
     payload={"start_date":start.isoformat(),"end_date":end.isoformat()}
     def verify(t,r,start=start,end=end,days=days):
@@ -734,8 +734,8 @@ for i in range(50):
     _register_2000(f"history_interval_{i:03}","history","timeline_interval_analysis",payload,verify)
 
 # 11 legal citation field preservation
-for i in range(50):
-    year=str(1970+i)
+for i in range(300):
+    year=str(1970+(i%230))
     payload={"jurisdiction":f"Jurisdiction-{i}","court":f"Court-{i}","year":year,
              "case_name":f"Example v Respondent {i}","neutral_citation":f"[{year}] TEST {i+1}"}
     def verify(t,r,payload=payload):
@@ -744,7 +744,7 @@ for i in range(50):
     _register_2000(f"law_citation_{i:03}","law","legal_citation_completeness",payload,verify)
 
 # 12 IRAC exact section and word count
-for i in range(50):
+for i in range(300):
     payload={"issue":f"Issue number {i}?","rule":f"Rule source section {i}.",
              "application":f"Apply facts carefully number {i}.","conclusion":f"Conclusion number {i}."}
     counts={k:len(v.split()) for k,v in payload.items()}
@@ -755,7 +755,7 @@ for i in range(50):
     _register_2000(f"law_irac_{i:03}","law","irac_structure_check",payload,verify)
 
 # 13 argument structure preservation
-for i in range(50):
+for i in range(300):
     payload={"premises":[f"Premise one {i}.",f"Premise two {i}."],
              "conclusion":f"Conclusion {i}.","inferential_link":f"Because the premises support conclusion {i}."}
     def verify(t,r,payload=payload):
@@ -765,7 +765,7 @@ for i in range(50):
     _register_2000(f"philosophy_argument_structure_{i:03}","philosophy_ethics","argument_structure",payload,verify)
 
 # 14 truth table independently evaluate AND and implication
-for i in range(50):
+for i in range(300):
     expression="A AND B" if i%2==0 else "A -> B"
     def verify(t,r,expression=expression):
         t.assertEqual(len(r["rows"]),4)
@@ -776,7 +776,7 @@ for i in range(50):
     _register_2000(f"philosophy_truth_table_{i:03}","philosophy_ethics","propositional_truth_table",{"expression":expression},verify)
 
 # 15 modus ponens vs affirming-the-consequent counterexample
-for i in range(50):
+for i in range(300):
     valid=i%2==0
     payload={"premises":["A -> B","A"] if valid else ["A -> B","B"],"conclusion":"B" if valid else "A"}
     def verify(t,r,valid=valid):
@@ -787,7 +787,7 @@ for i in range(50):
     _register_2000(f"philosophy_validity_{i:03}","philosophy_ethics","propositional_argument_validity",payload,verify)
 
 # 16 D'Hondt seat conservation and valid allocation trace
-for i in range(50):
+for i in range(300):
     parties=[{"name":"A","votes":100+3*i},{"name":"B","votes":70+2*i},{"name":"C","votes":30+i}]
     seats=5+i%20
     def verify(t,r,parties=parties,seats=seats):
@@ -798,7 +798,7 @@ for i in range(50):
     _register_2000(f"politics_dhondt_{i:03}","political_science","dhondt_seat_allocation",{"parties":parties,"seats":seats},verify)
 
 # 17 Hamilton largest remainder quota bounds and conservation
-for i in range(50):
+for i in range(300):
     parties=[{"name":"A","votes":101+3*i},{"name":"B","votes":63+2*i},{"name":"C","votes":37+i}]
     seats=7+i%25;total=sum(x["votes"] for x in parties)
     def verify(t,r,parties=parties,seats=seats,total=total):
@@ -810,7 +810,7 @@ for i in range(50):
     _register_2000(f"politics_hamilton_{i:03}","political_science","largest_remainder_allocation",{"parties":parties,"seats":seats},verify)
 
 # 18 Likert reverse coding and missing response accounting
-for i in range(50):
+for i in range(300):
     raw=[1+i%5,2+i%4,3+i%3,4+i%2]
     items=[{"label":f"item-{j}","response":v,"reverse":j%2==1} for j,v in enumerate(raw)]
     items.append({"label":"missing","response":None,"reverse":False})
@@ -823,7 +823,7 @@ for i in range(50):
     _register_2000(f"psychology_likert_{i:03}","psychology","likert_scale_score",{"items":items},verify)
 
 # 19 Cronbach alpha invariant under global positive scaling
-for i in range(50):
+for i in range(300):
     factor=0.5+i*0.25
     base=[[1,1],[2,3],[3,2],[4,5],[5,4],[6,7]]
     matrix=[[v*factor for v in row] for row in base]
@@ -837,7 +837,7 @@ for i in range(50):
     _register_2000(f"psychology_cronbach_scale_{i:03}","psychology","cronbach_alpha",{"responses":matrix},verify)
 
 # 20 categorical crosstab cell-count and row-percentage conservation
-for i in range(50):
+for i in range(300):
     records=[]
     for ri,row in enumerate(("A","B","C")):
         for ci,col in enumerate(("X","Y")):
