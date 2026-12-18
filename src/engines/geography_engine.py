@@ -14,8 +14,9 @@ _EARTH_RADIUS_M = 6_371_008.8
 
 
 def _coordinate(lat: object, lon: object) -> tuple[float, float]:
-    if isinstance(lat, bool) or isinstance(lon, bool):
-        raise ValueError("boolean_coordinate")
+    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+           for value in (lat, lon)):
+        raise ValueError("coordinates_must_be_numeric")
     latitude, longitude = float(lat), float(lon)
     if not math.isfinite(latitude) or not math.isfinite(longitude):
         raise ValueError("coordinates_must_be_finite")
