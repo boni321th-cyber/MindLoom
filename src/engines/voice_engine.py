@@ -14,6 +14,7 @@ class VoiceEngine:
     """Generate Bengali/English narration with strict contracts and cache safety."""
 
     MAX_TEXT_CHARS = 12_000
+    MAX_AUDIO_BYTES = 8 * 1024 * 1024
     SYMBOLS = {
         "bengali": {"=": " সমান ", "+": " যোগ ", "×": " গুণ ",
                     "÷": " ভাগ ", "−": " বিয়োগ ", "²": " বর্গ "},
@@ -162,9 +163,16 @@ class VoiceEngine:
             self.last_error = "voice_generation_busy_timeout"
             return None
         try:
-            if target.is_file() and target.stat().st_size > 0:
-                self.last_error = None
-                return target
+            if target.is_symlink():
+                # Never trust a cache entry that redirects reads outside this cache.
+                target.unlink(missing_ok=True)
+            if target.is_file():
+                cached_size = target.stat().st_size
+                if 0 < cached_size <= self.MAX_AUDIO_BYTES:
+                    self.last_error = None
+                    return target
+                # Empty/corrupt or oversized cache entries are not reusable.
+                target.unlink(missing_ok=True)
             fd, tmp_name = tempfile.mkstemp(prefix=key + ".", suffix=".part", dir=str(self.cache_dir))
             os.close(fd)
             temporary = Path(tmp_name)
@@ -215,6 +223,10 @@ class VoiceEngine:
                 return None
             if not temporary.is_file() or temporary.stat().st_size == 0:
                 self.last_error = "voice_provider_returned_empty_audio"
+                return None
+            generated_size = temporary.stat().st_size
+            if generated_size > self.MAX_AUDIO_BYTES:
+                self.last_error = "voice_audio_too_large"
                 return None
             os.replace(temporary, target)
             self.last_error = None
