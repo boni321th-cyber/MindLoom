@@ -1307,3 +1307,10 @@ not mean the Vercel production deployment is live.
 
 - Formula parsing now rejects non-ASCII characters before applying element-symbol and subscript grammar, preventing Unicode lookalikes/digit classes from being interpreted inconsistently.
 - No new tests were added for this correction, per the requested workflow; existing CI validation is pending.
+
+
+### Statistics t-test numerical stability (2026-12-18)
+
+- One-sample t-test sample standard deviation now scales deviations before squaring, avoiding avoidable intermediate overflow.
+- Cohen's d uses scaled mean terms; non-finite outputs continue to fail closed.
+- No new tests were added for this change, per the requested workflow; CI validation is pending.
