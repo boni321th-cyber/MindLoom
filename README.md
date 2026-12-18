@@ -1427,3 +1427,7 @@ not mean the Vercel production deployment is live.
 - Re-reviewed linear demand/supply equilibrium arithmetic against the existing regression contract. The established behavior intentionally rejects a non-finite intermediate numerator or denominator rather than returning a potentially misleading finite-looking equilibrium.
 - An experimental scaled-ratio implementation was not retained because it changed that established rejection contract. No new tests were added.
 - Production readiness remains gated on the full current CI run and live deployment verification.
+
+## Production launch gate
+
+The evidence-based deployment topology, required Vercel/Render/Supabase environment variables, release sequence, and currently verified production blockers are tracked in [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md). Do not treat CI success or a package inventory as proof of a live production deployment; require a READY hosting deployment and real browser/API smoke checks.
