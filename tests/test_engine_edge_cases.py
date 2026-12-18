@@ -1,5 +1,6 @@
 """Regression tests for strict input typing and physical/domain invariants."""
 import unittest
+from unittest.mock import patch
 
 from src.engines.biology_engine import BiologyEngine
 from src.engines.electronics_engine import ElectronicsEngine
@@ -23,6 +24,47 @@ class EngineEdgeCaseRegressionTests(unittest.TestCase):
         self.assertEqual(result["base_counts"], {"A": 1, "C": 1, "G": 1, "T": 1, "N": 1})
         self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
         self.assertEqual(result["rna_transcript"], "ACGUN")
+
+    def test_biology_uses_biopython_for_sequence_operations(self):
+        import Bio
+        engine = BiologyEngine()
+        result = engine.execute(
+            "dna_sequence_analysis", {"sequence": "acguN"}
+        )["result"]
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["tool"], "Biopython")
+        self.assertEqual(result["tool_version"], Bio.__version__)
+        self.assertEqual(result["complement"], "TGCAN")
+        self.assertEqual(result["reverse_complement"], "NACGT")
+        self.assertEqual(result["rna_transcript"], "ACGUN")
+        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
+
+    def test_biology_returns_no_gc_percentage_for_all_ambiguous_sequence(self):
+        result = BiologyEngine().execute(
+            "dna_sequence_analysis", {"sequence": "NNNN"}
+        )["result"]
+        self.assertTrue(result["ok"])
+        self.assertIsNone(result["gc_percent_of_known_bases"])
+        self.assertEqual(result["ambiguous_bases"], 4)
+
+    def test_biology_uses_bounded_standard_library_fallback_without_biopython(self):
+        import builtins
+        original_import = builtins.__import__
+
+        def import_without_biopython(name, *args, **kwargs):
+            if name == "Bio" or name.startswith("Bio."):
+                raise ImportError("Biopython intentionally hidden in this test")
+            return original_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=import_without_biopython):
+            result = BiologyEngine().execute(
+                "dna_sequence_analysis", {"sequence": "ACGTN"}
+            )["result"]
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["tool"], "Python standard-library fallback")
+        self.assertEqual(result["reverse_complement"], "NACGT")
+        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
 
     def test_music_rejects_fractional_midi_note_instead_of_truncating(self):
         engine = MusicEngine()
