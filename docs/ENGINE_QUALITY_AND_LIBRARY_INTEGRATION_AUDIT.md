@@ -319,3 +319,18 @@ synchronization; it does not add a handwriting-stroke renderer.
 The Earth–Sun test is a simplified two-body reference comparison, not an
 ephemeris validation. The electronics tool is an ideal DC resistor calculation,
 not a nonlinear or time-dependent circuit solver.
+
+
+## Chemistry equilibrium input contract (2026-12-18)
+
+The Cantera adapter previously converted temperature/pressure using
+`float()` and composition/mechanism using `str()`. That allowed numeric
+strings and structured objects to be silently coerced, and imported the
+optional native dependency before validating malformed requests. The adapter
+now checks JSON number/string types, finite positive thermodynamic values,
+non-empty bounded composition (maximum 1,000 characters), and the exact
+built-in mechanism allowlist before importing Cantera. Two regression tests
+cover numeric strings, booleans, structured values, infinity, blank and
+oversized composition, and unknown mechanisms. These tests prove the input
+contract even when Cantera is not installed; they do not validate Cantera's
+actual equilibrium solver or the scientific suitability of a chosen mechanism.
