@@ -1170,3 +1170,16 @@ structured objects are rejected rather than implicitly converted by
 `float()`. Existing formulas, units and assumptions are unchanged. Four
 offline tests cover malformed values and reference outputs. Pint unit
 conversion remains a separate real-library adapter.
+
+
+## Evidence-informed teaching prompt upgrade (2026-12-18)
+
+The shared lesson prompt now explicitly guides all 25 subject contexts to use
+active retrieval, self-explanation, misconception checks, transfer practice,
+appropriate spaced review, careful interleaving after initial understanding,
+actionable feedback after a learner attempt, and speech/board/visual alignment.
+The prompt explicitly forbids claiming that a reminder was scheduled and does
+not impose one universal spacing interval. Tests verify the guidance appears
+in both Bengali and English prompt construction for every registered subject.
+This is prompt-level guidance; generated lessons still require factual and
+human pedagogical review, and student learning gain has not been measured.
