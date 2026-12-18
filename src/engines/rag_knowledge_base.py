@@ -298,6 +298,9 @@ class RAGKnowledgeBase:
         subject_key = (subject or "").strip().lower().replace(" ", "_")
         subject_key = {"math": "mathematics", "geo": "geography",
                        "computer_ict": "ict", "computer/ict": "ict"}.get(subject_key, subject_key)
+        if subject_key and not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", subject_key):
+            return {"ok": False, "matches": [], "status": "invalid_subject",
+                    "error": "Subject identifier is not normalized or is too long."}
         clauses, params = ["c.review_status='approved'"], []
         if subject_key:
             clauses.append("(c.subject=? OR c.subject='general')")
