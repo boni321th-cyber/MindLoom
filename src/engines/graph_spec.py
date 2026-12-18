@@ -9,7 +9,9 @@ _TRANSFORMS = standard_transformations + (implicit_multiplication_application, c
 
 
 def _clean(expression):
-    s = str(expression or "")
+    if not isinstance(expression, str):
+        return None
+    s = expression
     s = s.replace("^", "**").replace("−", "-").replace("×", "*").replace("÷", "/").replace("X", "x")
     if "=" in s:
         s = s.split("=", 1)[1]
@@ -39,10 +41,15 @@ def _fmt(v):
 def build_graph(expression, xmin=-5, xmax=5, n=240):
     """Validate with SymPy, sample with NumPy. Returns a plain dict or None."""
     expr_s = _clean(expression)
-    if expr_s is None:
+    if (expr_s is None or type(n) is not int or not 2 <= n <= 2000
+            or isinstance(xmin, bool) or isinstance(xmax, bool)
+            or not isinstance(xmin, (int, float))
+            or not isinstance(xmax, (int, float))):
         return None
     try:
         xmin, xmax = float(xmin), float(xmax)
+        if not (np.isfinite(xmin) and np.isfinite(xmax)):
+            return None
         if not (xmin < xmax) or xmax - xmin > 200:
             xmin, xmax = -5.0, 5.0
         x = sp.Symbol("x", real=True)
