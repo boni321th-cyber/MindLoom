@@ -518,3 +518,8 @@ The initial expanded run #1506 reported 491 failures. They were traced to test-f
 The 12,620 total includes 12,000 generated regression methods across 40 selected capabilities (300 scenarios each), plus the rest of the existing suite. This validates the tested software contracts only; it is not full coverage of all 25 subjects, a specialist review, live native Cantera validation, or measured student learning gain.
 
 Vercel's separate preview status is still limited by the account's daily deployment quota. That deployment limitation does not change the successful GitHub Actions unit/build result.
+
+
+## Statistics scale-stability correction (2026-12-18)
+
+The Statistics engine's Pearson calculation used raw squared deviations and `sqrt(sum(dx²) * sum(dy²))`. This could report an incorrect zero correlation or an undefined constant-variable error when finite data were merely very large or small. The implementation now scales each centered variable independently before sums of squares and cross-products. Descriptive statistics also scales deviations before squaring, avoiding intermediate overflow when the final variance is representable. If a genuinely nonzero variance underflows to zero in float64, the engine now returns the explicit error `variance_below_finite_numeric_precision` rather than silently misreporting zero. Regression tests cover inverse correlation at scales 1e150 and 1e-150, variance around 1e308 input scale with representable output, and explicit underflow handling.
