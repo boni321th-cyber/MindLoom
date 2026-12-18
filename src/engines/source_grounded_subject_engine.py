@@ -276,11 +276,30 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         except Exception as exc:
             shared = {"matches": [], "status": "shared_store_error",
                       "error": type(exc).__name__}
-        shared_matches = [{
-            "id": item["chunk_id"], "text": item["content"],
-            "source": item["source"], "review": item["review"],
-            "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
-        } for item in shared.get("matches", [])]
+        if not isinstance(shared, dict):
+            shared = {"matches": [], "status": "shared_store_invalid_response"}
+        raw_shared_matches = shared.get("matches", [])
+        if not isinstance(raw_shared_matches, list):
+            raw_shared_matches = []
+            shared["status"] = "shared_store_invalid_matches"
+        shared_matches = []
+        for item in raw_shared_matches[:20]:
+            if not isinstance(item, dict):
+                continue
+            chunk_id = item.get("chunk_id")
+            content = item.get("content")
+            source = item.get("source")
+            review = item.get("review")
+            if (not isinstance(chunk_id, str) or not chunk_id.strip()
+                    or not isinstance(content, str) or not content.strip()
+                    or len(content) > 200_000
+                    or not isinstance(source, dict) or not isinstance(review, dict)):
+                continue
+            shared_matches.append({
+                "id": chunk_id, "text": content,
+                "source": dict(source), "review": dict(review),
+                "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
+            })
         combined = shared_matches + candidates[:20]
         # Citation records are derived only from retrieved, reviewed passages. Keep
         # document/page provenance visible to downstream answer generation and UI.
