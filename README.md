@@ -1146,3 +1146,6 @@ Expanded the two existing 20-capability suites from 50 to 300 independently disc
 ## Accounting ratio domain correction (2026-12-18)
 
 A domain review found that the financial-ratio calculator rejected cost of goods sold above revenue. That is a valid loss-making period and should produce a negative gross margin, not an invalid-input error. Removed the restriction and added a regression test that independently checks negative gross, operating and net margins. Input non-negativity and denominator checks remain. The calculator still does not determine accounting policy, period comparability or professional financial conclusions.
+
+
+Biology adapter parity tests also force the optional Biopython import to fail and verify that the standard-library fallback returns the same IUPAC complement, reverse-complement, ambiguity counts and GC result. This ensures the dependency-optional path is exercised rather than merely documented.
