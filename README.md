@@ -1468,3 +1468,8 @@ The evidence-based deployment topology, required Vercel/Render/Supabase environm
 
 - The restricted equation parser now checks polynomial degree while evaluating multiplication, powers and addition/subtraction, rather than waiting until the complete expression is expanded. This prevents nested individually-valid powers from creating a very high-degree intermediate before the documented degree-four limit is applied.
 - The supported public scope remains real single-variable polynomial equations of degree one through four. No tests were added.
+
+
+## Physics kinematics exact-sum stability (2026-12-18)
+
+A numerical review found that the constant-acceleration solver formed `a*t` and the displacement terms as floating-point intermediates before combining them. An intermediate product can exceed the float range even when cancellation in the complete expression leaves a representable final result. The solver now evaluates the complete expressions `v = u + at` and `s = ut + at²/2` as exact rational combinations of the supplied binary-float inputs, converting to float only once at the end. Inputs, output units, formulas and response fields are unchanged; a genuinely out-of-range final result still fails through the existing bounded error path. No new tests were added in this change.
