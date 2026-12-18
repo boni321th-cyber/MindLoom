@@ -66,6 +66,8 @@ class LearningBenchmarkRubricTests(unittest.TestCase):
         rubric = human_review_template()
         self.assertEqual(len(rubric["scores_0_to_4"]), 16)
         self.assertTrue(all(value is None for value in rubric["scores_0_to_4"].values()))
+        self.assertEqual(set(rubric["scores_0_to_4"]), set(rubric["dimension_guidance"]))
+        self.assertEqual(rubric["rubric_version"], "2.0-learning-science")
 
 
 if __name__ == "__main__":
