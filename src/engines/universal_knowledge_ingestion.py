@@ -14,6 +14,7 @@ _TOKEN_RE = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 _FRONT_KEY = re.compile(r"^([a-zA-Z][a-zA-Z0-9_-]*):\s*(.*?)\s*$")
 
 _MAX_SEARCH_FILES = 500
+_MAX_SEARCH_ENTRIES = 2_000
 _MAX_SEARCH_BYTES = 25_000_000
 _MAX_SEARCH_QUERY_CHARS = 4096
 
@@ -173,7 +174,7 @@ class UniversalKnowledgeIngestion:
         except OSError:
             return {"ok": True, "status": "no_knowledge_root", "results": []}
         ranked: list[tuple[float, str, int, dict]] = []
-        scanned_files = scanned_bytes = 0
+        scanned_files = scanned_bytes = examined_entries = 0
         truncated = False
         for folder in folders:
             try:
@@ -182,7 +183,11 @@ class UniversalKnowledgeIngestion:
                 continue
             if not folder.is_dir() or folder.is_symlink():
                 continue
-            for path in sorted(folder.rglob("*")):
+            for path in folder.rglob("*"):
+                examined_entries += 1
+                if examined_entries > _MAX_SEARCH_ENTRIES:
+                    truncated = True
+                    break
                 if path.is_symlink() or path.suffix.lower() not in _ALLOWED_SUFFIXES:
                     continue
                 if scanned_files >= _MAX_SEARCH_FILES:
@@ -217,5 +222,5 @@ class UniversalKnowledgeIngestion:
         )]
         return {"ok": True, "status": "candidates_found" if results else "no_matching_chunks",
                 "results": results, "files_scanned": scanned_files,
-                "bytes_scanned": scanned_bytes, "scan_truncated": truncated,
+                "bytes_scanned": scanned_bytes, "entries_examined": min(examined_entries, _MAX_SEARCH_ENTRIES), "scan_truncated": truncated,
                 "warning": "Lexical retrieval ranks candidates; it does not establish relevance, entailment or truth."}
