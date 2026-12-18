@@ -138,6 +138,7 @@ class EngineEdgeCaseRegressionTests(unittest.TestCase):
                 self.assertEqual(result["error"], "invalid_semi_major_axis_or_central_mass")
 
     def test_astronomy_rejects_underflowed_zero_period(self):
+        from src.engines.astronomy_engine import AstronomyEngine
         result = AstronomyEngine().execute("kepler_orbital_period", {
             "semi_major_axis_au": 1e-200, "central_mass_solar": 1.0,
         })["result"]
