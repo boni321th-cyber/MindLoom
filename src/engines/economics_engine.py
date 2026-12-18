@@ -13,12 +13,20 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
             raise ValueError("economic_measurements_must_be_numeric")
         a,b,c,d=(float(value) for value in raw)
         if not all(math.isfinite(x) for x in (a,b,c,d)) or b<=0 or d<0: raise ValueError
-        denominator = b + d
-        numerator = a - c
-        if not math.isfinite(denominator) or not math.isfinite(numerator):
+        # Scale all four coefficients before subtraction/addition. Direct
+        # (a-c)/(b+d) can overflow in its numerator or denominator even when
+        # the equilibrium price and quantity are representable.
+        scale = max(abs(a), abs(b), abs(c), abs(d))
+        if scale == 0:
+            raise ValueError("zero_market_coefficients")
+        an, bn, cn, dn = a / scale, b / scale, c / scale, d / scale
+        denominator = bn + dn
+        numerator = an - cn
+        if not math.isfinite(denominator) or denominator <= 0 or not math.isfinite(numerator):
             raise ValueError("market_equilibrium_intermediate_not_finite")
         price=numerator/denominator
-        quantity=a-b*price
+        normalized_quantity = an - bn * price
+        quantity = scale * normalized_quantity
         if not math.isfinite(price) or not math.isfinite(quantity):
             raise ValueError
         if price<0 or quantity<0: return {"ok":False,"error":"no_nonnegative_market_equilibrium"}
