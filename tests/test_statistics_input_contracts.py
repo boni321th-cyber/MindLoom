@@ -8,6 +8,39 @@ class StatisticsInputContractTests(unittest.TestCase):
     def setUp(self):
         self.engine = StatisticsEngine()
 
+
+    def test_pearson_correlation_is_stable_for_extreme_scales(self):
+        for scale in (1e150, 1e-150):
+            with self.subTest(scale=scale):
+                result = self.engine.execute("correlation", {
+                    "x": [scale, 2 * scale, 3 * scale],
+                    "y": [3 * scale, 2 * scale, scale],
+                })["result"]
+                self.assertTrue(result["ok"], result)
+                self.assertAlmostEqual(result["pearson_r"], -1.0, places=12)
+                self.assertTrue(math.isfinite(result["population_covariance"]))
+
+    def test_descriptive_variance_avoids_intermediate_square_overflow(self):
+        scale = 1e154
+        result = self.engine.execute("descriptive_statistics", {
+            "values": [scale, 2 * scale, 3 * scale],
+        })["result"]
+        self.assertTrue(result["ok"], result)
+        self.assertTrue(math.isfinite(result["population_variance"]))
+        self.assertAlmostEqual(
+            result["population_variance"] / (scale * scale),
+            2 / 3,
+            places=12,
+        )
+
+    def test_descriptive_statistics_does_not_silently_underflow_variance(self):
+        scale = 1e-200
+        result = self.engine.execute("descriptive_statistics", {
+            "values": [scale, 2 * scale, 3 * scale],
+        })["result"]
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["error"], "variance_below_finite_numeric_precision")
+
     def test_descriptive_statistics_rejects_numeric_strings_and_objects(self):
         for bad in ("1", True, {"value": 1}, [2]):
             with self.subTest(value=bad):
