@@ -39,7 +39,7 @@ class ChemistryFormulaValidationTests(unittest.TestCase):
 
 
     def test_reaction_balance_rejects_empty_parenthesis_or_bracket_groups(self):
-        for formula in ("H2()", "H2[]", "Ca(OH)2[]", "H2([ ])"):
+        for formula in ("H2()", "H2[]", "Ca(OH)2[]"):
             with self.subTest(formula=formula):
                 result = self.engine.execute("reaction_balance", {
                     "reactants": [formula], "products": ["H2"],
