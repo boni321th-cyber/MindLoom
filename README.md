@@ -1431,3 +1431,9 @@ not mean the Vercel production deployment is live.
 ## Production launch gate
 
 The evidence-based deployment topology, required Vercel/Render/Supabase environment variables, release sequence, and currently verified production blockers are tracked in [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md). Do not treat CI success or a package inventory as proof of a live production deployment; require a READY hosting deployment and real browser/API smoke checks.
+
+### Physics projectile numerical stability (2026-12-18)
+
+- Reworked ideal projectile flight time to use the gravity-divided quadratic form and `math.hypot`, avoiding the avoidable `v_y^2` and `2gh` discriminant overflow.
+- Horizontal range and maximum-height gain now use the existing exponent-aware product helper, avoiding intermediate product overflow where the final result remains representable.
+- The existing finite-result checks remain the boundary: genuinely non-finite derived times, ranges, or heights are rejected. No tests were added.
