@@ -104,29 +104,50 @@ def _correlation(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "x_and_y_must_be_equal_length_finite_numeric_lists"}
 
 
+def _one_sample_t_components(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run the shared one-sample t-test calculation and confidence interval once."""
+    values = _finite_sample(payload["values"], minimum=2, maximum=100000)
+    raw_population_mean = payload["population_mean"]
+    if isinstance(raw_population_mean, bool):
+        raise ValueError("boolean_is_not_a_measurement")
+    population_mean = float(raw_population_mean)
+    alternative = str(payload.get("alternative", "two-sided")).strip().lower()
+    confidence_level = float(payload.get("confidence_level", 0.95))
+    if not isfinite(population_mean) or alternative not in {"two-sided", "less", "greater"}:
+        raise ValueError("invalid_test_parameters")
+    if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
+        raise ValueError("invalid_confidence_level")
+    from scipy import stats
+    result = stats.ttest_1samp(values, popmean=population_mean, alternative=alternative)
+    interval = result.confidence_interval(confidence_level=confidence_level)
+    return {
+        "values": values,
+        "population_mean": population_mean,
+        "alternative": alternative,
+        "confidence_level": confidence_level,
+        "result": result,
+        "interval": interval,
+    }
+
+
 def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
-    """One-sample t-test with confidence interval and explicit interpretation limits."""
+    """One-sample t-test details, using the shared calculation path."""
     try:
-        values = _numeric_list(payload["values"], minimum=2, maximum=100000)
-        if isinstance(payload["population_mean"], bool):
-            raise ValueError("boolean_is_not_a_measurement")
-        population_mean = float(payload["population_mean"])
-        alternative = str(payload.get("alternative", "two-sided")).strip().lower()
-        confidence_level = float(payload.get("confidence_level", 0.95))
-        if not isfinite(population_mean) or alternative not in {"two-sided", "less", "greater"}:
-            raise ValueError("invalid_test_parameters")
-        if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
-            raise ValueError("invalid_confidence_level")
-        from scipy import stats
-        result = stats.ttest_1samp(values, popmean=population_mean, alternative=alternative)
-        interval = result.confidence_interval(confidence_level=confidence_level)
+        calculation = _one_sample_t_components(payload)
+        values = calculation["values"]
+        population_mean = calculation["population_mean"]
+        result = calculation["result"]
+        interval = calculation["interval"]
         statistic, p_value = float(result.statistic), float(result.pvalue)
         low, high = float(interval.low), float(interval.high)
-        if not all(isfinite(value) for value in (statistic, p_value, low, high)):
-            return {"ok": False, "error": "test_undefined_for_supplied_sample"}
         sample_mean = mean(values)
         sample_sd = sqrt(sum((value - sample_mean) ** 2 for value in values) / (len(values) - 1))
         effect_size = (sample_mean - population_mean) / sample_sd if sample_sd else None
+        derived = [statistic, p_value, low, high, sample_mean]
+        if effect_size is not None:
+            derived.append(effect_size)
+        if not all(isfinite(value) for value in derived):
+            return {"ok": False, "error": "test_undefined_for_supplied_sample"}
         return {
             "ok": True,
             "test": "one_sample_t_test",
@@ -136,8 +157,8 @@ def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
             "t_statistic": statistic,
             "degrees_of_freedom": len(values) - 1,
             "p_value": p_value,
-            "alternative": alternative,
-            "confidence_level": confidence_level,
+            "alternative": calculation["alternative"],
+            "confidence_level": calculation["confidence_level"],
             "confidence_interval": {"low": low, "high": high},
             "cohens_d": effect_size,
             "interpretation_limit": (
@@ -152,7 +173,6 @@ def _one_sample_t_test(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "scipy_unavailable"}
     except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
         return {"ok": False, "error": "invalid_one_sample_t_test_inputs"}
-
 
 
 # SciPy distribution catalogue: explicit allowlist prevents arbitrary attribute access.
@@ -325,12 +345,14 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
         result: Any
         sample_sizes: list[int] = []
         statistic_name = "statistic"
+        confidence_interval_override = None
+        confidence_level_override = None
         if test == "one_sample_t":
-            values = _finite_sample(payload["values"])
-            popmean = float(payload["population_mean"])
-            if not isfinite(popmean):
-                raise ValueError("invalid_population_mean")
-            result = stats.ttest_1samp(values, popmean, alternative=alternative)
+            calculation = _one_sample_t_components(payload)
+            values = calculation["values"]
+            result = calculation["result"]
+            confidence_interval_override = calculation["interval"]
+            confidence_level_override = calculation["confidence_level"]
             sample_sizes = [len(values)]
         elif test == "independent_t":
             a, b = _finite_sample(payload["sample_a"]), _finite_sample(payload["sample_b"])
@@ -450,10 +472,18 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
         if hasattr(result, "confidence_interval") and test in {
             "one_sample_t", "independent_t", "paired_t"
         }:
-            confidence_level = float(payload.get("confidence_level", 0.95))
+            confidence_level = (
+                confidence_level_override
+                if confidence_level_override is not None
+                else float(payload.get("confidence_level", 0.95))
+            )
             if not isfinite(confidence_level) or not 0.5 < confidence_level < 1:
                 return {"ok": False, "error": "invalid_confidence_level"}
-            ci = result.confidence_interval(confidence_level=confidence_level)
+            ci = (
+                confidence_interval_override
+                if confidence_interval_override is not None
+                else result.confidence_interval(confidence_level=confidence_level)
+            )
             response["confidence_level"] = confidence_level
             response["confidence_interval"] = {
                 "low": _json_number(ci.low), "high": _json_number(ci.high)
