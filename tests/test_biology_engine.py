@@ -62,11 +62,12 @@ class BiologyEngineTests(unittest.TestCase):
         for sequence in (None, 123, True, {}, "", "ACGTZ", "ACGT-ACGT"):
             with self.subTest(sequence=sequence):
                 response = self.engine.execute("dna_sequence_analysis", {"sequence": sequence})
-                self.assertTrue(response["ok"], response)
+                self.assertFalse(response["ok"], response)
                 self.assertFalse(response["result"]["ok"], response)
         oversized = self.engine.execute("dna_sequence_analysis", {
             "sequence": "A" * 2_000_001,
         })
+        self.assertFalse(oversized["ok"], oversized)
         self.assertFalse(oversized["result"]["ok"], oversized)
         self.assertEqual(oversized["result"]["error"], "sequence_too_long")
 
