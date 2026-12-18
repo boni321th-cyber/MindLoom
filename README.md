@@ -1362,3 +1362,10 @@ not mean the Vercel production deployment is live.
 - Pending document review listings now return a bounded 1–200 rows (default 50) and reject malformed limits.
 - Evidence conflict comparison validates records, caps input to 30 passages, and tokenizes each passage once before pairwise checks.
 - No tests were added. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### Voice concurrency timeout safeguard (2026-12-18)
+
+- Same-text voice requests now have a bounded wait for the per-key generation lock; a stuck earlier provider call cannot make later callers block indefinitely.
+- Busy-lock timeout returns `voice_generation_busy_timeout`; configured timeout must be an integer and is capped at 300 seconds.
+- A stuck provider worker still cannot be forcibly terminated by Python threads. No tests were added.
