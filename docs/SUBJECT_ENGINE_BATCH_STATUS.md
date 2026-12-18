@@ -1,48 +1,58 @@
 # Engine and deployment status
 
-## Production engine policy
+## Production architecture
 
-- Dedicated subject engines: Mathematics, Physics, Chemistry only.
-- Every other domain uses one shared Global AI Engine.
-- Subject selectors change context and reusable library selection; they do not
-  create additional engines.
-- Shared deterministic capabilities remain reusable and subject-neutral.
+- Frontend: Next.js 15 / React 19 in `app/`.
+- API: FastAPI in `api/index.py`, compatible with Vercel and a separate Render service.
+- Subject architecture: 25 lazy-loaded subject engines in `src/engines/global_core.py`.
+- Shared Global AI route: general and cross-domain science requests.
+- Shared capabilities (diagram, voice, OCR, graphing, symbolic math, document ingestion and learning analytics) are reusable tools, not extra subject engines.
 
-## Current implementation
+## Actual engine implementation status
 
-- Next.js 15 / React 19 frontend in `app/`.
-- FastAPI serverless entry point in `api/index.py`.
-- Vercel routes `/api/*` to FastAPI.
-- Global Core lazily instantiates only Mathematics, Physics and Chemistry.
-- Global AI lesson generation serves all subjects.
-- Supabase project contains student profiles, learning sessions, assessment
-  attempts, skill mastery, error patterns, recommendations, activity events,
-  platform settings and admin audit tables. RLS is enabled on these tables.
+The 25 registered modules are not 25 complete sector-wide expert systems.
+
+- 14 engines contain subject-local deterministic capabilities (Mathematics, Physics, Chemistry, Biology, Geography, ICT, Economics, Statistics, Electronics, Astronomy, English, Bangla, Music and Computer Science).
+- 11 further engines register 31 bounded domain-specific calculators from `cross_discipline_capabilities.py` (History, Business & Management, Accounting & Finance, Psychology, Sociology & Anthropology, Political Science, Philosophy & Ethics, Law, Engineering, Health & Sports Science and Arts & Design).
+- Every engine inherits reviewed-source retrieval contracts. The inherited `domain_query` and `knowledge_search` names currently resolve to the same handler; they are aliases, not separate reasoning systems.
+- Each deterministic capability has a limited mathematical or structural scope. Registration does not prove broad subject expertise, factual source coverage, or student learning gains.
+
+See `docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md` for the per-engine capability inventory and limitations.
+
+## Library integration policy
+
+The base `requirements.txt` remains intentionally small for the API deployment. Packages in `requirements-optional/` are optional worker dependencies and are not automatically installed by Render.
+
+A library counts as integrated only when:
+1. A named engine capability calls it lazily.
+2. Inputs and resource bounds are validated before calling it.
+3. Outputs and errors are normalized into the engine contract.
+4. A test exercises the real package API, not only a mocked adapter.
+5. Runtime location, native dependencies, model/data files and licensing are documented.
+
+`library_readiness.py` reports package discoverability only. It must never be presented as proof of adapter integration. The Biology DNA sequence capability now uses Biopython when installed and retains a bounded standard-library fallback.
+
+## Security and student data
+
+- Supabase Row Level Security remains the row-ownership boundary.
+- Student-specific progress, saved sessions and assessments require a verified Auth bearer token.
+- Guest lesson generation is allowed without a session and does not persist student identity or history.
+- A supplied but invalid bearer token must be rejected; it must not silently downgrade to guest mode.
+- Admin authorization uses trusted server-managed `app_metadata.role`, never user-editable metadata.
+- Service-role/secret keys stay on the server and are never exposed to browser code.
 
 ## Automated validation
 
 The GitHub Actions workflow runs:
-- Python standard-library unit tests.
+- Python unit tests, including optional SciPy and Biopython adapter coverage.
+- Browser voice mapping tests.
 - Next.js production build.
+- The live Groq topic benchmark remains a manual workflow requiring `GROQ_API_KEY`; it evaluates the shared lesson generator, not direct engine expertise.
 
-The live topic benchmark is manual and requires `GROQ_API_KEY`; it must not be
-reported as passed until the workflow completes and its artifact is reviewed.
+## Remaining work
 
-## Remaining integration work
-
-- Connect Supabase Auth to the frontend and pass user-scoped access tokens.
-- Add authenticated student write policies and wire session/assessment
-  persistence through the API.
-- Complete the student dashboard, roadmap, mastery and weakness workflows.
-- Complete the admin panel with server-verified admin roles and immutable audit
-  events; never grant admin access based on user-editable metadata.
-- Add Cloudflare edge protections only after confirming the account's zone,
-  domain and active project bindings.
-- Verify the production Vercel deployment and runtime environment variables.
-
-
-## Architecture policy correction
-
-GlobalCore currently registers 25 dedicated subject-engine modules alongside the shared AI and cross-domain tools. Registration is not equivalent to complete subject expertise: inspect `docs/SUBJECT_FIRST_ENGINE_ARCHITECTURE.md` for the implemented capability inventory and the limits of each engine.
-
-The live lesson benchmark now covers 25 subject contexts with 145 ephemeral prompts. It exercises `AIEngine.generate_lesson` (the shared lesson generator), not direct execution of each subject engine. It checks lesson structure and provides a 10-dimension human expert rubric; it does not certify factual correctness or actual learning gain. A live run requires the configured Groq secret. The benchmark report must be reviewed before making quality claims.
+1. Audit duplicated implementations and aliases before removing any public capability contract.
+2. Expand the narrow capabilities in all 25 engines with independently checked reference cases and property tests.
+3. Wire optional scientific libraries only where they add measurable domain value; do not install every heavy package in the public API process.
+4. Add real adapter tests and worker/runtime compatibility checks for chemistry, physics, geography, astronomy, electronics, music and language tools.
+5. Keep README and architecture inventories synchronized with executable code.
