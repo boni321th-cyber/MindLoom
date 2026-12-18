@@ -669,3 +669,7 @@ not establish production deployment or full subject-matter correctness.
 ## Biology sequence input hardening (2026-12-18)
 
 A second-pass input-boundary audit found that Unicode case conversion could expand or normalize non-ASCII characters into symbols accepted by the DNA ambiguity alphabet (for example, long-s to `S`). Sequence normalization now rejects non-ASCII input before uppercasing and applies a raw-input size bound before whitespace removal, preventing normalization from silently changing supplied biological data or processing arbitrarily large whitespace payloads. Two regression tests cover Unicode lookalikes and oversized raw whitespace. This is a targeted input-integrity correction; it does not validate biological provenance or sequence annotation.
+
+## Economics input and numerical-stability hardening (2026-12-18)
+
+A review of linear demand/supply and midpoint price-elasticity calculations found three defects: numeric strings were silently coerced into economic measurements; adding two finite large supply slopes could overflow and incorrectly produce a zero equilibrium price; and midpoint averages could overflow before division. The engine now requires actual numeric (non-boolean) inputs, rejects non-finite equilibrium intermediates, computes midpoint averages with half-sums, and catches integer-to-float overflow as a structured validation failure. Five independent regression tests cover these cases. Extreme cases whose required intermediate is not representable are rejected rather than returning misleading output.
