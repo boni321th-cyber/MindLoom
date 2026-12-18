@@ -1240,3 +1240,12 @@ The shared registry previously coerced any truthy handler `ok` value to success 
 These are six identified root-cause defect classes, not a claim that 1,000 production defects have already been found or fixed. The larger audit target is 25 subject engines × 40 quality dimensions = 1,000 review cells (domain correctness, input contracts, numeric boundaries, units, library behavior, pedagogy, reasoning, output schemas, visualization, performance, etc.). Each cell must be evidenced by source inspection, a reproducible probe/test, a correction where a real defect exists, and CI status. A checklist item is not counted as a defect merely because it was inspected.
 
 The latest prior verified CI run #1514 predates this batch. No GitHub Actions run has yet been returned for the current head, so these latest changes are pending CI verification. Do not report them as passed until a fresh run completes.
+
+
+## Latest engine quality work
+
+The Astronomy engine now evaluates Kepler orbital periods in logarithmic space
+to avoid false overflow from intermediate cubing of a large but finite
+semi-major axis. The regression suite covers representable extreme-scale
+periods and the expected inverse-square-root scaling with central mass. See
+`docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md` for the audit record.
