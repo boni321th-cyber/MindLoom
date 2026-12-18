@@ -635,3 +635,14 @@ requires a literal boolean decision and bounded text provenance, and it refuses
 to mutate a document when no pending chunks remain. Regression tests cover
 malformed decisions, successful approval, repeated contradictory decisions,
 and retrieval remaining consistent with the original chunk review state.
+
+
+## Spherical geodesy edge-case follow-up (2026-12-18)
+
+An antipodal-coordinate probe found that the spherical great-circle calculator
+reported a numeric initial bearing for exact antipodes. No unique initial
+great-circle direction exists between antipodal points, so the result now
+returns a null bearing at the antipodal singularity while retaining a bearing
+for nearby, non-antipodal points. Regression tests verify both cases and the
+half-circumference distance. The distance remains a spherical-Earth
+approximation, not a WGS84 ellipsoidal result.
