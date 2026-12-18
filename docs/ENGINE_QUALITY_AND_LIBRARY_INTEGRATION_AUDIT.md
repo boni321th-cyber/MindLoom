@@ -445,3 +445,29 @@ real-world experiments, not full subject-curriculum coverage, and not evidence
 of measured student learning gains. Several physical models explicitly retain
 their idealized assumptions (e.g. no projectile air resistance and linear
 elastic beam/member behaviour). The existing 200-case suite remains intact.
+
+
+## Second 1,000-case cross-discipline regression batch (2026-12-18)
+
+The suite now adds 50 independently discoverable scenarios for each of 20 more registered capabilities (1,000 tests total):
+
+| Discipline | Capability coverage | Cases |
+|---|---|---:|
+| Accounting & Finance | Cash conversion cycle | 50 |
+| Arts & Design | WCAG contrast, HSL harmony, palette audit | 150 |
+| Business Management | Unit economics, inventory turnover | 100 |
+| Health & Sports Science | Session-RPE load, weekly load summary | 100 |
+| History | Chronology audit, date intervals | 100 |
+| Law | Citation completeness, IRAC structure | 100 |
+| Philosophy & Ethics | Argument structure, truth tables, formal argument validity | 150 |
+| Political Science | D'Hondt, Hamilton largest remainder | 100 |
+| Psychology | Likert scoring, Cronbach alpha | 100 |
+| Sociology & Anthropology | Categorical cross-tabulation | 50 |
+| **Total** | **20 capabilities** | **1,000** |
+
+### Numerical weaknesses found and fixed
+
+- Z-score standardization previously squared raw deviations directly. Large but finite values such as `[1e308, -1e308]` could overflow the variance to infinity and misleadingly return zero-valued standardized scores. The calculation now scales inputs before mean/variance calculation, checks the rescaled outputs and preserves scale-invariant z-scores.
+- Cronbach alpha previously calculated raw sums and squared deviations directly. The calculation now normalizes the response matrix before calculating variances and alpha, then verifies that the variance fields required by the public output contract remain finite in original units. It fails closed rather than returning non-finite results when those fields cannot be represented.
+
+Focused regression tests cover extreme finite z-scores, positive-scale invariance and large-scale Cronbach alpha. The 1,000 generated scenarios test independent equations, truth tables, conservation identities, sorting stability and scale invariance. They are software regression tests, not a substitute for expert curriculum review, domain validation or measured student learning outcomes.
