@@ -476,3 +476,8 @@ Focused regression tests cover extreme finite z-scores, positive-scale invarianc
 ## Biology IUPAC nucleotide alphabet correction (2026-12-18)
 
 The previous DNA sequence adapter rejected valid IUPAC ambiguity symbols other than N. It now accepts the full standard DNA alphabet A/C/G/T plus R/Y/S/W/K/M/B/D/H/V/N. Complement and reverse-complement preserve ambiguity semantics, including in the dependency-free fallback. GC percentage uses only canonical A/C/G/T observations as its denominator; all IUPAC ambiguity symbols are counted as ambiguous and excluded from that denominator. Regression cases cover the full-alphabet complement involution, mixed known/ambiguous GC calculation and all-ambiguous undefined GC. This does not add sequence alignment, variant calling, protein translation or clinical genomics.
+
+
+## 10,000-case regression expansion (2026-12-18)
+
+The 40 generated scenario groups in `tests/test_engine_regression_200.py` now exercise 300 cases each instead of 50: 20 capabilities in the first batch and 20 in the second. This creates 12,000 independently discoverable generated methods across the 40 selected capabilities, including the prior 2,000 cases plus exactly 10,000 new cases. Scenario generators extend numeric ranges and vary direction/sign, parameter values, calendar dates, colour inputs, seat counts, training loads, categorical counts and statistical scaling while retaining independent arithmetic or metamorphic assertions. Legal citation years are cycled within the implementation's supported year range. This is broader regression depth for selected capabilities; it is not 12,000 unique algorithms, full coverage of all registered engines, specialist validation, or evidence of student learning outcomes.
