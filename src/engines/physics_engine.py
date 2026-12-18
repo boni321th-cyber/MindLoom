@@ -83,8 +83,13 @@ def _unit_conversion(payload: dict[str, Any]) -> dict[str, Any]:
     value = payload.get("value")
     source_unit = payload.get("source_unit")
     target_unit = payload.get("target_unit")
-    if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(float(value))):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return {"ok": False, "error": "value_must_be_finite_number"}
+    try:
+        numeric_value = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "value_must_be_finite_number"}
+    if not math.isfinite(numeric_value):
         return {"ok": False, "error": "value_must_be_finite_number"}
     if (not isinstance(source_unit, str) or not source_unit.strip()
             or len(source_unit) > 80 or not isinstance(target_unit, str)
@@ -92,7 +97,7 @@ def _unit_conversion(payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "source_and_target_units_required"}
     try:
         pint, registry = _pint_registry()
-        converted = registry.Quantity(float(value), source_unit.strip()).to(
+        converted = registry.Quantity(numeric_value, source_unit.strip()).to(
             target_unit.strip()
         )
         magnitude = float(converted.magnitude)
@@ -100,7 +105,7 @@ def _unit_conversion(payload: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("converted_value_not_finite")
         return {
             "ok": True,
-            "input_value": float(value),
+            "input_value": numeric_value,
             "input_unit": source_unit.strip(),
             "converted_value": magnitude,
             "target_unit": str(converted.units),
