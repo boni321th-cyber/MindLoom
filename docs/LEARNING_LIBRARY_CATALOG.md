@@ -34,7 +34,7 @@ a large dependency list. MindLoom should use them to enable:
 | Mathematics | `SymbolicMathExecutor` uses SymPy for bounded polynomial solving | Adapter present; optional package |
 | Physics | Selected kinematics/projectile/work-energy routines plus Pint-backed `unit_conversion` | Pint adapter is wired and CI-tested; Pymunk remains an unintegrated simulation candidate |
 | Statistics | SciPy one-sample t-test with confidence interval, degrees of freedom and effect-size context | Adapter present; exercised in CI via optional science group |
-| Chemistry | RDKit molecule descriptors, ChemPy reaction balancing with SymPy fallback, Cantera equilibrium | Lazy adapters present; optional native packages |
+| Chemistry | RDKit molecule descriptors, ChemPy reaction balancing with SymPy fallback, Cantera equilibrium, `periodictable` element validation | Lazy adapters present; periodic-table validation CI-tested; RDKit/Cantera need native worker checks |
 | Biology | Biopython sequence validation, GC fraction, complement, reverse complement and transcription; bounded standard-library fallback | Lazy adapter present; Biopython is optional and exercised in CI on this branch |
 | Documents | `RAGKnowledgeBase` extracts PDF via pypdf and DOCX via python-docx; TXT/Markdown use standard library | Lazy adapters present; optional packages |
 | Voice | Edge TTS provider in `src/engines/voice_engine.py` | Provider code present; package/model availability must be checked per worker |
