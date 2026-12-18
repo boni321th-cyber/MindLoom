@@ -1091,3 +1091,21 @@ A conditional native Cantera smoke test also runs the H2/O2 equilibrium through
 the installed package when available and skips explicitly when the optional
 native dependency is absent. This keeps base CI portable while enabling a real
 solver check in chemistry-enabled workers.
+
+
+## Cross-engine numeric-boundary hardening (2026-12-18)
+
+The Electronics Ohm's-law handler now converts oversized integer inputs into a
+normal validation failure instead of allowing a float-conversion overflow to
+escape. Astronomy's Kepler calculator rejects a zero period produced by
+floating-point underflow rather than reporting a physically impossible zero
+for a positive semi-major axis. Engineering thermal expansion now validates
+the converted millimetre output as well as the metre result, preventing an
+infinite secondary-unit value from leaking into JSON.
+
+Statistics hypothesis-test inputs now enforce text types for test/alternative
+and probability-operation names, numeric JSON values for null probability and
+confidence level, and nonnegative integer JSON counts for Fisher's exact test.
+Regression tests cover malformed types, numeric strings, booleans, overflow
+and underflow boundaries. These are deterministic calculation and input
+contract checks, not proof of full domain expertise or professional approval.
