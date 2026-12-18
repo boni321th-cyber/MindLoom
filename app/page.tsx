@@ -67,6 +67,13 @@ export default function Home() {
       cache: "no-store",
     });
     const data = await response.json();
+    if (response.status === 401) {
+      // The API independently verifies the JWT with Supabase Auth. If that
+      // verification fails, clear the stale local session instead of leaving
+      // the workspace looking signed in while every protected request fails.
+      if (sb) await sb.auth.signOut({ scope: "local" });
+      throw new Error(data.detail || "সেশন শেষ হয়েছে। আবার sign in করো।");
+    }
     if (!response.ok) throw new Error(data.detail || "অগ্রগতি লোড করা যায়নি");
     setProgress(data);
   }
@@ -74,16 +81,37 @@ export default function Home() {
   useEffect(() => {
     if (!sb) { setReady(true); return; }
     let active = true;
-    sb.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      if (data.session) load(data.session.access_token).catch((e) => setError(e.message));
-      setReady(true);
-    });
+    async function initializeSession() {
+      try {
+        const { data, error: sessionError } = await sb.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!active) return;
+        setSession(data.session);
+        if (data.session) {
+          try {
+            await load(data.session.access_token);
+          } catch (e) {
+            if (active) setError(e instanceof Error ? e.message : "অগ্রগতি লোড করা যায়নি");
+          }
+        }
+      } catch (e) {
+        if (active) setAuthMsg(e instanceof Error ? e.message : "সেশন যাচাই করা যায়নি। আবার sign in করো।");
+      } finally {
+        if (active) setReady(true);
+      }
+    }
+    void initializeSession();
     const { data: { subscription } } = sb.auth.onAuthStateChange((_event, next) => {
+      if (!active) return;
       setSession(next);
-      if (next) load(next.access_token).catch((e) => setError(e.message));
-      else setProgress(null);
+      if (next) {
+        void load(next.access_token).catch((e) => {
+          if (active) setError(e instanceof Error ? e.message : "অগ্রগতি লোড করা যায়নি");
+        });
+      } else {
+        setProgress(null);
+        setError("");
+      }
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, [sb]);
