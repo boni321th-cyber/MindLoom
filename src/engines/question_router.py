@@ -334,22 +334,93 @@ class QuestionRouter:
                             return True
                         except Exception:
                             return False
-                    def grounded(value):
-                        if isinstance(value, bool) or value is None:
+                    compact_question = re.sub(r"[^a-z0-9]", "", normalized_question)
+                    enum_aliases = {
+                        "test": {
+                            "one_sample_t": ("one sample t", "one-sample t", "single sample t"),
+                            "independent_t": ("independent t", "two sample t", "two-sample t"),
+                            "paired_t": ("paired t",), "mann_whitney": ("mann whitney", "mann-whitney"),
+                            "wilcoxon": ("wilcoxon",), "one_way_anova": ("one way anova", "one-way anova"),
+                            "kruskal_wallis": ("kruskal wallis", "kruskal-wallis"),
+                            "shapiro_wilk": ("shapiro wilk", "shapiro-wilk"),
+                            "chi_square_gof": ("chi square goodness of fit", "chi-square goodness-of-fit"),
+                            "chi_square_independence": ("chi square independence", "chi-square independence",
+                                                         "chi square test of independence"),
+                            "fisher_exact": ("fisher exact", "fisher's exact"),
+                            "binomial_exact": ("exact binomial", "binomial exact"),
+                        },
+                        "distribution": {
+                            "norm": ("normal", "normal distribution"),
+                            "uniform": ("uniform", "uniform distribution"),
+                            "expon": ("exponential", "exponential distribution"),
+                            "binom": ("binomial", "binomial distribution"),
+                            "poisson": ("poisson", "poisson distribution"),
+                            "bernoulli": ("bernoulli", "bernoulli distribution"),
+                            "geom": ("geometric", "geometric distribution"),
+                            "hypergeom": ("hypergeometric", "hypergeometric distribution"),
+                            "nbinom": ("negative binomial", "negative binomial distribution"),
+                            "gamma": ("gamma distribution",), "beta": ("beta distribution",),
+                            "weibull_min": ("weibull", "weibull distribution"),
+                            "lognorm": ("lognormal", "log-normal distribution"),
+                            "t": ("student t", "student's t distribution"),
+                            "chi2": ("chi square distribution", "chi-square distribution"),
+                            "f": ("f distribution", "f-distribution"),
+                        },
+                        "operation": {
+                            "pdf": ("probability density", "density function"),
+                            "pmf": ("probability mass", "mass function"),
+                            "cdf": ("cumulative distribution", "cumulative probability"),
+                            "sf": ("survival function", "survival probability"),
+                            "ppf": ("quantile", "percent point"),
+                            "isf": ("inverse survival",),
+                            "stats": ("mean variance skewness", "distribution moments"),
+                            "interval": ("distribution interval", "central interval"),
+                        },
+                        "alternative": {
+                            "two-sided": ("two sided", "two-sided", "both directions"),
+                            "less": ("less than", "lower than", "left tailed", "left-tailed"),
+                            "greater": ("greater than", "higher than", "right tailed", "right-tailed"),
+                        },
+                    }
+                    boolean_aliases = {
+                        "equal_var": {
+                            True: ("equal variances", "assume equal variance"),
+                            False: ("unequal variances", "welch", "do not assume equal variance"),
+                        },
+                        "correction": {
+                            True: ("continuity correction", "yates correction"),
+                            False: ("without continuity correction", "no continuity correction"),
+                        },
+                    }
+                    def grounded(value, field_name=None):
+                        if value is None:
                             return False
+                        if isinstance(value, bool):
+                            aliases = boolean_aliases.get(field_name, {}).get(value, ())
+                            return any(re.sub(r"[^a-z0-9]", "", alias) in compact_question
+                                       for alias in aliases)
                         if isinstance(value, (int, float)):
                             return consume_number(value)
                         if isinstance(value, str):
                             candidate = re.sub(r"\s+", "", value).casefold()
                             if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", candidate):
                                 return consume_number(candidate)
-                            return bool(candidate) and candidate in normalized_question
+                            if candidate and candidate in normalized_question:
+                                return True
+                            canonical = re.sub(r"[^a-z0-9]", "", candidate)
+                            aliases = enum_aliases.get(field_name, {}).get(candidate, ())
+                            return bool(canonical) and any(
+                                re.sub(r"[^a-z0-9]", "", alias) in compact_question
+                                for alias in aliases
+                            )
                         if isinstance(value, (list, tuple)):
-                            return bool(value) and all(grounded(item) for item in value)
+                            return bool(value) and all(grounded(item, field_name) for item in value)
                         if isinstance(value, dict):
-                            return all(grounded(item) for item in value.values())
+                            return all(grounded(item, key) for key, item in value.items())
                         return False
-                    valid_payload = valid_payload and all(grounded(value) for value in engine_payload.values())
+                    valid_payload = valid_payload and all(
+                        grounded(value, field_name) for field_name, value in engine_payload.items()
+                    )
                     if not valid_payload:
                         engine_capability, engine_payload = "", {}
                 else:
