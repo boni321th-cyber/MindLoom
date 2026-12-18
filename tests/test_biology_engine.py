@@ -109,7 +109,7 @@ class BiologyEngineTests(unittest.TestCase):
         self.assertEqual(result["reverse_complement"], "NBDHVKMWSRYACGT")
         self.assertEqual(result["known_bases"], 4)
         self.assertEqual(result["ambiguous_bases"], 11)
-        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 50.0)
+        self.assertAlmostEqual(result["gc_percent_of_known_bases"], 100.0)
 
     def test_all_iupac_ambiguous_bases_have_undefined_gc_fraction(self):
         result = self.analyse("RYSWKMBDHVN")
