@@ -374,3 +374,9 @@ polygon must not pass merely because trigonometric roundoff exceeds a tiny
 1e-6 m² cutoff. Both spherical and WGS84 paths now reject calculated areas at
 or below 1.0 m². This is an explicit resolution boundary: sub-square-metre
 regions are treated as degenerate by these teaching-oriented area tools.
+
+A conditional native smoke test now exercises the allowed H2/O2 mechanism
+through the actual Cantera package when installed; it checks the returned TP
+state and normalized species fractions. It is explicitly skipped when Cantera
+is absent, so fake-module tests remain the always-on adapter-contract coverage
+and a skipped native test must not be reported as native solver verification.
