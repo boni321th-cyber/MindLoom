@@ -37,7 +37,7 @@ except Exception:  # graph module unavailable: every graph step becomes a text s
 # How many steps a lesson of each level should have, and how many output tokens to allow.
 # Reasoning models spend part of the budget on thinking, so these are deliberately generous.
 _STEP_RANGE = {"beginner": (10, 14), "intermediate": (8, 11), "advanced": (6, 9)}
-_TOKEN_BUDGET = {"beginner": 4500, "intermediate": 3500, "advanced": 3000}
+_TOKEN_BUDGET = {"beginner": 6000, "intermediate": 4800, "advanced": 4000}
 _MIN_STEPS = 3
 _MAX_STEPS = 14
 
@@ -442,6 +442,8 @@ COMPLEXITY DECOMPOSITION (mandatory for explanation or teaching, especially for 
   - Predict likely points of confusion before they occur. Contrast easily confused concepts side by side and explain the exact difference. Correct the misconception gently with a counterexample when useful.
   - Check understanding at natural boundaries using a small prediction or recall question, then continue the explanation; do not make the learner answer multiple unrelated questions in one step.
   - If the concept cannot be made clear within the step budget, prioritize conceptual correctness and the core dependency chain. Do not compress several difficult ideas into one sentence or pretend the topic is fully mastered; state what remains to learn.
+  - For a topic that naturally contains several major independent concepts, teach one coherent foundation lesson first and give a short, accurate sequence of what the next lessons must cover. Never cram an entire university-level chapter into one short lesson.
+  - Distinguish prerequisite knowledge from the target concept. If the learner lacks an essential prerequisite, teach the minimum needed bridge first and make the dependency explicit instead of silently lowering the target's depth.
   - Keep advanced content accurate. "Easy" means accessible explanations, not removing important nuance, conditions, proofs, exceptions or uncertainty.
 
 LESSON ARC (follow this order when the task is explanation or teaching; for other intents, prioritize the task-specific objective above):
