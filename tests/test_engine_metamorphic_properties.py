@@ -144,5 +144,84 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
                                              baseline["gini_coefficient"], abs_tol=1e-12))
 
 
+    def test_geography_distance_is_symmetric_and_zero_for_same_point(self):
+        points = [
+            ((0, 0), (0, 1)),
+            ((40.7128, -74.0060), (51.5074, -0.1278)),
+            ((-33.8688, 151.2093), (35.6762, 139.6503)),
+            ((89.0, 45.0), (88.0, -135.0)),
+            ((0, 179.5), (0, -179.5)),
+        ]
+        for start, end in points:
+            with self.subTest(start=start, end=end):
+                forward = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": end[0], "lon2": end[1],
+                })
+                reverse = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": end[0], "lon1": end[1],
+                    "lat2": start[0], "lon2": start[1],
+                })
+                self.assertTrue(math.isclose(
+                    forward["great_circle_distance_m"],
+                    reverse["great_circle_distance_m"],
+                    rel_tol=1e-12, abs_tol=1e-7,
+                ))
+                same = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": start[0], "lon2": start[1],
+                })
+                self.assertAlmostEqual(same["great_circle_distance_m"], 0.0, places=7)
+                self.assertIsNone(same["initial_bearing_deg"])
+
+    def test_geography_distance_is_invariant_to_longitude_wrap(self):
+        cases = [
+            ((0, 10), (0, 20)),
+            ((35, -170), (-20, 175)),
+            ((89, 179), (80, -179)),
+        ]
+        for start, end in cases:
+            with self.subTest(start=start, end=end):
+                baseline = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": end[0], "lon2": end[1],
+                })
+                wrapped = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": start[0], "lon1": start[1] + 360,
+                    "lat2": end[0], "lon2": end[1] - 360,
+                })
+                self.assertTrue(math.isclose(
+                    baseline["great_circle_distance_m"],
+                    wrapped["great_circle_distance_m"],
+                    rel_tol=1e-12, abs_tol=1e-7,
+                ))
+
+    def test_geography_polygon_area_is_invariant_to_winding_and_ring_closure(self):
+        polygons = [
+            [[0, 0], [0, 2], [2, 2], [2, 0]],
+            [[10, 170], [10, -170], [-10, -170], [-10, 170]],
+            [[70, -45], [70, 45], [80, 45], [80, -45]],
+        ]
+        for polygon in polygons:
+            with self.subTest(polygon=polygon):
+                baseline = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": polygon,
+                })
+                reversed_ring = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": list(reversed(polygon)),
+                })
+                explicitly_closed = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": polygon + [polygon[0]],
+                })
+                self.assertTrue(math.isclose(
+                    baseline["area_m2"], reversed_ring["area_m2"],
+                    rel_tol=1e-12, abs_tol=1e-5,
+                ))
+                self.assertTrue(math.isclose(
+                    baseline["area_m2"], explicitly_closed["area_m2"],
+                    rel_tol=1e-12, abs_tol=1e-5,
+                ))
+
+
 if __name__ == "__main__":
     unittest.main()
