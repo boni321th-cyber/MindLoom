@@ -39,18 +39,29 @@ class VoiceEngine:
             raise ValueError("unsupported_configured_voice")
         # Neutral provider prosody avoids the artificial raised-pitch effect.
         self.rate, self.pitch, self.volume = "+0%", "+0Hz", "+0%"
+        self._thread_state = threading.local()
         self.last_error = None
         self._guard = threading.Lock()
         # Entries count both the active caller and callers waiting for the same key.
         # They are removed as soon as the last caller leaves.
         self._key_locks: dict[str, tuple[threading.Lock, int]] = {}
 
+    @property
+    def last_error(self):
+        # Errors belong to the requesting thread; concurrent requests must not
+        # overwrite one another's status between generation and response handling.
+        return getattr(self._thread_state, "last_error", None)
+
+    @last_error.setter
+    def last_error(self, value):
+        self._thread_state.last_error = value
+
     def prepare_text(self, text: str) -> str:
         if not isinstance(text, str):
             raise ValueError("voice_text_must_be_text")
-        clean = text.replace("\r\n", "\n").replace("\r", "\n").strip()
-        if len(clean) > self.MAX_TEXT_CHARS:
+        if len(text) > self.MAX_TEXT_CHARS:
             raise ValueError("voice_text_too_long")
+        clean = text.replace("\r\n", "\n").replace("\r", "\n").strip()
         # Preserve punctuation and paragraph pauses; remove only unsafe controls.
         clean = "".join(char for char in clean if char in "\n\t" or ord(char) >= 32)
         clean = clean.replace("\t", " ")
@@ -61,6 +72,8 @@ class VoiceEngine:
             clean = clean.replace(symbol, spoken)
         for old, new in self.PRONUNCIATION.items():
             clean = clean.replace(old, new)
+        if len(clean) > self.MAX_TEXT_CHARS:
+            raise ValueError("normalized_voice_text_too_long")
         return clean
 
     @staticmethod
