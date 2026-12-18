@@ -916,3 +916,7 @@ The shared SymPy/NumPy graph builder now rejects non-text expressions, boolean/s
 GlobalCore now validates subject, capability and payload types before normalizing aliases or instantiating a subject engine. Non-text subjects/capabilities and non-object payloads return structured invalid-input responses instead of being coerced through `str()`.
 
 No new tests, dummy engines, topic banks or fake benchmark scores were added. Existing CI is the regression gate; target-device voice listening and real learner-outcome evidence remain outstanding.
+
+### Diagram cache integrity
+
+Cached diagram specifications are no longer trusted as prevalidated output. Cache reads are capped at 128 KiB and every decoded cache entry passes the same strict diagram schema validator as newly generated model output. Symlinked cache files are not followed, and cache writes use a temporary file followed by replacement. Cache failures degrade to fresh generation rather than returning unchecked cached structures. This is a local cache integrity boundary, not a substitute for factual review of generated diagrams.
