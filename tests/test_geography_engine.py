@@ -61,6 +61,25 @@ class GeographyEngineTests(unittest.TestCase):
         self.assertAlmostEqual(closed["result"]["area_m2"], expected, delta=0.01)
         self.assertGreater(baseline["result"]["perimeter_m"], 400_000)
 
+    def test_polygon_area_rejects_revisited_vertices_and_collinear_rings(self):
+        repeated = [[0, 0], [0, 2], [2, 2], [0, 2], [2, 0]]
+        collinear = [[0, 0], [1, 1], [2, 2]]
+        for capability in ("spherical_polygon_area", "ellipsoidal_polygon_area"):
+            for coordinates in (repeated, collinear):
+                with self.subTest(capability=capability, coordinates=coordinates):
+                    result = self.engine.execute(capability, {"coordinates": coordinates})
+                    self.assertFalse(result["result"]["ok"], result)
+
+    def test_antimeridian_polygon_uses_short_longitude_edges(self):
+        ring = [[10, 179], [10, -179], [11, -179], [11, 179]]
+        spherical = self.engine.execute("spherical_polygon_area", {"coordinates": ring})
+        ellipsoidal = self.engine.execute("ellipsoidal_polygon_area", {"coordinates": ring})
+        self.assertTrue(spherical["ok"], spherical)
+        self.assertTrue(ellipsoidal["ok"], ellipsoidal)
+        for result in (spherical["result"], ellipsoidal["result"]):
+            self.assertGreater(result["area_m2"], 20_000_000_000)
+            self.assertLess(result["area_m2"], 30_000_000_000)
+
     def test_wgs84_geodesic_rejects_coerced_coordinates(self):
         for value in ("0", True, float("inf")):
             result = self.engine.execute("ellipsoidal_geodesic_distance", {
