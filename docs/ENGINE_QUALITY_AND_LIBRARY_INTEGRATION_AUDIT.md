@@ -811,3 +811,7 @@ The great-circle calculation uses the 3D unit-vector cross-product norm and dot 
 ## Astronomy Kepler approximation disclosure (2026-12-18)
 
 The period helper accepts semi-major axis and central mass only and therefore evaluates the central-mass-dominant form of Kepler's third law. The previous response label called this a generic two-body calculation without stating the negligible-orbiting-mass assumption. Updated the model metadata to disclose the assumption and retain the bound-orbit requirement. No calculation or public input field changed; no tests were added.
+
+## Chemistry formula expansion resource bound (2026-12-18)
+
+Review found that each subscript was individually limited, but nested groups could multiply those values repeatedly. A short formula could therefore expand into very large arbitrary-precision atom counts before the stoichiometric matrix reached SymPy. Added a shared accumulation guard limiting the total expanded atom count across all elements to 1,000,000; it applies both to direct element counts and nested group expansion. No public result schema changed and no tests were added.
