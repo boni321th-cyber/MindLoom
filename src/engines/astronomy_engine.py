@@ -12,7 +12,8 @@ _YEAR = 365.25 * 86400.0
 def _kepler_period(p):
     try:
         a, mass = p["semi_major_axis_au"], p["central_mass_solar"]
-        if isinstance(a, bool) or isinstance(mass, bool):
+        if (isinstance(a, bool) or not isinstance(a, (int, float))
+                or isinstance(mass, bool) or not isinstance(mass, (int, float))):
             raise ValueError
         a, mass = float(a), float(mass)
         if not math.isfinite(a) or not math.isfinite(mass) or a <= 0 or mass <= 0:
