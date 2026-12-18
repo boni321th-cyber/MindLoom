@@ -1,3 +1,4 @@
+import math
 """Strict numeric JSON contracts for Statistics and probability operations."""
 import unittest
 
