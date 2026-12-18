@@ -581,5 +581,281 @@ if len([name for name in vars(EngineRegression1000Tests) if name.startswith("tes
     raise RuntimeError("expected exactly 1,000 separately discoverable regression methods")
 
 
+# ---------------------------------------------------------------------------
+# Second 1,000-case batch: 20 additional registered capabilities, 50 cases each.
+# ---------------------------------------------------------------------------
+from datetime import date, timedelta
+
+EXPECTED_CASES_2000 = 20 * 50
+
+
+class EngineRegression2000Tests(unittest.TestCase):
+    def setUp(self):
+        self.core = GlobalCore()
+
+
+def _register_2000(name, subject, capability, payload, verify):
+    method_name = "test_" + name
+    if hasattr(EngineRegression2000Tests, method_name):
+        raise RuntimeError("duplicate generated test: " + method_name)
+    def test(self):
+        response = self.core.route(subject, capability, payload)
+        self.assertTrue(response.get("ok"), response)
+        self.assertEqual(response.get("status"), "executed")
+        result = response.get("result")
+        self.assertTrue(result.get("ok"), (subject, capability, payload, result))
+        verify(self, result)
+    test.__name__ = method_name
+    setattr(EngineRegression2000Tests, method_name, test)
+
+
+# 01 cash conversion cycle
+for i in range(50):
+    period, sales, cogs = 300+i, 1000+17*i, 500+11*i
+    ar, inventory, ap = 100+3*i, 80+2*i, 60+i
+    dso, dio, dpo = ar/sales*period, inventory/cogs*period, ap/cogs*period
+    payload = {"period_days":period,"net_credit_sales":sales,"cost_of_goods_sold":cogs,
+               "average_receivables":ar,"average_inventory":inventory,"average_payables":ap}
+    def verify(t,r,dso=dso,dio=dio,dpo=dpo):
+        t.assertAlmostEqual(r["days_sales_outstanding"],dso,places=10)
+        t.assertAlmostEqual(r["days_inventory_outstanding"],dio,places=10)
+        t.assertAlmostEqual(r["days_payables_outstanding"],dpo,places=10)
+        t.assertAlmostEqual(r["cash_conversion_cycle_days"],dso+dio-dpo,places=9)
+    _register_2000(f"accounting_cash_cycle_{i:03}","accounting_finance","cash_conversion_cycle",payload,verify)
+
+# 02 WCAG contrast, independent sRGB oracle and symmetry
+for i in range(50):
+    channel=(i*5)%256
+    fg=f"#{channel:02X}{channel:02X}{channel:02X}"
+    c=channel/255
+    linear=c/12.92 if c<=0.04045 else ((c+0.055)/1.055)**2.4
+    expected=1.05/(linear+0.05)
+    payload={"foreground":fg,"background":"#FFFFFF"}
+    def verify(t,r,expected=expected,fg=fg):
+        t.assertAlmostEqual(r["contrast_ratio"],expected,places=4)
+        reverse=t.core.route("arts_design","color_contrast",{"foreground":"#FFFFFF","background":fg})
+        t.assertTrue(reverse["result"]["ok"],reverse)
+        t.assertAlmostEqual(reverse["result"]["contrast_ratio"],r["contrast_ratio"],places=4)
+    _register_2000(f"design_wcag_{i:03}","arts_design","color_contrast",payload,verify)
+
+# 03 HSL harmony output validity and hue bounds
+for i in range(50):
+    color=f"#{(17*i+13)%256:02X}{(29*i+71)%256:02X}{(43*i+101)%256:02X}"
+    payload={"color":color.lower()}
+    def verify(t,r,color=color):
+        t.assertEqual(r["input"],color)
+        t.assertEqual([len(r["harmonies"][k]) for k in ("complementary","analogous","triadic")],[1,2,2])
+        for group in r["harmonies"].values():
+            for value in group:t.assertRegex(value,r"^#[0-9A-F]{6}$")
+        t.assertGreaterEqual(r["hsl"]["hue_degrees"],0)
+        t.assertLess(r["hsl"]["hue_degrees"],360)
+    _register_2000(f"design_hsl_{i:03}","arts_design","hsl_color_harmony",payload,verify)
+
+# 04 palette audit accounting
+for i in range(50):
+    colors=[f"#{(i*3+j*37)%256:02X}{(i*7+j*19)%256:02X}{(i*11+j*13)%256:02X}" for j in range(1,6)]
+    payload={"foregrounds":colors,"background":"#FFFFFF"}
+    def verify(t,r,colors=colors):
+        t.assertEqual(len(r["results"]),len(colors))
+        t.assertEqual(r["passing_aa_normal_text"],sum(x["wcag_aa_normal_text"] for x in r["results"]))
+        t.assertEqual([x["foreground"] for x in r["results"]],colors)
+        t.assertTrue(all(math.isfinite(x["contrast_ratio"]) for x in r["results"]))
+    _register_2000(f"design_palette_{i:03}","arts_design","palette_contrast_audit",payload,verify)
+
+# 05 unit economics identities
+for i in range(50):
+    spend,customers=1000+23*i,10+i
+    revenue,variable,churn=100+2*i,40+i,0.02+(i%10)*0.01
+    cac,contribution=spend/customers,revenue-variable
+    ltv,payback=contribution/churn,(spend/customers)/contribution
+    payload={"acquisition_spend":spend,"new_customers":customers,
+             "monthly_revenue_per_customer":revenue,"monthly_variable_cost_per_customer":variable,
+             "monthly_customer_churn_rate":churn}
+    def verify(t,r,cac=cac,contribution=contribution,ltv=ltv,payback=payback):
+        t.assertAlmostEqual(r["customer_acquisition_cost"],cac,places=10)
+        t.assertAlmostEqual(r["monthly_contribution_per_customer"],contribution,places=10)
+        t.assertAlmostEqual(r["simple_steady_state_ltv"],ltv,places=9)
+        t.assertAlmostEqual(r["payback_months"],payback,places=10)
+    _register_2000(f"business_unit_economics_{i:03}","business_management","unit_economics",payload,verify)
+
+# 06 inventory turnover
+for i in range(50):
+    opening,closing,cogs,period=100+7*i,140+9*i,700+31*i,300+i
+    average=(opening+closing)/2;turnover=cogs/average;days=period/turnover
+    payload={"opening_inventory":opening,"closing_inventory":closing,"cost_of_goods_sold":cogs,"period_days":period}
+    def verify(t,r,average=average,turnover=turnover,days=days):
+        t.assertAlmostEqual(r["average_inventory"],average,places=10)
+        t.assertAlmostEqual(r["inventory_turnover"],turnover,places=10)
+        t.assertAlmostEqual(r["days_inventory_outstanding"],days,places=9)
+    _register_2000(f"business_inventory_{i:03}","business_management","inventory_turnover",payload,verify)
+
+# 07 session-RPE training load
+for i in range(50):
+    sessions=[{"duration_minutes":20+i+j*5,"session_rpe":2+(i+j)%9} for j in range(1,5)]
+    loads=[x["duration_minutes"]*x["session_rpe"] for x in sessions]
+    def verify(t,r,sessions=sessions,loads=loads):
+        t.assertEqual(r["session_count"],len(sessions))
+        t.assertEqual([x["load_arbitrary_units"] for x in r["sessions"]],loads)
+        t.assertEqual(r["total_session_load_arbitrary_units"],sum(loads))
+    _register_2000(f"sports_session_{i:03}","health_sports_science","session_training_load",{"sessions":sessions},verify)
+
+# 08 seven-day training load
+for i in range(50):
+    values=[10+i,15+2*i,8+i,20+3*i,12+2*i,5+i,9+2*i]
+    mean=sum(values)/7;sd=math.sqrt(sum((x-mean)**2 for x in values)/7);monotony=mean/sd
+    def verify(t,r,values=values,mean=mean,sd=sd,monotony=monotony):
+        t.assertEqual(r["daily_loads"],values)
+        t.assertEqual(r["weekly_load"],sum(values))
+        t.assertAlmostEqual(r["mean_daily_load"],mean,places=10)
+        t.assertAlmostEqual(r["population_standard_deviation"],sd,places=10)
+        t.assertAlmostEqual(r["training_monotony"],monotony,places=10)
+        t.assertAlmostEqual(r["training_strain"],sum(values)*monotony,places=9)
+    _register_2000(f"sports_weekly_{i:03}","health_sports_science","weekly_training_load_summary",{"daily_loads":values},verify)
+
+# 09 chronology sorting and stable duplicate ordering
+for i in range(50):
+    dates=[date(2000+i,1,3),date(2000+i,1,1),date(2000+i,1,3),date(2000+i,1,2)]
+    events=[{"label":f"event-{j}","date":d.isoformat(),"source":f"source-{j}"} for j,d in enumerate(dates)]
+    def verify(t,r,dates=dates):
+        t.assertEqual([x["date"] for x in r["events"]],sorted(d.isoformat() for d in dates))
+        t.assertEqual(r["duplicate_dates"],[dates[0].isoformat()])
+        t.assertEqual([x["label"] for x in r["events"] if x["date"]==dates[0].isoformat()],["event-0","event-2"])
+    _register_2000(f"history_chronology_{i:03}","history","chronology_audit",{"events":events},verify)
+
+# 10 Gregorian timeline interval
+for i in range(50):
+    start=date(1990+i,1,1);end=start+timedelta(days=100+i*7);days=(end-start).days
+    payload={"start_date":start.isoformat(),"end_date":end.isoformat()}
+    def verify(t,r,start=start,end=end,days=days):
+        t.assertEqual(r["elapsed_days"],days)
+        t.assertAlmostEqual(r["elapsed_weeks"],days/7,places=12)
+        t.assertEqual(r["inclusive_calendar_days"],days+1)
+        t.assertEqual(r["start_date"],start.isoformat())
+    _register_2000(f"history_interval_{i:03}","history","timeline_interval_analysis",payload,verify)
+
+# 11 legal citation field preservation
+for i in range(50):
+    year=str(1970+i)
+    payload={"jurisdiction":f"Jurisdiction-{i}","court":f"Court-{i}","year":year,
+             "case_name":f"Example v Respondent {i}","neutral_citation":f"[{year}] TEST {i+1}"}
+    def verify(t,r,payload=payload):
+        for key,value in payload.items():t.assertEqual(r["citation_record"][key],value)
+        t.assertEqual(r["completeness"],"minimum_fields_present")
+    _register_2000(f"law_citation_{i:03}","law","legal_citation_completeness",payload,verify)
+
+# 12 IRAC exact section and word count
+for i in range(50):
+    payload={"issue":f"Issue number {i}?","rule":f"Rule source section {i}.",
+             "application":f"Apply facts carefully number {i}.","conclusion":f"Conclusion number {i}."}
+    counts={k:len(v.split()) for k,v in payload.items()}
+    def verify(t,r,payload=payload,counts=counts):
+        t.assertEqual(r["structure"],payload)
+        t.assertEqual(r["word_counts"],counts)
+        t.assertEqual(r["total_words"],sum(counts.values()))
+    _register_2000(f"law_irac_{i:03}","law","irac_structure_check",payload,verify)
+
+# 13 argument structure preservation
+for i in range(50):
+    payload={"premises":[f"Premise one {i}.",f"Premise two {i}."],
+             "conclusion":f"Conclusion {i}.","inferential_link":f"Because the premises support conclusion {i}."}
+    def verify(t,r,payload=payload):
+        for key in ("premises","conclusion","inferential_link"):t.assertEqual(r[key],payload[key])
+        t.assertEqual(r["premise_count"],2)
+        t.assertTrue(r["structure_complete"])
+    _register_2000(f"philosophy_argument_structure_{i:03}","philosophy_ethics","argument_structure",payload,verify)
+
+# 14 truth table independently evaluate AND and implication
+for i in range(50):
+    expression="A AND B" if i%2==0 else "A -> B"
+    def verify(t,r,expression=expression):
+        t.assertEqual(len(r["rows"]),4)
+        for row in r["rows"]:
+            expected=(row["A"] and row["B"]) if expression=="A AND B" else ((not row["A"]) or row["B"])
+            t.assertEqual(row["result"],expected)
+        t.assertEqual(r["classification"],"contingency")
+    _register_2000(f"philosophy_truth_table_{i:03}","philosophy_ethics","propositional_truth_table",{"expression":expression},verify)
+
+# 15 modus ponens vs affirming-the-consequent counterexample
+for i in range(50):
+    valid=i%2==0
+    payload={"premises":["A -> B","A"] if valid else ["A -> B","B"],"conclusion":"B" if valid else "A"}
+    def verify(t,r,valid=valid):
+        t.assertEqual(r["valid"],valid)
+        t.assertEqual(r["classification"],"valid" if valid else "invalid")
+        if valid:t.assertEqual(r["counterexamples"],[])
+        else:t.assertTrue(any(x["premises"]==[True,True] and x["conclusion"] is False for x in r["counterexamples"]))
+    _register_2000(f"philosophy_validity_{i:03}","philosophy_ethics","propositional_argument_validity",payload,verify)
+
+# 16 D'Hondt seat conservation and valid allocation trace
+for i in range(50):
+    parties=[{"name":"A","votes":100+3*i},{"name":"B","votes":70+2*i},{"name":"C","votes":30+i}]
+    seats=5+i%20
+    def verify(t,r,parties=parties,seats=seats):
+        t.assertEqual(sum(x["seats"] for x in r["results"]),seats)
+        t.assertEqual(len(r["allocation_order"]),seats)
+        t.assertTrue(all(x["party"] in {p["name"] for p in parties} for x in r["allocation_order"]))
+        t.assertTrue(all(x["quotient"]["denominator"]>=1 for x in r["allocation_order"]))
+    _register_2000(f"politics_dhondt_{i:03}","political_science","dhondt_seat_allocation",{"parties":parties,"seats":seats},verify)
+
+# 17 Hamilton largest remainder quota bounds and conservation
+for i in range(50):
+    parties=[{"name":"A","votes":101+3*i},{"name":"B","votes":63+2*i},{"name":"C","votes":37+i}]
+    seats=7+i%25;total=sum(x["votes"] for x in parties)
+    def verify(t,r,parties=parties,seats=seats,total=total):
+        t.assertEqual(sum(x["seats"] for x in r["results"]),seats)
+        t.assertEqual(r["total_votes"],total)
+        for row in r["results"]:
+            quota=row["votes"]*seats/total
+            t.assertIn(row["seats"],{math.floor(quota),math.ceil(quota)})
+    _register_2000(f"politics_hamilton_{i:03}","political_science","largest_remainder_allocation",{"parties":parties,"seats":seats},verify)
+
+# 18 Likert reverse coding and missing response accounting
+for i in range(50):
+    raw=[1+i%5,2+i%4,3+i%3,4+i%2]
+    items=[{"label":f"item-{j}","response":v,"reverse":j%2==1} for j,v in enumerate(raw)]
+    items.append({"label":"missing","response":None,"reverse":False})
+    scores=[6-v if j%2==1 else v for j,v in enumerate(raw)]
+    def verify(t,r,raw=raw,scores=scores):
+        t.assertEqual(r["answered_items"],len(raw));t.assertEqual(r["missing_items"],1)
+        t.assertEqual([x["score"] for x in r["scored_items"]],scores)
+        t.assertEqual(r["total_score"],sum(scores))
+        t.assertAlmostEqual(r["mean_score"],sum(scores)/len(scores),places=12)
+    _register_2000(f"psychology_likert_{i:03}","psychology","likert_scale_score",{"items":items},verify)
+
+# 19 Cronbach alpha invariant under global positive scaling
+for i in range(50):
+    factor=0.5+i*0.25
+    base=[[1,1],[2,3],[3,2],[4,5],[5,4],[6,7]]
+    matrix=[[v*factor for v in row] for row in base]
+    def verify(t,r,base=base,factor=factor):
+        original=t.core.route("psychology","cronbach_alpha",{"responses":base})
+        t.assertTrue(original["ok"] and original["result"]["ok"],original)
+        t.assertAlmostEqual(r["cronbach_alpha"],original["result"]["cronbach_alpha"],places=10)
+        t.assertEqual(r["respondent_count"],len(base));t.assertEqual(r["item_count"],2)
+        for actual,expected in zip(r["item_variances"],original["result"]["item_variances"]):
+            t.assertAlmostEqual(actual,expected*factor**2,delta=max(1e-10,abs(actual)*1e-10))
+    _register_2000(f"psychology_cronbach_scale_{i:03}","psychology","cronbach_alpha",{"responses":matrix},verify)
+
+# 20 categorical crosstab cell-count and row-percentage conservation
+for i in range(50):
+    records=[]
+    for ri,row in enumerate(("A","B","C")):
+        for ci,col in enumerate(("X","Y")):
+            count=1+(i+ri*2+ci*3)%7
+            records.extend({"group":row,"choice":col} for _ in range(count))
+    def verify(t,r,records=records):
+        t.assertEqual(r["total_records"],len(records))
+        for row in r["rows"]:
+            selected=[x for x in records if x["group"]==row["category"]]
+            t.assertEqual(row["count"],len(selected))
+            t.assertEqual(sum(row["cells"].values()),len(selected))
+            t.assertAlmostEqual(sum(row["row_percentages"].values()),100,places=3)
+    _register_2000(f"sociology_crosstab_{i:03}","sociology_anthropology","categorical_crosstab",{"records":records,"row_field":"group","column_field":"choice"},verify)
+
+
+if len([name for name in vars(EngineRegression2000Tests) if name.startswith("test_")]) != EXPECTED_CASES_2000:
+    raise RuntimeError("expected exactly 1,000 second-batch test methods")
+
+
 if __name__ == "__main__":
     unittest.main()
