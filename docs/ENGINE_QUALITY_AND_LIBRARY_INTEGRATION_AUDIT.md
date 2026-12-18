@@ -21,7 +21,7 @@ No hardcoded chapter catalogue or sample curriculum was found in the subject-eng
 | Domain | Verified code path | Current gap |
 |---|---|---|
 | Mathematics | `SymbolicMathExecutor` imports SymPy for bounded polynomial solving | NumPy, SciPy and Z3 are candidates, not all integrated |
-| Physics | Local bounded Python calculations for projectile motion, kinematics and work/energy | Pint and Pymunk are listed but not wired into PhysicsEngine |
+| Physics | Local bounded mechanics calculations plus a Pint-backed `unit_conversion` capability added in this branch | Pint is wired and CI-tested; Pymunk remains an unintegrated simulation candidate |
 | Chemistry | RDKit SMILES descriptors; ChemPy balancing with SymPy fallback; Cantera equilibrium | Needs broader reference/validation tests and native-worker checks |
 | Biology | Biopython-backed sequence operations added in this branch, with standard-library fallback | scikit-bio and Biotite remain unintegrated candidates |
 | Statistics | SciPy distributions and hypothesis tests; standard-library descriptive calculations | A standalone one-sample t-test overlaps with the one-sample branch of `hypothesis_test`; consolidate computation without breaking either capability contract |
