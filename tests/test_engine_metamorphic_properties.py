@@ -199,7 +199,7 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
         radius = 6_371_008.8
         rectangles = [
             (0, 0, 1, 1),
-            (-20, 170, 10, 179),
+            (-20, 170, 10, -179),
             (70, -45, 80, 45),
             (-75, 20, -60, 100),
         ]
@@ -212,7 +212,7 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
                     ],
                 })
                 expected = (
-                    math.radians(east - west) * radius**2
+                    math.radians((east - west + 180) % 360 - 180) * radius**2
                     * (math.sin(math.radians(north)) - math.sin(math.radians(south)))
                 )
                 self.assertTrue(math.isclose(
