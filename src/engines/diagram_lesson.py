@@ -246,10 +246,21 @@ def generate_spec(topic, level, ai, use_cache=True):
     topic = topic.strip()
     key = hashlib.sha256((topic.casefold() + "|" + level).encode("utf-8")).hexdigest()
     path = _CACHE / f"diag_{key}.json"
-    if use_cache and path.exists():
+    cache_safe = use_cache and not _CACHE.is_symlink()
+    if cache_safe and path.is_symlink():
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+            path.unlink()
+        except OSError:
+            cache_safe = False
+    if cache_safe and path.is_file():
+        try:
+            with path.open("rb") as cache_file:
+                cached_bytes = cache_file.read(128 * 1024 + 1)
+            if cached_bytes and len(cached_bytes) <= 128 * 1024:
+                cached = validate(json.loads(cached_bytes.decode("utf-8")))
+                cached["warnings"] = []
+                return cached
+        except (OSError, UnicodeError, ValueError, TypeError, json.JSONDecodeError):
             pass
     if ai is None or getattr(ai, "client", None) is None:
         raise RuntimeError("Groq client not available (check GROQ_API_KEY)")
@@ -284,8 +295,17 @@ def generate_spec(topic, level, ai, use_cache=True):
                             ". Fix them (add missing main pathways, correct directions, substances and terms) and return the corrected full JSON object only."}]
     if best is None:
         raise RuntimeError("could not produce a valid diagram spec: " + last)
-    _CACHE.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
+    if cache_safe:
+        try:
+            _CACHE.mkdir(parents=True, exist_ok=True)
+            if not _CACHE.is_symlink():
+                temporary = path.with_suffix(".tmp")
+                if temporary.is_symlink():
+                    temporary.unlink()
+                temporary.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
+                temporary.replace(path)
+        except OSError:
+            pass
     return best
 
 
