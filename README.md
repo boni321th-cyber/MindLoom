@@ -1314,3 +1314,10 @@ not mean the Vercel production deployment is live.
 - One-sample t-test sample standard deviation now scales deviations before squaring, avoiding avoidable intermediate overflow.
 - Cohen's d uses scaled mean terms; non-finite outputs continue to fail closed.
 - No new tests were added for this change, per the requested workflow; CI validation is pending.
+
+
+### Shared knowledge ingestion resource limits (2026-12-18)
+
+- Added per-batch (5M characters), per-engine passage-count (10,000), and per-engine stored-text (50M characters) limits to prevent unbounded in-memory growth across repeated ingestion calls.
+- PDF extracted-page batches are bounded before staging; these process-local limits do not replace persistent storage or tenant/deployment quotas.
+- No new tests were added, per instruction. Details: `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
