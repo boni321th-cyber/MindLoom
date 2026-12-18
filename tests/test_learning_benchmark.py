@@ -62,9 +62,9 @@ class LearningBenchmarkRubricTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported_level"):
             assess_lesson_structure(lesson(6), "expert")
 
-    def test_human_rubric_has_ten_unscored_dimensions(self):
+    def test_human_rubric_has_sixteen_unscored_dimensions(self):
         rubric = human_review_template()
-        self.assertEqual(len(rubric["scores_0_to_4"]), 10)
+        self.assertEqual(len(rubric["scores_0_to_4"]), 16)
         self.assertTrue(all(value is None for value in rubric["scores_0_to_4"].values()))
 
 
