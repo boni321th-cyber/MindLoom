@@ -1,6 +1,7 @@
 """Unified Chemistry engine with optional, lazy scientific-library adapters."""
 from __future__ import annotations
 from typing import Any
+from functools import lru_cache
 import math
 import re
 from src.engines.demand_driven_subject_engine import CapabilitySpec
@@ -18,6 +19,21 @@ def _rdkit(p:dict[str,Any])->dict[str,Any]:
         return {"ok":True,"canonical_smiles":Chem.MolToSmiles(mol),"formula":rdMolDescriptors.CalcMolFormula(mol),"molar_mass_g_mol":Descriptors.MolWt(mol),"atom_count":mol.GetNumAtoms(),"bond_count":mol.GetNumBonds(),"tool":"RDKit"}
     except ImportError as exc: return {"ok":False,"error":"rdkit_unavailable","detail":type(exc).__name__}
     except Exception as exc: return {"ok":False,"error":"rdkit_runtime_error","detail":type(exc).__name__}
+@lru_cache(maxsize=1)
+def _periodic_table_elements():
+    from periodictable import elements
+    return elements
+
+
+@lru_cache(maxsize=128)
+def _is_known_element_symbol(symbol: str) -> bool:
+    try:
+        _periodic_table_elements().symbol(symbol)
+        return True
+    except ValueError:
+        return False
+
+
 def _parse_formula(formula: str) -> dict[str, int]:
     """Parse a molecular formula with nested () or [] groups and integer subscripts."""
     value = str(formula or "").strip()
@@ -52,6 +68,8 @@ def _parse_formula(formula: str) -> dict[str, int]:
             if index < len(value) and value[index].islower():
                 element += value[index]
                 index += 1
+            if not _is_known_element_symbol(element):
+                raise ValueError(f"unknown_element_symbol:{element}")
             multiplier = number()
             counts[element] = counts.get(element, 0) + multiplier
         if closing:
@@ -125,6 +143,10 @@ def _chempy(p:dict[str,Any])->dict[str,Any]:
             if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
                 or not left_values or not right_values or len(left_values) + len(right_values) > 24):
                 raise ValueError("invalid_reaction_size")
+            # Validate every element against the maintained periodic table before
+            # either ChemPy or the SymPy fallback is allowed to balance the input.
+            for formula in (*left_values, *right_values):
+                _parse_formula(str(formula).strip())
             left=set(str(item).strip() for item in left_values)
             right=set(str(item).strip() for item in right_values)
             if "" in left or "" in right or len(left) != len(left_values) or len(right) != len(right_values):
