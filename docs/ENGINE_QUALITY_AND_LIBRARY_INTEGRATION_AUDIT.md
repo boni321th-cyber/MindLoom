@@ -681,3 +681,7 @@ Source review found that base conversion stringified arbitrary numeral payloads 
 ## Chemistry formula character-set hardening (2026-12-18)
 
 The formula parser used Unicode-aware character predicates for element capitalization and numeric subscripts. That allowed non-ASCII lookalike characters and digit classes to reach a grammar intended for conventional ASCII element symbols. Formula input is now rejected unless it is ASCII before parsing, keeping formula grammar deterministic across Python/platform locales and avoiding downstream parser disagreement. No tests were added for this change, per the user's instruction; CI validation is pending.
+
+## Statistics t-test effect-size stability (2026-12-18)
+
+A source review found that the one-sample t-test recomputed sample standard deviation by directly squaring raw deviations, despite the descriptive-statistics path already using scaled variance. This could overflow for large finite samples and incorrectly fail the effect-size calculation. The t-test now normalizes deviations before squaring and computes Cohen's d using scaled mean terms to avoid an unnecessary subtraction overflow. Non-finite derived results remain rejected. No tests were added for this change, per the user's instruction; CI validation is pending.
