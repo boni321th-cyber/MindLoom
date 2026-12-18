@@ -1286,3 +1286,11 @@ not mean the Vercel production deployment is live.
 - DNA sequence normalization now rejects non-ASCII input before case conversion, preventing Unicode lookalikes or case-expanding characters from being silently accepted as IUPAC symbols.
 - Raw sequence payloads are bounded before whitespace normalization to limit avoidable preprocessing work.
 - Added regression tests for Unicode lookalikes and oversized whitespace-only payloads; see `tests/test_biology_engine.py` and `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### Economics engine numerical hardening (2026-12-18)
+
+- Rejects numeric-string and boolean economic measurements instead of silently coercing them.
+- Rejects overflowed demand/supply equilibrium intermediates and uses overflow-safe midpoint averages for arc elasticity.
+- Converts oversized integer inputs into structured validation failures; five regression tests added in `tests/test_economics_engine.py`.
+- Details and limitations are recorded in `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
