@@ -110,3 +110,7 @@ workspace, sign-out clears student progress, and an API-verified 401 clears the
 stale local Supabase session; a 403 permission denial does not sign the student
 out. This behaviour is covered by the frontend production build, while actual
 browser/device sign-in still needs deployed Supabase configuration.
+
+## Business unit-economics input validation (2026-12-18)
+
+A focused audit found that customer acquisition cost accepted fractional `new_customers` values, even though the field represents a count of distinct customers. The Business & Management capability now requires a positive whole-number customer count (integer-valued JSON numbers remain valid) before calculating CAC, LTV:CAC and payback. A regression case verifies that a fractional count is rejected with an explicit validation error. This is input-contract hardening, not a financial forecast or investment recommendation.
