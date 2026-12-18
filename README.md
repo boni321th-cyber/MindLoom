@@ -1405,3 +1405,6 @@ not mean the Vercel production deployment is live.
 
 
 - Statistics edge case: descriptive median now uses an overflow-safe midpoint for extreme finite observations instead of the standard-library sum-then-divide path.
+
+
+- Lesson delivery now caps each generated audio file at 8 MiB before base64 encoding and renders dynamic chemistry table content via safe DOM text nodes rather than HTML concatenation.
