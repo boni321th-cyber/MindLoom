@@ -622,3 +622,16 @@ checks all reported units for finite, positive values. Regression tests cover
 a very large but representable orbital period and the inverse-square-root
 central-mass scaling law. This is one confirmed defect class fixed, not a
 claim that the complete 1,000-review audit is finished.
+
+
+## Knowledge review-state integrity follow-up (2026-12-18)
+
+A review-path audit found two integrity defects in the persistent SQLite
+knowledge store. First, Python truthiness allowed values such as the string
+`"false"` to be interpreted as an approval decision. Second, a repeated review
+could update the document-level status even when no chunks remained pending,
+leaving document and chunk review states inconsistent. The review method now
+requires a literal boolean decision and bounded text provenance, and it refuses
+to mutate a document when no pending chunks remain. Regression tests cover
+malformed decisions, successful approval, repeated contradictory decisions,
+and retrieval remaining consistent with the original chunk review state.
