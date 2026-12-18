@@ -471,3 +471,8 @@ The suite now adds 50 independently discoverable scenarios for each of 20 more r
 - Cronbach alpha previously calculated raw sums and squared deviations directly. The calculation now normalizes the response matrix before calculating variances and alpha, then verifies that the variance fields required by the public output contract remain finite in original units. It fails closed rather than returning non-finite results when those fields cannot be represented.
 
 Focused regression tests cover extreme finite z-scores, positive-scale invariance and large-scale Cronbach alpha. The 1,000 generated scenarios test independent equations, truth tables, conservation identities, sorting stability and scale invariance. They are software regression tests, not a substitute for expert curriculum review, domain validation or measured student learning outcomes.
+
+
+## Biology IUPAC nucleotide alphabet correction (2026-12-18)
+
+The previous DNA sequence adapter rejected valid IUPAC ambiguity symbols other than N. It now accepts the full standard DNA alphabet A/C/G/T plus R/Y/S/W/K/M/B/D/H/V/N. Complement and reverse-complement preserve ambiguity semantics, including in the dependency-free fallback. GC percentage uses only canonical A/C/G/T observations as its denominator; all IUPAC ambiguity symbols are counted as ambiguous and excluded from that denominator. Regression cases cover the full-alphabet complement involution, mixed known/ambiguous GC calculation and all-ambiguous undefined GC. This does not add sequence alignment, variant calling, protein translation or clinical genomics.
