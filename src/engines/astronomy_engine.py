@@ -18,11 +18,22 @@ def _kepler_period(p):
         a, mass = float(a), float(mass)
         if not math.isfinite(a) or not math.isfinite(mass) or a <= 0 or mass <= 0:
             raise ValueError
-        period = 2 * math.pi * math.sqrt((a * _AU) ** 3 / (_G * mass * _SOLAR_MASS))
-        if not math.isfinite(period) or period <= 0:
+        # Evaluate Kepler's third law in log space. The direct a**3 / M
+        # expression can overflow in an intermediate even when the final
+        # period is representable (for example a=1e100 AU, M=1 solar mass).
+        log_period = (
+            math.log(2 * math.pi)
+            + 1.5 * (math.log(a) + math.log(_AU))
+            - 0.5 * (math.log(_G) + math.log(mass) + math.log(_SOLAR_MASS))
+        )
+        period = math.exp(log_period)
+        period_days = period / 86400.0
+        period_years = period / _YEAR
+        if not all(math.isfinite(value) and value > 0
+                   for value in (period, period_days, period_years)):
             raise ValueError
-        return {"ok": True, "orbital_period_seconds": period, "orbital_period_days": period / 86400,
-                "orbital_period_years": period / _YEAR,
+        return {"ok": True, "orbital_period_seconds": period, "orbital_period_days": period_days,
+                "orbital_period_years": period_years,
                 "model": "Newtonian two-body Kepler period; orbit assumed bound and semi-major axis supplied"}
     except (KeyError, TypeError, ValueError, OverflowError):
         return {"ok": False, "error": "invalid_semi_major_axis_or_central_mass"}
