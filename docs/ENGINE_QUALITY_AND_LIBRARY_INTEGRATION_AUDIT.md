@@ -673,3 +673,7 @@ A second-pass input-boundary audit found that Unicode case conversion could expa
 ## Economics input and numerical-stability hardening (2026-12-18)
 
 A review of linear demand/supply and midpoint price-elasticity calculations found three defects: numeric strings were silently coerced into economic measurements; adding two finite large supply slopes could overflow and incorrectly produce a zero equilibrium price; and midpoint averages could overflow before division. The engine now requires actual numeric (non-boolean) inputs, rejects non-finite equilibrium intermediates, computes midpoint averages with half-sums, and catches integer-to-float overflow as a structured validation failure. Five independent regression tests cover these cases. Extreme cases whose required intermediate is not representable are rejected rather than returning misleading output.
+
+## ICT input-boundary correction (2026-12-18)
+
+Source review found that base conversion stringified arbitrary numeral payloads and Boolean truth-table generation stringified arbitrary operator payloads. This could convert malformed objects or booleans into apparently valid input instead of rejecting the request. The conversion capability now requires a text numeral, accepts only string/integer base identifiers (excluding booleans), bounds base identifier length, and retains the supported-base allowlist. The truth-table capability now requires a text operator. No tests were added for this change, per the user's instruction; validation is pending the existing CI workflow.
