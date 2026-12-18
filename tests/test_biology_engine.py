@@ -59,6 +59,20 @@ class BiologyEngineTests(unittest.TestCase):
         self.assertEqual(plain["gc_percent_of_known_bases"],
                          formatted["gc_percent_of_known_bases"])
 
+    def test_rejects_unicode_that_uppercases_into_valid_iupac_letters(self):
+        # Unicode long-s uppercases to S, while sharp-s uppercases to SS.
+        # Neither is a valid ASCII nucleotide symbol in raw input.
+        for sequence in ("AſC", "AßC", "AKC"):
+            with self.subTest(sequence=sequence):
+                response = self.engine.execute("dna_sequence_analysis", {"sequence": sequence})
+                self.assertFalse(response["ok"], response)
+                self.assertEqual(response["result"]["error"], "sequence_contains_invalid_bases")
+
+    def test_rejects_oversized_raw_input_before_normalizing_whitespace(self):
+        response = self.engine.execute("dna_sequence_analysis", {"sequence": " " * 4_000_001})
+        self.assertFalse(response["ok"], response)
+        self.assertEqual(response["result"]["error"], "sequence_input_too_large")
+
     def test_rejects_non_text_empty_oversized_and_invalid_alphabet(self):
         for sequence in (None, 123, True, {}, "", "ACGTZ", "ACGT-ACGT"):
             with self.subTest(sequence=sequence):
