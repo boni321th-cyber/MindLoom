@@ -241,12 +241,16 @@ class RAGKnowledgeBase:
                 "chunks_added": len(rows), "status": "pending_review",
                 "auto_approved": False, "sha256": digest}
 
-    def pending_documents(self) -> list[dict[str, Any]]:
+    def pending_documents(self, limit: int = 50) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            return []
+        limit = max(1, min(limit, 200))
         with self._session() as db:
             rows = db.execute("""SELECT d.document_id,d.filename,d.title,d.subject,d.sha256,
                 d.uploaded_at,COUNT(c.chunk_id) AS chunk_count
                 FROM documents d LEFT JOIN chunks c ON c.document_id=d.document_id
-                WHERE d.status='pending_review' GROUP BY d.document_id ORDER BY d.uploaded_at DESC""").fetchall()
+                WHERE d.status='pending_review' GROUP BY d.document_id
+                ORDER BY d.uploaded_at DESC LIMIT ?""", (limit,)).fetchall()
         return [dict(row) for row in rows]
 
     def pending_chunks(self, document_id: str, limit: int = 10) -> list[dict[str, Any]]:
