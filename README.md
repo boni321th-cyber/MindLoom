@@ -1415,3 +1415,9 @@ not mean the Vercel production deployment is live.
 - **LessonPlayer audio lifecycle:** Removed a redundant per-step AudioContext.decodeAudioData() pass that duplicated the MP3 in memory and could leave an AudioContext open when decoding failed. The existing media element duration/loadedmetadata path already drives synchronized writing progress, so narration playback no longer needs a second decoder or per-step context allocation.
 
 - **Voice cache size guard:** Generated narration and cache hits are now limited to the same 8 MiB per-file ceiling enforced by lesson delivery. Oversized provider output is rejected before it enters the cache; stale empty/oversized cache entries are removed, and symlink cache entries are not trusted.
+
+### Physics work/energy numerical stability (2026-12-18)
+
+- Work and kinetic-energy products now combine floating-point mantissas/exponents before materializing the final product. This avoids avoidable intermediate overflow when the final result remains representable (for example, large force/displacement with a near-perpendicular force angle).
+- Final outputs still pass finite-result validation; genuinely unrepresentable results remain rejected.
+- No new test cases were added for this change; validation is delegated to the existing CI workflow.
