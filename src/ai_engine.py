@@ -208,34 +208,66 @@ _SUBJECT_GUIDE = {
 }
 
 def format_engine_context(execution: Any, max_chars: int = 6000) -> str:
-    """Return bounded, validated computation context for lesson generation."""
-    if not isinstance(execution, dict) or not isinstance(execution.get("executions"), list):
+    """Return bounded JSON-safe computation context without losing valid sibling results."""
+    if (not isinstance(execution, dict)
+            or not isinstance(execution.get("executions"), list)
+            or isinstance(max_chars, bool) or not isinstance(max_chars, int)
+            or max_chars < 256):
         return ""
-    accepted = []
-    for item in execution["executions"]:
+
+    accepted: list[dict[str, Any]] = []
+    used_chars = 2  # JSON array brackets
+    for item in execution["executions"][:20]:
         if not isinstance(item, dict) or item.get("ok") is not True:
             continue
         validation = item.get("validation")
-        if not isinstance(validation, dict) or validation.get("display_allowed") is not True:
-            continue
         result = item.get("result")
-        if not isinstance(result, dict):
+        if (not isinstance(validation, dict)
+                or validation.get("display_allowed") is not True
+                or not isinstance(result, dict)):
             continue
-        accepted.append({
-            "capability": str(item.get("name") or item.get("capability") or "subject_engine")[:100],
-            "subject": str(item.get("subject") or execution.get("subject") or "")[:80],
-            "release_status": str(item.get("release_status") or validation.get("release_decision") or "unknown")[:80],
-            "checks": [str(v)[:120] for v in validation.get("checks", [])[:20]] if isinstance(validation.get("checks"), list) else [],
-            "warning": str(validation.get("warning") or "")[:500],
+
+        raw_name = item.get("name", item.get("capability", "subject_engine"))
+        raw_subject = item.get("subject", execution.get("subject", ""))
+        raw_status = item.get("release_status", validation.get("release_decision", "unknown"))
+        raw_checks = validation.get("checks", [])
+        raw_warning = validation.get("warning", "")
+        # Metadata is descriptive, not a place to coerce arbitrary objects into text.
+        if (not isinstance(raw_name, str) or not isinstance(raw_subject, str)
+                or not isinstance(raw_status, str) or not isinstance(raw_warning, str)
+                or not isinstance(raw_checks, list)
+                or any(not isinstance(value, str) for value in raw_checks)):
+            continue
+
+        candidate = {
+            "capability": raw_name[:100],
+            "subject": raw_subject[:80],
+            "release_status": raw_status[:80],
+            "checks": [value[:120] for value in raw_checks[:20]],
+            "warning": raw_warning[:500],
             "result": result,
-        })
+        }
+        try:
+            encoded = json.dumps(
+                candidate, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            )
+        except (TypeError, ValueError, OverflowError, RecursionError):
+            # One malformed optional capability must not suppress valid sibling results.
+            continue
+        additional = len(encoded) + (1 if accepted else 0)
+        if used_chars + additional > max_chars:
+            continue
+        accepted.append(candidate)
+        used_chars += additional
+        if len(accepted) == 3:
+            break
+
     if not accepted:
         return ""
     try:
-        encoded = json.dumps(accepted[:3], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    except (TypeError, ValueError, OverflowError):
+        return json.dumps(accepted, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    except (TypeError, ValueError, OverflowError, RecursionError):
         return ""
-    return encoded if len(encoded) <= max_chars else ""
 
 _ODD = {"\u2010": "-", "\u2011": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ",
         "\u200b": "", "\u2060": "", "\ufeff": ""}
