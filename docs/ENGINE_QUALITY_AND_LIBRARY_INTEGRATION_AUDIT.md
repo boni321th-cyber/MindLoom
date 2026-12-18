@@ -528,3 +528,33 @@ The Statistics engine's Pearson calculation used raw squared deviations and `sqr
 ## Chemistry empty-group parsing correction (2026-12-18)
 
 The molecular-formula parser previously accepted empty nested groups, e.g. `H2()`, `H2[]` and `Ca(OH)2[]`, silently treating them as no-op syntax. The parser now rejects an empty group with `empty_formula_group`; regression tests verify malformed empty groups fail through the public reaction-balancing capability. The supported grammar remains nested parentheses/brackets and integer subscripts; hydrate dots, formal charge and isotope notation are not claimed as supported.
+
+
+## Engine quality improvement backlog and acceptance criteria (2026-12-18)
+
+This is the ordered engineering backlog for making subject engines more capable. It is deliberately capability-first: no chapter/topic-specific engines, hardcoded lesson banks, demo facts or placeholder handlers.
+
+1. **Subject-domain depth** — inventory each engine's real capability manifest; identify the highest-value gaps within the whole discipline; implement bounded, reusable capabilities rather than topic engines. Acceptance: every advertised capability has a real implementation, explicit inputs, limitations and direct tests.
+2. **Scientific and mathematical correctness** — verify formulas, assumptions, units, significant limits, conservation laws and edge conditions against independent references. Acceptance: independent-oracle and metamorphic tests, including boundary and adversarial inputs.
+3. **Numerical stability** — test extreme magnitudes, cancellation, underflow, overflow, precision loss and finite JSON output. Acceptance: scale/translation invariants where mathematically appropriate; fail closed when the requested result cannot be represented.
+4. **Reasoning depth** — support decomposition, evidence-backed explanation, alternative methods, proofs/derivations, uncertainty and counterexamples. Acceptance: evaluation rubrics test validity and completeness, not verbosity or output shape alone.
+5. **Real scientific-library adapters** — wire libraries into production capability paths, lazy-load optional dependencies, report the actual tool used and keep a documented fallback contract. Acceptance: adapter tests exercise both installed and unavailable paths; optional dependencies are tested in a deployment-like environment.
+6. **Teaching effectiveness** — explain prerequisites, intuition, worked steps, checks, common misconceptions, transfer and retrieval practice. Acceptance: subject experts score correctness and pedagogy independently; learner outcomes require a separate consented study.
+7. **Misconception diagnosis** — infer the likely conceptual error from a student's work and produce targeted corrective feedback. Acceptance: curated misconception cases include the error, evidence, correction and follow-up check; avoid unsupported diagnosis from insufficient evidence.
+8. **Problem-solving diversity** — offer valid alternative methods and compare when each is useful. Acceptance: independently verify equivalence of results and explain method assumptions/trade-offs.
+9. **Visual and simulation capability** — generate validated graphs, diagrams, symbolic steps and simulations from the same underlying result. Acceptance: numerical output and visual representation agree; browser rendering and mobile interaction are tested.
+10. **Assessment and adaptation** — assess reasoning, adapt difficulty using observed performance, and provide actionable feedback. Acceptance: tests cover partial credit, ambiguity, answer-equivalence and calibrated difficulty; avoid treating a single score as mastery.
+11. **Interdisciplinary transfer and applications** — connect disciplines when the relationship is substantive and useful. Acceptance: cross-discipline calculations preserve each domain's units, assumptions and provenance.
+12. **Output contracts and reliability** — standardize validation, error categories, provenance, limitations, serialization and graceful dependency failure. Acceptance: malformed inputs never become success; no NaN/Infinity leaks into JSON.
+13. **Voice, writing and board synchronization** — ensure narration and visual steps describe the same lesson state, including pause/resume and interruption. Acceptance: browser tests verify step identity, timing, pause/resume and mobile behavior.
+14. **Performance and scale** — profile real bottlenecks, bound expensive inputs, cache immutable resources, and test concurrency without weakening correctness. Acceptance: measured latency/memory budgets and load tests, not unsupported concurrency claims.
+15. **Maintainability and architecture** — remove only proven duplication, keep subject-local domain logic clear, and document shared capability contracts. Acceptance: compatibility tests protect public engine IDs and output schemas; every refactor has before/after test evidence.
+16. **Benchmark quality and governance** — combine deterministic tests, adversarial suites, independent subject-expert review and learner studies. Acceptance: publish per-capability coverage, reviewer agreement, critical-error rate and study limitations separately; do not equate test count with expertise or learning gain.
+
+### Current work from this backlog
+
+- Statistics: normalized Pearson correlation inputs before squares/products; stabilized descriptive variance and explicit variance-underflow failure.
+- Chemistry: rejects empty nested formula groups rather than silently ignoring malformed syntax.
+- Biology: full IUPAC ambiguity alphabet, canonical-only GC denominator and Biopython/fallback parity.
+- Accounting/Business: valid negative gross margins retained; break-even derived overflow rejected.
+- Test validation: CI run #1507 verified 12,620 tests before the latest Statistics/Chemistry changes. A later run found only three test errors caused by a missing `math` import in the new Statistics test module; that import has been added. The latest Statistics/Chemistry changes must be revalidated by a fresh CI run before being marked complete.
