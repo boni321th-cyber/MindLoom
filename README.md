@@ -1383,3 +1383,11 @@ not mean the Vercel production deployment is live.
 - Opening a text-only extra explanation now pauses and clears the previous step's narration so old speech cannot continue beneath unrelated text.
 - Extra explanations with their own audio explicitly load and play that narration.
 - No tests were added. See `docs/ENGINE_QUALITY_AND_LIBRARY_INTEGRATION_AUDIT.md`.
+
+
+### Natural teacher narration update (2026-12-18)
+
+- Bangla backend voice now defaults to Bangladesh-native `bn-BD-NabanitaNeural` instead of the India-locale voice; optional `MINDLOOM_BN_VOICE=bn-BD-PradeepNeural` selects the Bangladesh male voice.
+- Removed artificial pitch elevation; browser speech now uses native speaking rate and prefers exact `bn-BD` / `en-US` locale matches.
+- Preserved paragraph pauses and punctuation and improved the AI lesson prompt for conversational teacher-style speech.
+- Existing voice assertions were updated; no new test cases were added. See `docs/VOICE_ENGINE_RELIABILITY.md`.
