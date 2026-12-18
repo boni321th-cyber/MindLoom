@@ -34,10 +34,22 @@ def _projectile(p:dict[str,Any])->dict[str,Any]:
         raw_values = [p["speed_m_s"], p["angle_deg"], p.get("gravity_m_s2", 9.80665), p.get("initial_height_m", 0.0)]
         speed, angle, g, height = _finite_measurements(raw_values)
         if speed<0 or g<=0 or height<0 or not 0<=angle<=90: raise ValueError
-        theta=math.radians(angle); vx=speed*math.cos(theta); vy=speed*math.sin(theta)
-        flight=(vy+math.sqrt(vy*vy+2*g*height))/g
-        horizontal_range = vx * flight
-        maximum_height = height + vy * vy / (2 * g)
+        theta = math.radians(angle)
+        vx = speed * math.cos(theta)
+        vy = speed * math.sin(theta)
+
+        # Divide the quadratic flight-time equation by gravity before
+        # squaring. The direct discriminant vy**2 + 2*g*h can overflow even
+        # when the resulting time is finite.
+        vertical_time = vy / g
+        height_time = math.sqrt(2.0) * math.sqrt(height) / math.sqrt(g) if height else 0.0
+        flight = vertical_time + math.hypot(vertical_time, height_time)
+        horizontal_range = _finite_product(vx, flight)
+
+        # h_max = h + vy**2/(2g), evaluated without forming vy**2 or 2*g.
+        height_gain_root = vy / (math.sqrt(2.0) * math.sqrt(g))
+        height_gain = _finite_product(height_gain_root, height_gain_root)
+        maximum_height = height + height_gain
         if not all(math.isfinite(x) for x in (vx, vy, flight, horizontal_range, maximum_height)):
             raise ValueError("derived_projectile_result_not_finite")
         return {"ok":True,"model":"ideal projectile; no air resistance; flat landing surface",
