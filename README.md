@@ -1126,3 +1126,8 @@ properties rather than merely asserting that a response exists. The existing
 200-case suite is retained. CI must pass before these 1,000 cases are described
 as verified; the live teaching benchmark remains separate from deterministic
 calculation tests.
+
+
+## Second 1,000-case engine regression expansion (2026-12-18)
+
+Added 1,000 further individually discoverable deterministic cases across 20 additional registered capabilities: Accounting cash conversion cycle; Arts & Design WCAG contrast, HSL harmony and palette audit; Business unit economics and inventory turnover; Health & Sports Science session and weekly training load; History chronology and calendar intervals; Law citation completeness and IRAC structure; Philosophy argument structure, truth tables and formal validity; Political Science D'Hondt and largest-remainder allocation; Psychology Likert scoring and Cronbach alpha; Sociology categorical cross-tabulation. The new cases use independent equations, truth-table oracles, exact seat conservation, sorted-date invariants, scale invariance and count/percentage conservation. Added regression coverage for extreme finite z-score inputs and scale-stable Cronbach calculations. CI must pass before this batch is called verified.
