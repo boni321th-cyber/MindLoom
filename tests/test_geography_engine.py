@@ -63,7 +63,7 @@ class GeographyEngineTests(unittest.TestCase):
 
     def test_polygon_area_rejects_revisited_vertices_and_collinear_rings(self):
         repeated = [[0, 0], [0, 2], [2, 2], [0, 2], [2, 0]]
-        collinear = [[0, 0], [1, 1], [2, 2]]
+        collinear = [[0, 0], [0, 1], [0, 2]]
         for capability in ("spherical_polygon_area", "ellipsoidal_polygon_area"):
             for coordinates in (repeated, collinear):
                 with self.subTest(capability=capability, coordinates=coordinates):
