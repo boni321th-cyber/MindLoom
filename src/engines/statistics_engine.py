@@ -449,7 +449,7 @@ def _hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
                                   "chi_square_gof", "chi_square_independence", "fisher_exact",
                                   "binomial_exact"]}
 
-        statistic = float(getattr(result, "statistic", getattr(result, "statistic", float("nan"))))
+        statistic = float(getattr(result, "statistic", float("nan")))
         p_value = float(result.pvalue)
         if test == "binomial_exact":
             statistic = statistic_override
