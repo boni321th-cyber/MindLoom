@@ -67,7 +67,33 @@ class SharedRAGReasoner:
 
     def retrieve(self, question: str, subject: str | None = None, limit: int = 8) -> dict[str, Any]:
         result = self.store.retrieve(question, subject, limit)
-        matches = result.get("matches", [])
+        if not isinstance(result, dict):
+            return {"ok": False, "status": "invalid_store_response", "matches": [],
+                    "comparison": {"ok": False, "status": "not_run", "conflicts": []},
+                    "citations": [], "context": ""}
+        raw_matches = result.get("matches", [])
+        if not isinstance(raw_matches, list) or len(raw_matches) > 30:
+            return {**result, "ok": False, "status": "invalid_store_matches",
+                    "matches": [], "comparison": {"ok": False, "status": "not_run",
+                    "conflicts": []}, "citations": [], "context": ""}
+        matches = []
+        for item in raw_matches:
+            if not isinstance(item, dict):
+                return {**result, "ok": False, "status": "invalid_store_match",
+                        "matches": [], "comparison": {"ok": False, "status": "not_run",
+                        "conflicts": []}, "citations": [], "context": ""}
+            source, review = item.get("source"), item.get("review")
+            if (not isinstance(item.get("chunk_id"), str)
+                    or not isinstance(item.get("content"), str)
+                    or len(item["content"]) > 200_000
+                    or not isinstance(source, dict) or not isinstance(review, dict)
+                    or any(not isinstance(source.get(key), str)
+                           for key in ("title", "filename", "locator", "document_sha256"))
+                    or not isinstance(review.get("reviewer"), str)):
+                return {**result, "ok": False, "status": "invalid_store_match",
+                        "matches": [], "comparison": {"ok": False, "status": "not_run",
+                        "conflicts": []}, "citations": [], "context": ""}
+            matches.append(item)
         comparison = compare_evidence(matches)
         citations = [{
             "id": item["chunk_id"],
@@ -77,10 +103,19 @@ class SharedRAGReasoner:
             "document_sha256": item["source"]["document_sha256"],
             "reviewer": item["review"]["reviewer"],
         } for item in matches]
-        context = "\n\n".join(
-            f"[SOURCE {i + 1}: {item['source']['title']} — {item['source']['locator']}]\n{item['content']}"
-            for i, item in enumerate(matches)
-        )
-        return {**result, "comparison": comparison, "citations": citations,
-                "context": context[:12000],
+        context_parts = []
+        context_chars = 0
+        for item in matches:
+            part = (f"[SOURCE: {item['source']['title']} — {item['source']['locator']}]\n"
+                    f"{item['content']}")
+            remaining = 12_000 - context_chars
+            if remaining <= 0:
+                break
+            if len(part) > remaining:
+                part = part[:remaining]
+            context_parts.append(part)
+            context_chars += len(part) + 2
+        context = "\n\n".join(context_parts)
+        return {**result, "matches": matches, "comparison": comparison, "citations": citations,
+                "context": context,
                 "evidence_policy": "Only explicitly approved chunks are eligible; retrieval similarity is not truth."}
