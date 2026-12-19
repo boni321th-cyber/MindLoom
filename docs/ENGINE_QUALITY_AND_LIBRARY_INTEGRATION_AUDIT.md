@@ -1005,3 +1005,10 @@ The recomputation is separate from the engine's cached registry execution but us
 ## Kinematics optional average-velocity compatibility (2026-12-19)
 
 CI identified that the kinematics validator had unintentionally made average_velocity_m_s mandatory for every nonzero-time call, although the existing validator contract supports minimal outputs containing final_velocity_m_s and displacement_m only. Average velocity is now recomputed when supplied and remains optional; when elapsed time is zero, a supplied average-velocity field must be null. This preserves existing callers while retaining finite/domain checks. No tests were added.
+
+
+## Chemistry molecule and equilibrium recomputation (2026-12-19)
+
+The output validator now independently reruns RDKit molecule parsing from the submitted SMILES and compares canonical SMILES, molecular formula, average molar mass, atom count, bond count and tool provenance. For Cantera equilibrium it creates a fresh Solution for the same allowlisted mechanism, reapplies the original temperature, pressure and composition, runs TP equilibrium again, and compares temperature, pressure and each retained species mole fraction. This closes the previous gap where molecule output was not independently checked and equilibrium validation only checked TP preservation plus mole-fraction normalization.
+
+These checks are independent executions using the same RDKit/Cantera implementation as the engine adapters; they are not cross-library scientific proofs, experimental validation, or a substitute for checking mechanism suitability. Cantera validation now performs an additional equilibrium solve, so equilibrium requests have higher compute cost. RDKit/Cantera/ChemPy/Periodictable remain optional chemistry-worker dependencies rather than being installed in the lightweight base API environment. No new tests or dummy data were added.
