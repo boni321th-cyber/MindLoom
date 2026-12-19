@@ -952,3 +952,10 @@ A further audit found that Biology's Biopython-backed DNA sequence handler had n
 ## Chemistry reaction-balance independent verification (2026-12-19)
 
 The Chemistry `reaction_balance` capability previously relied on generic output-shape validation. The validator now independently parses each submitted formula, checks exact species-set correspondence on both sides, rejects duplicate/overlapping input species, requires positive exact-integer coefficients, recomputes per-element atom totals across both sides, and requires the coefficient vector to be in lowest whole-number ratio. This applies to both ChemPy and the internal SymPy stoichiometric solver outputs. It validates conservation and coefficient normalization only; chemical feasibility, reaction kinetics, thermodynamics and mechanisms require separate evidence. No tests were added; existing CI is the regression gate.
+
+
+## Cantera equilibrium and Physics unit-conversion validation (2026-12-19)
+
+The output-validation boundary now checks Cantera's constant-temperature/constant-pressure contract. A successful chemical_equilibrium response must preserve the submitted temperature, report pressure equal to pressure_atm × 101325 Pa, provide a non-empty species-to-mole-fraction mapping with finite values in [0, 1], and sum to unity within 1e-6. Cantera provenance is required. These are physical-state invariants, not an independent equilibrium calculation: species thermodynamics, mechanism correctness, reaction feasibility and equilibrium composition remain unverified by this validator.
+
+For unit_conversion, the validator checks that the finite input value and trimmed source unit are faithfully echoed, the converted magnitude is finite, and the target-unit, dimensionality and Pint-version metadata are present with the expected types. It does not independently calculate the conversion or establish that the units are dimensionally compatible; therefore this path remains needs_review, not ready_with_checks. No new tests or fixture data were added.
