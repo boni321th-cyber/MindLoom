@@ -72,6 +72,36 @@ diagram or visualization tool is never a separate subject engine. Engines are
 loaded lazily, and optional scientific packages must not be imported or
 installed during API startup.
 
+
+### On-demand execution and $0-first portability
+
+MindLoom selects work by **subject + capability**, not by loading every
+available package. Subject engines are constructed lazily; optional libraries
+must be imported only inside the capability that needs them. A conceptual
+lesson must not initialize scientific solvers, native graphics, large model
+weights or GIS stacks. The library health endpoint is an inventory check only;
+it must not import or download optional dependencies.
+
+Keep three deployment tiers: (1) a small base API for routing and ordinary
+lessons, (2) optional CPU/lightweight workers for common scientific and
+document tasks, and (3) isolated heavyweight workers for VTK/PyVista, GIS,
+GPU/ML, OCR, simulation and long-running solvers. Browser-native SVG, Canvas
+and WebGL should handle common visualizations where possible. Each worker
+needs a bounded, versioned input/output contract, resource limits, graceful
+unavailable responses and deployment-specific runtime validation.
+
+Prefer free/open-source packages and free tiers, but do not treat free tiers as
+unlimited or permanent. Keep provider and worker choices replaceable, avoid
+mandatory paid services, and do not install the aggregate optional dependency
+profiles in the base API. Package discoverability is not proof of integration
+or cross-platform runtime compatibility.
+
+The API also preserves a structured capability selected by QuestionRouter when
+the student's explicit subject selection matches it. It uses the text-only
+`domain_query` fallback only when the detected subject differs or the
+capability payload is unusable, so a valid calculation is not silently
+downgraded to a generic domain query.
+
 ## Student data and security
 
 Student data is stored in Supabase with Row Level Security. Use only publishable
