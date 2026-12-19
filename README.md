@@ -74,7 +74,11 @@ installed during API startup.
 
 
 
-### Scaling and Capacity Controls
+### Asynchronous Lesson Jobs
+
+Authenticated clients can submit lessons through `POST /api/jobs/lesson` and poll `GET /api/jobs/{job_id}`. This path requires a configured Redis instance and a separately running `python -m src.job_worker` process. Existing synchronous lesson requests remain supported. See [docs/SCALING_AND_CAPACITY.md](docs/SCALING_AND_CAPACITY.md) for operational requirements.
+
+## Scaling and Capacity Controls
 
 See [docs/SCALING_AND_CAPACITY.md](docs/SCALING_AND_CAPACITY.md) for the Redis-backed shared provider admission gate, deployment requirements, and the staged capacity-validation protocol. The gate reports process-local fallback explicitly until Redis is configured; no concurrent-user capacity is claimed without load-test evidence.
 
