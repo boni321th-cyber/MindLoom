@@ -1624,3 +1624,8 @@ The lazy subject-engine manifest exposed capability IDs, state, version and desc
 ### Subject capability declaration normalization (2026-12-19)
 
 CapabilitySpec required input fields now must be exact trimmed, non-empty strings no longer than 128 characters. The previous declaration check accepted padded field names, which could make manifest metadata and runtime payload lookup disagree with the intended field identifier. Duplicate detection and execution lookup now operate on normalized declarations. No public valid capability contract changes and no tests were added.
+
+
+### Physics domain verification hardening (2026-12-19)
+
+The Physics output validator now applies the same finite-number and supported-domain checks as the projectile, constant-acceleration kinematics, and work/energy handlers before independently recomputing results. Projectile verification now checks nonnegative launch speed and initial height, angle in [0°, 90°], positive gravity, and the reported gravity field in addition to the trajectory values. Kinematics verification rejects negative time and malformed/non-finite inputs, checks the zero-time average-velocity contract, and blocks recomputations outside the finite range. Work/energy verification rejects invalid mass, speed and displacement inputs, checks the reported work angle, and guards recomputed values against overflow. This prevents a direct validator caller from treating out-of-domain input/output pairs as verified merely because the arithmetic happens to match. No tests were added.
