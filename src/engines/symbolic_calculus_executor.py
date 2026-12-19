@@ -95,7 +95,7 @@ class SymbolicCalculusExecutor:
         operation = payload.get("operation")
         source = payload.get("expression")
         variable = payload.get("variable", "x")
-        if not isinstance(operation, str) or operation not in {"differentiate", "integrate", "limit", "series"}:
+        if not isinstance(operation, str) or operation not in {"differentiate", "integrate", "definite_integral", "limit", "series"}:
             return {"ok": False, "error": "unsupported_calculus_operation"}
         if not isinstance(source, str) or not isinstance(variable, str) or variable != "x":
             return {"ok": False, "error": "expression_and_supported_variable_x_required"}
@@ -106,6 +106,8 @@ class SymbolicCalculusExecutor:
         if isinstance(point, bool) or not isinstance(point, (int, float)) or not math.isfinite(float(point)) or abs(float(point)) > 10**6:
             return {"ok": False, "error": "point_must_be_a_finite_bounded_number"}
         direction = payload.get("direction", "+-")
+        lower = payload.get("lower_bound")
+        upper = payload.get("upper_bound")
         if not isinstance(direction, str) or direction not in {"+-", "+", "-"}:
             return {"ok": False, "error": "invalid_limit_direction"}
         try:
@@ -118,6 +120,21 @@ class SymbolicCalculusExecutor:
                 result = sp.integrate(expression, _X)
                 if result.has(sp.Integral):
                     return {"ok": False, "error": "integral_not_evaluated_in_supported_scope"}
+            elif operation == "definite_integral":
+                if (isinstance(lower, bool) or not isinstance(lower, (int, float))
+                        or isinstance(upper, bool) or not isinstance(upper, (int, float))
+                        or not math.isfinite(float(lower)) or not math.isfinite(float(upper))
+                        or abs(float(lower)) > 10**6 or abs(float(upper)) > 10**6):
+                    return {"ok": False, "error": "finite_bounded_integration_bounds_required"}
+                from scipy import __version__ as scipy_version
+                from scipy.integrate import quad
+                numerical_function = sp.lambdify(_X, expression, modules=["math"])
+                integral, estimated_error, details, *extra = quad(
+                    numerical_function, float(lower), float(upper),
+                    epsabs=1e-10, epsrel=1e-10, limit=200, full_output=1
+                )
+                if extra or not all(math.isfinite(float(v)) for v in (integral, estimated_error)):
+                    return {"ok": False, "error": "numerical_integration_did_not_converge"}
             elif operation == "limit":
                 result = sp.limit(expression, _X, sp.Rational(str(point)), dir=direction)
             else:
@@ -134,7 +151,16 @@ class SymbolicCalculusExecutor:
                 "point": float(point),
                 "direction": direction if operation == "limit" else None,
                 "method": "SymPy symbolic calculus",
-                "scope": "Bounded single-variable symbolic differentiation, indefinite integration, one-sided/two-sided limits and Taylor series.",
+                "scope": "Bounded single-variable symbolic differentiation, indefinite and definite integration, one-sided/two-sided limits and Taylor series.",
+                **({
+                    "lower_bound": float(lower),
+                    "upper_bound": float(upper),
+                    "estimated_error": float(estimated_error),
+                    "function_evaluations": int(details.get("neval", 0)),
+                    "method": "SciPy adaptive QUADPACK quadrature",
+                    "tool": "SciPy",
+                    "tool_version": scipy_version,
+                } if operation == "definite_integral" else {}),
             }
         except (SyntaxError, TypeError, ValueError, ArithmeticError, RecursionError, OverflowError, sp.SympifyError, sp.PolynomialError) as exc:
             return {"ok": False, "error": "calculus_execution_failed", "detail": str(exc)[:160]}
