@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -144,8 +144,9 @@ def _rest_rows(table: str, query: str, token: str, limit: int = 100) -> list[dic
 
 
 @app.get("/api/auth/config")
-async def auth_config() -> dict[str, Any]:
+async def auth_config(response: Response) -> dict[str, Any]:
     """Expose only the public Supabase client configuration to the browser."""
+    response.headers["Cache-Control"] = "no-store"
     try:
         url, publishable_key = _supabase_config()
     except HTTPException as exc:
