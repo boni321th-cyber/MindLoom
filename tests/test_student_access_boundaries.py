@@ -9,11 +9,17 @@ class StudentAccessBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
 
-    def test_lesson_generation_requires_a_verified_bearer_session(self):
-        response = self.client.post(
-            "/api/lesson", json={"question": "Explain a concept"}
-        )
-        self.assertEqual(response.status_code, 401)
+    def test_lesson_generation_allows_guest_without_persisting_identity(self):
+        expected = {"ok": True, "lesson": {"steps": []}}
+        with patch("api.index._create_lesson", return_value=expected) as create_lesson:
+            response = self.client.post(
+                "/api/lesson", json={"question": "Explain a concept"}
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), expected)
+        args = create_lesson.call_args.args
+        self.assertIsNone(args[1])
+        self.assertIsNone(args[2])
 
     def test_lesson_generation_rejects_non_bearer_authorization(self):
         with patch("api.index._create_lesson") as create_lesson:
