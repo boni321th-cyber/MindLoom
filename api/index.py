@@ -67,12 +67,14 @@ def _supabase_config() -> tuple[str, str]:
     # Supabase secret/service-role key is deliberately not used here.
     url = (
         os.getenv("SUPABASE_URL")
+        or os.getenv("NEXT_SUPABASE_URL")
         or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
         or ""
     ).rstrip("/")
     key = (
         os.getenv("SUPABASE_PUBLISHABLE_KEY")
         or os.getenv("SUPABASE_ANON_KEY")
+        or os.getenv("NEXT_SUPABASE_PUBLISHABLE_KEY")
         or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
         or ""
     )
@@ -178,8 +180,10 @@ async def health() -> dict[str, Any]:
         "version": "1.2.0",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
         "supabase_configured": bool(
-            (os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")) and
+            (os.getenv("SUPABASE_URL") or os.getenv("NEXT_SUPABASE_URL")
+             or os.getenv("NEXT_PUBLIC_SUPABASE_URL")) and
             (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY")
+             or os.getenv("NEXT_SUPABASE_PUBLISHABLE_KEY")
              or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"))
         ),
         "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY")),
