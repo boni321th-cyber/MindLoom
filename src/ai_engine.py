@@ -742,7 +742,7 @@ Return strictly valid JSON matching this schema:
                 print(f"[AIEngine response attempt {model_name} failed]: {exc}")
         return {"ok": False, "error": "এই কাজের জন্য নির্ভরযোগ্য উত্তর তৈরি করা যায়নি। আবার চেষ্টা করো।"}
 
-    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain", engine_context: str = "") -> dict:
+    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain", engine_context: str = "", usage_callback=None) -> dict:
         subject = subject.strip().lower()
         topic = str(topic or "").strip()
         if level not in _STEP_RANGE:
@@ -774,6 +774,11 @@ Return strictly valid JSON matching this schema:
                         max_completion_tokens=budget,
                         response_format={"type": "json_object"}
                     )
+                    if callable(usage_callback):
+                        try:
+                            usage_callback(response, model_name)
+                        except Exception as usage_error:
+                            print(f"[AIEngine usage telemetry warning]: {usage_error}")
                     choice = response.choices[0]
                     if getattr(choice, "finish_reason", None) == "length":
                         print(f"[AIEngine {model_name}] output was cut off at {budget} tokens, trying next model")
