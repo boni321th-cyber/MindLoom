@@ -1027,3 +1027,8 @@ The output validator reruns the requested operation from the original payload an
 The canonical `mathematics` subject label is now explicitly mapped to the Mathematics-specific teaching guidance that previously existed only under the legacy `math` key. This prevents advanced Mathematics lessons from silently falling back to the generic subject guide; the shared disciplinary-practice guidance remains active as well.
 
 The Mathematics engine version is now `1.2.0` to reflect the added calculus capability; the existing polynomial-solving capability retains its own `1.1.0` contract version.
+
+
+## SciPy definite integration (2026-12-19)
+
+The Mathematics engine's `symbolic_calculus` capability now supports definite integration using SciPy `integrate.quad` (adaptive QUADPACK). The original expression is parsed by the restricted AST builder before `lambdify`; arbitrary Python evaluation is not allowed. Bounds must be finite and within the configured numeric limit. The executor returns the numerical integral, QUADPACK's estimated absolute error, function-evaluation count, and SciPy version; unsuccessful convergence or non-finite values fail closed. The output validator reruns the same integration and compares its result and error estimate. This is same-method reproducibility, not a certified mathematical error bound. SciPy already exists in `requirements-optional/science-core.txt`; it is not made a mandatory base API dependency. No tests or dummy examples were added.
