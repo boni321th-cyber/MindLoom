@@ -147,7 +147,7 @@ class SymbolicCalculusExecutor:
                 "operation": operation,
                 "expression": sp.sstr(expression),
                 "variable": "x",
-                "result": sp.sstr(result),
+                "result": float(integral) if operation == "definite_integral" else sp.sstr(result),
                 "order": raw_order,
                 "point": float(point),
                 "direction": direction if operation == "limit" else None,
