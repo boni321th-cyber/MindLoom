@@ -1,8 +1,8 @@
 """Conservative validation of executable engine outputs before UI release.
 
-Structural validation is not a proof of scientific or factual correctness. Only
-bounded arithmetic is independently recomputed here; other domain outputs are
-marked for review unless a dedicated deterministic check is available.
+Structural validation is not a proof of scientific or factual correctness.
+Selected deterministic capabilities are recomputed from their original inputs;
+other domain outputs remain marked for review unless a dedicated check exists.
 """
 from __future__ import annotations
 import math
