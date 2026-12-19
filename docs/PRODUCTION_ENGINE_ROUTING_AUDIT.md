@@ -36,3 +36,24 @@ The audit branch does not replace the API with a copied version. The current bat
 The inspected `main` commit is the GitHub production branch snapshot, not direct evidence of the exact code currently serving on Vercel or Render. Confirm the deployment's resolved commit SHA before claiming the live service is on this snapshot. The audit branch remains a pull request branch and has not been merged by this change.
 
 No authentication implementation was replaced, no Supabase schema or policy was changed, and no tests or dummy engines were added.
+
+
+## Follow-up routing defect and correction (2026-12-19)
+
+A source-path review found a real fallback gap: `QuestionRouter` could return an
+empty capability for a dedicated subject when the model omitted or supplied an
+invalid capability. `ExecutionOrchestrator` correctly dispatches only a
+non-empty capability, so those conceptual questions could fall through to the
+shared Global AI lesson generator without invoking the matching subject engine.
+
+The router now applies a deterministic fallback after capability-contract
+validation: for any of the 25 subjects registered in `_ENGINE_CONTRACTS`, an
+empty capability is replaced with `domain_query` and the full original question.
+This is a text-only, bounded contract; calculation capabilities still require
+their required values to be explicitly grounded in the student's question.
+`general` and `science` are intentionally excluded because they use the shared
+Global AI path.
+
+This change is on the audit PR branch. It is not live until the branch is
+reviewed/merged and Render deploys the corresponding commit. Live OpenAPI and
+lesson POST checks must be repeated against the exact Render deployment SHA.
