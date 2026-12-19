@@ -1687,3 +1687,11 @@ The unified Mathematics engine now exposes `linear_algebra`, backed by SymPy exa
 
 
 The question-router operation vocabulary also recognizes determinant, matrix rank, inverse, eigenvalues and solving simultaneous linear equations, so the structured capability can be selected from natural-language requests without introducing a topic-specific engine.
+
+### Optional 3D scientific visualization stack (2026-12-19)
+
+The optional `requirements-optional/visualization.txt` worker set now includes PyVista and meshio. PyVista provides a NumPy-friendly interface for VTK-backed surface/volume datasets, mesh filters and scientific 3D rendering; meshio provides interchange with common finite-element and simulation mesh formats. These packages are deliberately not part of the base FastAPI/Render API requirements. This is dependency declaration and architecture enablement, not a claim that MindLoom already has a complete PyVista renderer or browser 3D scene pipeline.
+
+Deploy PyVista in an isolated visualization worker with bounded input file size, point/cell counts, memory, render time and output dimensions. For headless Linux rendering, validate the VTK/EGL runtime (including the system EGL/OpenGL libraries) in the actual deployment image. Return a browser-consumable artifact or scene representation; do not expose a server desktop window or accept arbitrary VTK/Python pipeline code from learners. Browser interactivity should be implemented with a supported web renderer such as vtk.js or Three.js, not assumed from a server-side PyVista plot.
+
+Additional candidate libraries and their readiness are tracked in `docs/SCIENTIFIC_LIBRARY_ROADMAP.md`. Candidates are not installed merely because they appear in the roadmap; each needs a concrete engine use case, worker boundary, licence/dependency review and runtime evidence. No tests or fabricated data were added.
