@@ -27,7 +27,7 @@ capacity control is unavailable, generation fails closed with HTTP 503.
 
 ## Cost controls still required
 
-The request/concurrency gate is not a dollar budget. Accurate cost accounting
+Provider token usage is now recorded from provider responses for lesson and assessment calls. With Redis, daily and monthly counters are shared; without it, telemetry is process-local and explicitly non-global. Counters include prompt/completion/total tokens, request counts and model-operation counts. Prompts and student identifiers are not stored.\n\nThe request/concurrency gate and token telemetry are not a dollar budget. Accurate cost accounting
 requires recording actual provider token usage/model and reconciling it with
 provider invoices. Do not infer spend from request count alone. The current
 implementation does not yet implement a hard daily/monthly provider spend cap,
