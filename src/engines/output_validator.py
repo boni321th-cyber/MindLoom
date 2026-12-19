@@ -134,37 +134,58 @@ class EngineOutputValidator:
                 return (not isinstance(actual, bool) and isinstance(actual, (int, float))
                         and math.isfinite(float(actual))
                         and math.isclose(float(actual), float(expected), rel_tol=1e-12, abs_tol=1e-12))
+            def close_fraction(field, expected):
+                actual = payload.get("mole_fractions", {}).get(field)
+                return (not isinstance(actual, bool) and isinstance(actual, (int, float))
+                        and math.isfinite(float(actual))
+                        and math.isclose(float(actual), float(expected), rel_tol=1e-8, abs_tol=1e-12))
             try:
                 if capability == "chemical_equilibrium":
                     raw_temperature = input_payload.get("temperature_k")
                     raw_pressure = input_payload.get("pressure_atm")
                     composition = input_payload.get("composition")
+                    mechanism = input_payload.get("mechanism", "gri30.yaml")
                     if (isinstance(raw_temperature, bool) or not isinstance(raw_temperature, (int, float))
                             or isinstance(raw_pressure, bool) or not isinstance(raw_pressure, (int, float))
                             or not isinstance(composition, str) or not composition.strip()
-                            or len(composition.strip()) > 1000):
+                            or len(composition.strip()) > 1000
+                            or mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}):
                         return self._blocked("Cantera equilibrium inputs are malformed.")
                     temperature = float(raw_temperature)
                     pressure_pa = float(raw_pressure) * 101325.0
                     if (not math.isfinite(temperature) or temperature <= 0
                             or not math.isfinite(pressure_pa) or pressure_pa <= 0):
                         return self._blocked("Cantera equilibrium inputs must be finite and positive.")
-                    if (not close("temperature_k", temperature)
-                            or not close("pressure_pa", pressure_pa)):
-                        return self._blocked("Cantera TP equilibrium must preserve the submitted temperature and pressure.")
+                    try:
+                        import cantera as ct
+                        independent_gas = ct.Solution(mechanism)
+                        independent_gas.TPX = temperature, pressure_pa, composition.strip()
+                        independent_gas.equilibrate("TP")
+                        expected_fractions = {
+                            name: float(independent_gas[name].X[0])
+                            for name in independent_gas.species_names
+                            if float(independent_gas[name].X[0]) > 1e-10
+                        }
+                        expected_pressure = float(independent_gas.P)
+                        expected_temperature = float(independent_gas.T)
+                    except Exception:
+                        return self._blocked("Cantera could not independently recompute the submitted TP equilibrium.")
+                    if (not math.isfinite(expected_temperature) or not math.isfinite(expected_pressure)
+                            or not close("temperature_k", expected_temperature)
+                            or not close("pressure_pa", expected_pressure)):
+                        return self._blocked("Cantera equilibrium state does not match independent recomputation.")
                     fractions = payload.get("mole_fractions")
-                    if (not isinstance(fractions, dict) or not fractions
+                    if (not isinstance(fractions, dict) or set(fractions) != set(expected_fractions)
                             or any(not isinstance(name, str) or not name.strip()
                                    or isinstance(value, bool) or not isinstance(value, (int, float))
                                    or not math.isfinite(float(value)) or not 0 <= float(value) <= 1
                                    for name, value in fractions.items())):
                         return self._blocked("Cantera mole-fraction output is malformed.")
-                    fraction_total = math.fsum(float(value) for value in fractions.values())
-                    if not math.isclose(fraction_total, 1.0, rel_tol=0, abs_tol=1e-6):
-                        return self._blocked("Cantera mole fractions do not sum to unity within tolerance.")
+                    if any(not close_fraction(name, value) for name, value in expected_fractions.items()):
+                        return self._blocked("Cantera mole fractions do not match independent recomputation.")
                     if payload.get("tool") != "Cantera":
                         return self._blocked("Chemical-equilibrium tool provenance is invalid.")
-                    checks.append("cantera_tp_state_and_mole_fraction_invariants_checked")
+                    checks.append("cantera_tp_equilibrium_recomputed_with_fresh_solution")
                     domain_checked = True
                 elif capability == "unit_conversion":
                     raw_value = input_payload.get("value")
@@ -203,6 +224,36 @@ class EngineOutputValidator:
                             or payload.get("tool_version") != pint.__version__):
                         return self._blocked("Unit-conversion output does not match independent Pint recomputation.")
                     checks.append("unit_conversion_recomputed_with_fresh_pint_registry")
+                    domain_checked = True
+                elif capability == "molecule_analysis":
+                    smiles = input_payload.get("smiles")
+                    if not isinstance(smiles, str) or not smiles.strip() or len(smiles.strip()) > 10000:
+                        return self._blocked("RDKit molecule input is malformed.")
+                    try:
+                        from rdkit import Chem
+                        from rdkit.Chem import Descriptors, rdMolDescriptors
+                        molecule = Chem.MolFromSmiles(smiles.strip())
+                        if molecule is None:
+                            return self._blocked("RDKit could not parse the submitted SMILES.")
+                        expected = {
+                            "canonical_smiles": Chem.MolToSmiles(molecule),
+                            "formula": rdMolDescriptors.CalcMolFormula(molecule),
+                            "molar_mass_g_mol": float(Descriptors.MolWt(molecule)),
+                            "atom_count": molecule.GetNumAtoms(),
+                            "bond_count": molecule.GetNumBonds(),
+                        }
+                    except Exception:
+                        return self._blocked("RDKit could not independently recompute molecule descriptors.")
+                    if (payload.get("tool") != "RDKit"
+                            or payload.get("canonical_smiles") != expected["canonical_smiles"]
+                            or payload.get("formula") != expected["formula"]
+                            or type(payload.get("atom_count")) is not int
+                            or payload.get("atom_count") != expected["atom_count"]
+                            or type(payload.get("bond_count")) is not int
+                            or payload.get("bond_count") != expected["bond_count"]
+                            or not close("molar_mass_g_mol", expected["molar_mass_g_mol"])):
+                        return self._blocked("RDKit molecule descriptors do not match independent recomputation.")
+                    checks.append("rdkit_molecule_descriptors_recomputed")
                     domain_checked = True
                 elif capability == "reaction_balance":
                     from src.engines.chemistry_engine import _parse_formula
