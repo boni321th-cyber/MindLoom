@@ -30,6 +30,11 @@ def _solve(p: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _symbolic_calculus(payload: dict[str, Any]) -> dict[str, Any]:
+    from src.engines.symbolic_calculus_executor import SymbolicCalculusExecutor
+    return SymbolicCalculusExecutor().execute(payload)
+
+
 class MathematicsEngine(SourceGroundedSubjectEngine):
     """One Mathematics engine; no fixed curriculum or topic-specific engines."""
 
