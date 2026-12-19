@@ -12,7 +12,7 @@ _SUBJECT_ENGINE_CAPABILITIES = {
     # Shared reviewed-source retrieval capabilities.
     "domain_query", "knowledge_search",
     # Mathematics, Physics, Chemistry, Biology and Geography.
-    "linear_equation", "symbolic_calculus", "projectile_motion", "linear_kinematics",
+    "linear_equation", "symbolic_calculus", "numerical_ode", "projectile_motion", "linear_kinematics",
     "work_and_energy", "unit_conversion", "molecule_analysis",
     "reaction_balance", "chemical_equilibrium", "dna_sequence_analysis",
     "great_circle_distance", "spherical_polygon_area",
@@ -158,6 +158,38 @@ class EngineOutputValidator:
                             if payload.get(field) != recomputed.get(field):
                                 return self._blocked(f"Symbolic calculus field {field} does not match recomputation.")
                         checks.append("sympy_calculus_recomputed_from_original_input")
+                    domain_checked = True
+                elif capability == "numerical_ode":
+                    from src.engines.numerical_ode_executor import NumericalODEExecutor
+                    recomputed = NumericalODEExecutor().execute(input_payload)
+                    if recomputed.get("ok") is not True:
+                        return self._blocked("SciPy could not recompute the submitted differential equation.")
+                    for field in ("equation", "method", "initial_value", "t_start", "t_end",
+                                  "sample_points", "function_evaluations", "solver_status",
+                                  "tool", "tool_version", "tolerances"):
+                        if payload.get(field) != recomputed.get(field):
+                            return self._blocked(f"Numerical ODE field {field} does not match recomputation.")
+                    expected_time = recomputed.get("time", [])
+                    expected_values = recomputed.get("value", [])
+                    actual_time = payload.get("time")
+                    actual_values = payload.get("value")
+                    if (not isinstance(actual_time, list) or not isinstance(actual_values, list)
+                            or len(actual_time) != len(expected_time)
+                            or len(actual_values) != len(expected_values)
+                            or not all(
+                                not isinstance(actual, bool) and isinstance(actual, (int, float))
+                                and math.isfinite(float(actual))
+                                and math.isclose(float(actual), float(expected), rel_tol=1e-8, abs_tol=1e-10)
+                                for actual, expected in zip(actual_time, expected_time)
+                            )
+                            or not all(
+                                not isinstance(actual, bool) and isinstance(actual, (int, float))
+                                and math.isfinite(float(actual))
+                                and math.isclose(float(actual), float(expected), rel_tol=1e-8, abs_tol=1e-10)
+                                for actual, expected in zip(actual_values, expected_values)
+                            )):
+                        return self._blocked("Numerical ODE trajectory does not match recomputation.")
+                    checks.append("scipy_ode_trajectory_recomputed_from_original_input")
                     domain_checked = True
                 elif capability == "chemical_equilibrium":
                     raw_temperature = input_payload.get("temperature_k")
