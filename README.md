@@ -1592,3 +1592,8 @@ The independent market-equilibrium validator now preserves the established minim
 ### Biology output verification
 
 The output validator now independently normalizes the submitted DNA sequence and recomputes IUPAC base counts, canonical-base GC percentage, ambiguity count, complement, reverse complement and RNA transcript. The check uses bounded ASCII input and the standard-library translation/counting operations, so a successful Biopython adapter response is not trusted solely because it returned `ok: true`. This verifies sequence transformations, not biological interpretation or organism-specific claims. No tests were added.
+
+
+### Chemistry reaction-balance verification
+
+The output validator now independently parses the submitted reactant/product formulas and verifies that the returned balanced species exactly match the submitted sides, all coefficients are positive integers, every element is conserved, and the coefficient set is reduced to its lowest whole-number ratio. This checks the deterministic stoichiometric result independently of whether ChemPy or the internal SymPy matrix solver produced it. It does not validate reaction feasibility, kinetics, thermodynamic favorability or reaction mechanism. No tests were added.
