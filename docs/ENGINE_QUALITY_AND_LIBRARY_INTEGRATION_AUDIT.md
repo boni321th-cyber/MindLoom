@@ -1025,3 +1025,5 @@ The output validator reruns the requested operation from the original payload an
 
 
 The canonical `mathematics` subject label is now explicitly mapped to the Mathematics-specific teaching guidance that previously existed only under the legacy `math` key. This prevents advanced Mathematics lessons from silently falling back to the generic subject guide; the shared disciplinary-practice guidance remains active as well.
+
+The Mathematics engine version is now `1.2.0` to reflect the added calculus capability; the existing polynomial-solving capability retains its own `1.1.0` contract version.
