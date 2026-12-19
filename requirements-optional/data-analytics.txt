@@ -4,3 +4,7 @@ statsmodels>=0.14,<1
 scikit-learn>=1.5,<2
 networkx>=3.3,<4
 pingouin>=0.5.5,<1
+# Chunked/out-of-core labelled scientific data for climate, simulation and large datasets.
+# Keep optional: distributed execution can consume substantial memory/CPU.
+dask[array]>=2024.10,<2027
+zarr>=2.18,<4
