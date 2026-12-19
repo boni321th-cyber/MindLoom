@@ -217,7 +217,7 @@ def _cantera(p:dict[str,Any])->dict[str,Any]:
             all_fractions = {
                 name: float(gas[name].X[0]) for name in gas.species_names
             }
-            fraction_total = sum(all_fractions.values())
+            fraction_total = math.fsum(all_fractions.values())
             if (not math.isfinite(result_temperature) or result_temperature <= 0
                     or not math.isfinite(result_pressure) or result_pressure <= 0
                     or not all_fractions
