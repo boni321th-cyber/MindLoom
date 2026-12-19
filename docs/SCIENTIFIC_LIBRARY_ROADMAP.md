@@ -79,6 +79,40 @@ These tiers describe typical installation/runtime footprint, not educational val
 | Browser 3D | vtk.js / Three.js | Render server-produced geometry and interactive scientific scenes in students' browsers | Frontend packages, not Python requirements; establish a versioned scene schema |
 | Remote visualization | trame | Serve interactive VTK/PyVista visualizations to web clients | Candidate bridge for interactive server-side rendering; assess session isolation, bandwidth and deployment cost |
 
+## Subject-by-subject library opportunities
+
+This map broadens evaluation beyond the science subjects. “Candidate” means useful to investigate, not automatically approved for installation or already wired to an engine.
+
+| Subject engine | Lightweight / moderate candidates | Heavyweight candidates | Teaching value |
+|---|---|---|---|
+| Mathematics | SymPy, NumPy, SciPy, Pint, Z3 | JAX, SageMath | Exact algebra, numerical methods, constraints, units, automatic differentiation and advanced symbolic work |
+| Physics | Pint, SciPy, Pymunk | PyBullet, FEniCSx, OpenFOAM worker | Mechanics, dimensional analysis, rigid-body dynamics, PDEs and fluid simulation |
+| Chemistry | ChemPy, Periodictable | RDKit, Cantera, Open Babel | Stoichiometry, molecular structure, thermochemistry, kinetics and equilibrium |
+| Biology | Biopython, scikit-bio | Biotite, MNE-Python, napari | Sequence analysis, phylogeny, molecular/structural data and microscopy |
+| Geography / Earth science | GeographicLib, Shapely, xarray | GeoPandas, Rasterio, Cartopy, GemPy | Geodesy, spatial topology, raster analysis, climate and 3D geology |
+| Astronomy | Skyfield | Astropy with astronomy data stacks | Coordinate systems, ephemerides, units, FITS data and observational analysis |
+| Statistics | NumPy, SciPy, statsmodels, Pingouin | PyMC, ArviZ for Bayesian workflows | Distributions, inference, regression, uncertainty and Bayesian reasoning |
+| Economics / Finance | statsmodels, pandas, NetworkX | QuantLib, CVXPY, linearmodels | Econometrics, optimization, time series, portfolio/derivative mathematics (not investment recommendations) |
+| Computer science / ICT | NetworkX, SymPy, Tree-sitter | Jupyter kernels in isolated sandboxes, GPU model workers | Algorithms, graph theory, parsing, logic and safe executable demonstrations |
+| Electronics / Engineering | Schemdraw, Pint, meshio, trimesh | PySpice + ngspice, Gmsh, FEniCSx, PyBullet | Circuit diagrams, dimensional checks, mesh workflows, simulation and finite-element methods |
+| English / Bangla | RapidFuzz, NLTK | spaCy, Stanza, transformer-based language models | Tokenization, language patterns, learner feedback and multilingual NLP; Bangla models need separate evaluation |
+| History / Law | dateparser, RapidFuzz, pypdf | OCR and document-layout models | Chronology, document extraction, source comparison and citation workflows; models must not invent legal advice |
+| Psychology / Sociology / Political science | NetworkX, statsmodels, Pingouin | PyMC, MNE-Python | Social networks, survey statistics, experimental design and uncertainty |
+| Music | pretty_midi, music21 | librosa, Essentia | MIDI, music theory, rhythm, audio features and signal analysis |
+| Arts / Design | Pillow, svgwrite, Schemdraw | OpenCV, Blender rendering worker | Image composition, vector graphics, colour/accessibility and 3D design |
+| Health / Sports science | Pint, SciPy, Biopython | MNE-Python, PyBullet, biorbd | Biomechanics, signals, movement modelling and physiological datasets; avoid diagnosis/treatment claims |
+
+### Selection notes
+
+- **Do not duplicate libraries** already present in another optional group. Share a single worker environment when dependencies and trust boundaries match.
+- **Tree-sitter** is a promising lightweight parser for code structure and syntax-tree teaching; it does not execute code.
+- **JAX** is valuable for differentiable scientific computation but should be evaluated separately from the base numerical stack because accelerator/runtime configuration matters.
+- **PyMC + ArviZ** can support Bayesian teaching when priors, convergence diagnostics and uncertainty are taught explicitly; they are not required for ordinary statistics.
+- **OpenFOAM** is a separate solver service/container, not a Python package to install in the API.
+- **Stanza/spaCy/transformer models** need Bangla-specific corpus, model licence, latency and quality review before student-facing use.
+- **QuantLib/CVXPY** require explicit model assumptions and careful output explanation; no generated result should be framed as personalized financial or legal advice.
+- Every candidate must pass licence, security, Python-version, worker-image and actual subject-use review before being promoted from roadmap to dependency manifest.
+
 ## Integration sequence
 
 1. **Runtime feasibility:** install PyVista/meshio in a clean optional worker image; record Python, VTK, NumPy, EGL/OpenGL versions and import/render outcomes. Do not infer Render support from local Windows success.
