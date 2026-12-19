@@ -87,15 +87,21 @@ class DemandDrivenSubjectEngine:
                 raise ValueError(f"Capability already declared: {key}")
             self._specs[key] = spec
 
-    def capability_manifest(self) -> list[dict[str, str]]:
+    def capability_manifest(self) -> list[dict[str, Any]]:
+        """Return the declared execution contract and current lazy-load state."""
         with self._lock:
             rows = []
             for key, spec in sorted(self._specs.items()):
                 state = (CapabilityState.DISABLED if key in self._disabled else
                          CapabilityState.LOADED if key in self._loaded else
                          CapabilityState.AVAILABLE)
-                rows.append({"capability_id": key, "state": state.value,
-                             "version": spec.version, "description": spec.description})
+                rows.append({
+                    "capability_id": key,
+                    "state": state.value,
+                    "version": spec.version,
+                    "description": spec.description,
+                    "required_fields": list(spec.required_fields),
+                })
             return rows
 
     def plan(self, capability_id: str) -> dict[str, Any]:
