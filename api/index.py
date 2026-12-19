@@ -24,6 +24,7 @@ from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 from src.free_tier import FREE_TIER_POLICY, consume_guest_lesson
 from src.distributed_limits import provider_limit_health, provider_request
+from src.job_queue import enqueue_lesson_job, fetch_lesson_job
 
 app = FastAPI(title="MindLoom API", version="1.2.0")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -379,6 +380,48 @@ async def create_lesson(payload: LessonRequest,
     except Exception as exc:
         raise HTTPException(status_code=503,
             detail=f"MindLoom lesson service unavailable ({type(exc).__name__}).") from exc
+
+
+@app.post("/api/jobs/lesson", status_code=202)
+def enqueue_lesson(payload: LessonRequest,
+                   authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Queue an authenticated lesson request for a separate Redis worker."""
+    user, token = _authenticated_user(authorization)
+    if not payload.question.strip():
+        raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
+    if not _ai().client:
+        raise HTTPException(status_code=503, detail="AI lesson provider is not configured.")
+    usage = _free_tier_quota(token, "lessons")
+    try:
+        job = enqueue_lesson_job(payload.model_dump(), str(user["id"]))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {
+        "ok": True, "job_id": job.id, "status": "queued",
+        "status_url": f"/api/jobs/{job.id}", "usage": usage,
+    }
+
+
+@app.get("/api/jobs/{job_id}")
+def lesson_job_status(job_id: str,
+                      authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Return only the authenticated owner's queued lesson status and result."""
+    user, _ = _authenticated_user(authorization)
+    if not re.fullmatch(r"[0-9a-f]{32}", job_id):
+        raise HTTPException(status_code=404, detail="Job not found.")
+    try:
+        job = fetch_lesson_job(job_id)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if job is None or job.meta.get("owner_id") != str(user["id"]):
+        raise HTTPException(status_code=404, detail="Job not found.")
+    status = job.get_status(refresh=True)
+    response: dict[str, Any] = {"ok": True, "job_id": job.id, "status": status}
+    if status == "finished":
+        response["result"] = job.result
+    elif status == "failed":
+        response["error"] = "পাঠ তৈরি করা যায়নি। আবার চেষ্টা করো।"
+    return response
 
 
 @app.get("/api/progress")
