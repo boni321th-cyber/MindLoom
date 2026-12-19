@@ -1614,3 +1614,8 @@ A direct-call audit found that the execution orchestrator trusted a truthy route
 ### Capability registry output-contract enforcement (2026-12-19)
 
 The capability registry already declared output field names for each registered handler, but successful execution checked only that the handler returned an object with a boolean ok field. The registry now also requires every declared output field to be present before reporting a successful execution. Failure responses remain free to use their existing error fields. This makes the registry's published capability contract enforceable for direct registry callers instead of treating output_fields as descriptive metadata only. It checks field presence, not the scientific correctness or detailed type/shape of every field; the downstream output validator remains responsible for its separate checks. No new tests were added.
+
+
+### Subject capability manifest completeness (2026-12-19)
+
+The lazy subject-engine manifest exposed capability IDs, state, version and description, but omitted each capability's required input fields. This made the runtime manifest insufficient for introspection and contract-aware tooling even though the engine already stored those fields. The manifest now includes required_fields and its return annotation reflects the mixed string/list value types. This is metadata exposure only; it does not create new capabilities or change execution requirements. No tests were added.
