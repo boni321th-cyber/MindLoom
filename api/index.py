@@ -415,7 +415,8 @@ def lesson_job_status(job_id: str,
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if job is None or job.meta.get("owner_id") != str(user["id"]):
         raise HTTPException(status_code=404, detail="Job not found.")
-    status = job.get_status(refresh=True)
+    status_value = job.get_status(refresh=True)
+    status = status_value.value if hasattr(status_value, "value") else str(status_value)
     response: dict[str, Any] = {"ok": True, "job_id": job.id, "status": status}
     if status == "finished":
         response["result"] = job.result
