@@ -1597,3 +1597,10 @@ The output validator now independently normalizes the submitted DNA sequence and
 ### Chemistry reaction-balance verification
 
 The output validator now independently parses the submitted reactant/product formulas and verifies that the returned balanced species exactly match the submitted sides, all coefficients are positive integers, every element is conserved, and the coefficient set is reduced to its lowest whole-number ratio. This checks the deterministic stoichiometric result independently of whether ChemPy or the internal SymPy matrix solver produced it. It does not validate reaction feasibility, kinetics, thermodynamic favorability or reaction mechanism. No tests were added.
+
+
+### Chemistry equilibrium and Physics unit-output validation (2026-12-19)
+
+The output validator now checks successful Cantera TP-equilibrium responses against the submitted state: temperature must remain unchanged, pressure must match the submitted atmosphere value converted to pascals, all returned mole fractions must be finite and within [0, 1], and their sum must remain within 1e-6 of unity. The tool provenance must identify Cantera. This verifies TP-state and composition invariants only; it does not independently solve the equilibrium chemistry, validate reaction mechanisms, or prove thermodynamic correctness.
+
+Physics unit-conversion responses now receive a separate input/output contract check: the submitted finite value and source unit must be echoed exactly, the converted result must be finite numeric data, and target-unit, dimensionality and Pint-version metadata must be non-empty and correctly typed. The validator does not independently recompute Pint's conversion factor or prove dimensional compatibility, so this capability remains marked for review rather than independently verified. No new tests were added; existing CI is the regression gate.
