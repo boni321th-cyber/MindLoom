@@ -207,6 +207,10 @@ _SUBJECT_GUIDE = {
     ),
 }
 
+# GlobalCore routes the canonical subject as "mathematics"; keep its
+# discipline-specific teaching guidance aligned with the legacy "math" key.
+_SUBJECT_GUIDE["mathematics"] = _SUBJECT_GUIDE["math"]
+
 def format_engine_context(execution: Any, max_chars: int = 6000) -> str:
     """Return bounded JSON-safe computation context without losing valid sibling results."""
     if (not isinstance(execution, dict)
