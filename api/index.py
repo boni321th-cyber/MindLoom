@@ -184,13 +184,24 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
                 "error": route.get("error", "প্রশ্নটি বোঝা যায়নি।"),
                 "needs_clarification": bool(route.get("needs_clarification"))}
 
-    # A deliberate UI selection takes precedence over automatic subject detection.
+    # A deliberate UI selection controls the subject, but must not erase a
+    # valid capability selected by QuestionRouter for that same subject.
+    # Preserve structured calculations (e.g. derivatives or unit conversion);
+    # use the bounded text-only domain_query only when the detected subject
+    # differs or the router did not produce a usable capability payload.
     selected_subject = payload.subject.strip().lower()
     if selected_subject != "general":
+        route_subject = str(route.get("subject") or "").strip().lower()
+        route_subject = "mathematics" if route_subject == "math" else route_subject
         route["subject"] = selected_subject
         if selected_subject in get_global_core().subjects:
-            route["engine_capability"] = "domain_query"
-            route["engine_payload"] = {"query": payload.question}
+            capability = route.get("engine_capability")
+            capability_payload = route.get("engine_payload")
+            if (route_subject != selected_subject
+                    or not isinstance(capability, str) or not capability.strip()
+                    or not isinstance(capability_payload, dict)):
+                route["engine_capability"] = "domain_query"
+                route["engine_payload"] = {"query": payload.question}
         else:
             route["engine_capability"] = ""
             route["engine_payload"] = {}
