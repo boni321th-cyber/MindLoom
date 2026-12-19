@@ -104,6 +104,16 @@ class EngineRegistry:
             result = capability.handler(payload)
             if not isinstance(result, dict) or type(result.get("ok")) is not bool:
                 return {"ok": False, "status": "invalid_engine_output", "error": f"{name} returned an invalid result."}
+            if result["ok"]:
+                missing_outputs = [field for field in capability.output_fields if field not in result]
+                if missing_outputs:
+                    return {
+                        "ok": False,
+                        "status": "invalid_engine_output",
+                        "capability": name,
+                        "missing_output_fields": missing_outputs,
+                        "error": f"{name} omitted declared output fields.",
+                    }
             return {"ok": result["ok"], "status": "executed" if result["ok"] else "execution_failed", "capability": name, "result": result}
         except Exception as exc:
             return {"ok": False, "status": "execution_error", "capability": name, "error": str(exc)[:240]}
