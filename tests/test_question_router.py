@@ -99,17 +99,17 @@ class QuestionRouterTests(unittest.TestCase):
         self.assertEqual(result["engine_capability"], "linear_kinematics")
         self.assertEqual(result["engine_payload"]["initial_velocity_m_s"], 4)
 
-    def test_non_core_subject_uses_global_ai_without_dedicated_engine(self):
+    def test_general_subject_uses_shared_global_ai_without_dedicated_engine(self):
         question = "Explain how cells regulate energy under changing environmental conditions."
         ai = FakeAI(
-            '{"subject":"biology","intent":"explain","topic":"cell energy regulation",'
+            '{"subject":"general","intent":"explain","topic":"cell energy regulation",'
             '"language":"English","level":"advanced","clarification_needed":false,'
             '"clarification":"","expression":"","equation":"","graph_expression":"",'
             '"engine_capability":"","engine_payload":{}}'
         )
         result = QuestionRouter(ai).understand(question)
         self.assertTrue(result["ok"])
-        self.assertEqual(result["subject"], "biology")
+        self.assertEqual(result["subject"], "general")
         self.assertEqual(result["engine_capability"], "")
         self.assertEqual(result["engine_payload"], {})
 
@@ -121,11 +121,11 @@ class QuestionRouterTests(unittest.TestCase):
             '"engine_capability":"linear_kinematics",'
             '"engine_payload":{"initial_velocity_m_s":4,"acceleration_m_s2":3,"time_s":9}}'
         )
-        result = QuestionRouter(ai).understand(
-            "Calculate linear motion with initial velocity 4 m/s and acceleration 3 m/s2")
+        question = "Calculate linear motion with initial velocity 4 m/s and acceleration 3 m/s2"
+        result = QuestionRouter(ai).understand(question)
         self.assertTrue(result["ok"])
-        self.assertEqual(result["engine_capability"], "")
-        self.assertEqual(result["engine_payload"], {})
+        self.assertEqual(result["engine_capability"], "domain_query")
+        self.assertEqual(result["engine_payload"], {"query": question})
 
     def test_no_model_client_returns_clear_error(self):
         ai = SimpleNamespace(client=None, models=[])
