@@ -273,57 +273,84 @@ class EngineOutputValidator:
                     domain_checked = True
                 elif capability == "linear_kinematics":
                     from fractions import Fraction
-                    u, a, t = (float(input_payload[k]) for k in
-                               ("initial_velocity_m_s", "acceleration_m_s2", "time_s"))
+                    raw = tuple(input_payload[k] for k in
+                                ("initial_velocity_m_s", "acceleration_m_s2", "time_s"))
+                    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+                           or not math.isfinite(float(value)) for value in raw):
+                        return self._blocked("Kinematics inputs must be finite numeric values.")
+                    u, a, t = (float(value) for value in raw)
+                    if t < 0:
+                        return self._blocked("Kinematics time cannot be negative.")
                     exact_u, exact_a, exact_t = (
                         Fraction.from_float(value) for value in (u, a, t)
                     )
-                    expected = {
-                        "final_velocity_m_s": float(exact_u + exact_a * exact_t),
-                        "displacement_m": float(
-                            exact_u * exact_t + exact_a * exact_t * exact_t / 2
-                        ),
-                    }
-                    if t and "average_velocity_m_s" in payload:
-                        expected["average_velocity_m_s"] = expected["displacement_m"] / t
+                    final_velocity = float(exact_u + exact_a * exact_t)
+                    displacement = float(exact_u * exact_t + exact_a * exact_t * exact_t / 2)
+                    if not math.isfinite(final_velocity) or not math.isfinite(displacement):
+                        return self._blocked("Kinematics recomputation is outside the finite numeric range.")
+                    expected = {"final_velocity_m_s": final_velocity, "displacement_m": displacement}
+                    if t:
+                        average = displacement / t
+                        if not math.isfinite(average):
+                            return self._blocked("Kinematics average velocity is outside the finite numeric range.")
+                        expected["average_velocity_m_s"] = average
+                    elif payload.get("average_velocity_m_s") is not None:
+                        return self._blocked("Average velocity must be null when elapsed time is zero.")
                     if not all(close(k, v) for k, v in expected.items()):
                         return self._blocked("Kinematics output does not match independent recomputation.")
                     checks.append("kinematics_recomputed")
                     domain_checked = True
                 elif capability == "projectile_motion":
-                    speed, angle = float(input_payload["speed_m_s"]), float(input_payload["angle_deg"])
-                    gravity = float(input_payload.get("gravity_m_s2", 9.80665))
-                    height = float(input_payload.get("initial_height_m", 0.0))
+                    raw = (
+                        input_payload["speed_m_s"], input_payload["angle_deg"],
+                        input_payload.get("gravity_m_s2", 9.80665),
+                        input_payload.get("initial_height_m", 0.0),
+                    )
+                    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+                           or not math.isfinite(float(value)) for value in raw):
+                        return self._blocked("Projectile inputs must be finite numeric values.")
+                    speed, angle, gravity, height = (float(value) for value in raw)
+                    if speed < 0 or not 0 <= angle <= 90 or gravity <= 0 or height < 0:
+                        return self._blocked("Projectile inputs violate the supported physical domain.")
                     theta = math.radians(angle)
-                    vx, vy = speed*math.cos(theta), speed*math.sin(theta)
-                    # Stable quadratic form mirrors the physical equation without
-                    # forming vy**2 + 2*g*h, which can overflow before division.
+                    vx, vy = speed * math.cos(theta), speed * math.sin(theta)
                     vertical_time = vy / gravity
                     height_time = math.sqrt(2.0) * math.sqrt(height) / math.sqrt(gravity) if height else 0.0
                     flight = vertical_time + math.hypot(vertical_time, height_time)
+                    height_root = vy / (math.sqrt(2.0) * math.sqrt(gravity))
                     expected = {
                         "horizontal_velocity_m_s": vx, "vertical_velocity_m_s": vy,
                         "flight_time_s": flight,
                         "horizontal_range_m": _finite_product(vx, flight),
-                        "maximum_height_m": height + _finite_product(
-                            vy / (math.sqrt(2.0) * math.sqrt(gravity)),
-                            vy / (math.sqrt(2.0) * math.sqrt(gravity)),
-                        ),
+                        "maximum_height_m": height + _finite_product(height_root, height_root),
+                        "gravity_m_s2": gravity,
                     }
+                    if not all(math.isfinite(value) for value in expected.values()):
+                        return self._blocked("Projectile recomputation is outside the finite numeric range.")
                     if not all(close(k, v) for k, v in expected.items()):
                         return self._blocked("Projectile output does not match independent recomputation.")
                     checks.append("projectile_motion_recomputed")
                     domain_checked = True
                 elif capability == "work_and_energy":
-                    force = float(input_payload["force_n"])
-                    distance = float(input_payload["displacement_m"])
-                    angle = float(input_payload.get("angle_deg", 0.0))
-                    mass, speed = float(input_payload["mass_kg"]), float(input_payload["speed_m_s"])
-                    cosine = math.cos(math.radians(angle))
-                    if not close("work_j", _finite_product(force, distance, cosine)):
-                        return self._blocked("Work output does not match independent recomputation.")
-                    if not close("kinetic_energy_j", _finite_product(0.5, mass, speed, speed)):
-                        return self._blocked("Kinetic-energy output does not match independent recomputation.")
+                    raw = (
+                        input_payload["force_n"], input_payload["displacement_m"],
+                        input_payload.get("angle_deg", 0.0), input_payload["mass_kg"],
+                        input_payload["speed_m_s"],
+                    )
+                    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+                           or not math.isfinite(float(value)) for value in raw):
+                        return self._blocked("Work-and-energy inputs must be finite numeric values.")
+                    force, distance, angle, mass, speed = (float(value) for value in raw)
+                    if distance < 0 or mass <= 0 or speed < 0:
+                        return self._blocked("Work-and-energy inputs violate the supported physical domain.")
+                    expected_work = _finite_product(force, distance, math.cos(math.radians(angle)))
+                    expected_kinetic = _finite_product(0.5, mass, speed, speed)
+                    if not math.isfinite(expected_work) or not math.isfinite(expected_kinetic):
+                        return self._blocked("Work-and-energy recomputation is outside the finite numeric range.")
+                    if (not close("work_j", expected_work)
+                            or not close("kinetic_energy_j", expected_kinetic)
+                            or not close("work_angle_deg", angle)):
+                        return self._blocked("Work-and-energy output does not match independent recomputation.")
                     checks.append("work_and_energy_recomputed")
                     domain_checked = True
                 elif capability == "market_equilibrium":
