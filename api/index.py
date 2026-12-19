@@ -153,7 +153,6 @@ def _free_tier_quota(token: str, action: str, *, consume: bool = True) -> dict[s
         raise HTTPException(status_code=503, detail="Free Tier usage service returned an invalid response.")
     if not data.get("allowed"):
         reason = data.get("reason") or "usage_limit_reached"
-        reset_at = data.get("daily_resets_at" if reason == "daily_limit_reached" else "monthly_resets_at")
         raise HTTPException(
             status_code=429,
             detail={
@@ -178,11 +177,11 @@ def _rest_rows(table: str, query: str, token: str, limit: int = 100) -> list[dic
 async def free_tier_usage(authorization: str | None = Header(default=None)) -> dict[str, Any]:
     """Return the authenticated student's current Free Tier allowance without consuming it."""
     _, token = await run_in_threadpool(_authenticated_user, authorization)
-    lessons, assessments = await run_in_threadpool(_free_tier_quota, token, "lessons", consume=False)
-    quiz_usage, _ = await run_in_threadpool(_free_tier_quota, token, "assessments", consume=False)
+    lesson_usage = await run_in_threadpool(_free_tier_quota, token, "lessons", consume=False)
+    assessment_usage = await run_in_threadpool(_free_tier_quota, token, "assessments", consume=False)
     return {
         "plan": FREE_TIER_POLICY,
-        "usage": {"lessons": lessons, "assessments": quiz_usage},
+        "usage": {"lessons": lesson_usage, "assessments": assessment_usage},
     }
 
 
@@ -485,7 +484,7 @@ async def generate_assessment(payload: AssessmentGenerateRequest,
         for row in saved_rows
     ]
     return {"ok": True, "session_id": str(payload.session_id), "skill_key": skill_key,
-            "questions": created}
+            "questions": created, "usage": usage}
 
 
 @app.post("/api/assessment/submit")
