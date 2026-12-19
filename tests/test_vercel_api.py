@@ -52,7 +52,9 @@ class VercelApiSmokeTests(unittest.TestCase):
 
     def test_ai_health_classifies_invalid_groq_key(self):
         models = Mock()
-        models.list.side_effect = SimpleNamespace(status_code=401)
+        provider_error = Exception("unauthorized")
+        provider_error.status_code = 401
+        models.list.side_effect = provider_error
         ai = SimpleNamespace(
             api_key="invalid-but-never-returned",
             client=SimpleNamespace(models=models),
