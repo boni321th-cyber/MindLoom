@@ -8,7 +8,7 @@ type LessonStep = { say: string; draw?: { content?: string; expression?: string 
 type Lesson = {
   ok: boolean;
   error?: string;
-  detail?: string;
+  detail?: string | { message?: string; code?: string };
   lesson?: { title?: string; steps: LessonStep[] };
   route?: { subject?: string; level?: string; language?: string };
   session?: { id: string; status: string };
@@ -129,6 +129,7 @@ export default function Home() {
         });
       } else {
         setProgress(null);
+        setFreeTier(null);
         setError("");
       }
     });
@@ -226,8 +227,10 @@ export default function Home() {
         body: JSON.stringify({ question: question.trim(), subject: selectedSubject }),
       });
       const data: Lesson = await response.json();
-      if (!response.ok || !data.ok || !data.lesson?.steps?.length)
-        throw new Error(data.detail || data.error || "পাঠ তৈরি করা যায়নি");
+      if (!response.ok || !data.ok || !data.lesson?.steps?.length) {
+        const detail = typeof data.detail === "string" ? data.detail : data.detail?.message;
+        throw new Error(detail || data.error || "পাঠ তৈরি করা যায়নি");
+      }
       setLesson(data); setPlaying(true);
       if (token) await load(token);
     } catch (e) {
@@ -256,7 +259,10 @@ export default function Home() {
         body: JSON.stringify({ session_id: lesson.session.id }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "অনুশীলনী তৈরি হয়নি");
+      if (!response.ok) {
+        const detail = typeof data.detail === "string" ? data.detail : data.detail?.message;
+        throw new Error(detail || "অনুশীলনী তৈরি হয়নি");
+      }
       setQuiz(data.questions); setQuizIndex(0); setSelected(""); setQuizScore(0);
     } catch (e) { setQuizError(e instanceof Error ? e.message : "অনুশীলনী তৈরি হয়নি"); }
     finally { setQuizBusy(false); }
