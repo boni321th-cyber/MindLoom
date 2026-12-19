@@ -124,4 +124,4 @@ $$;
 REVOKE ALL ON FUNCTION public.consume_mindloom_free_tier_quota(text, boolean)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_mindloom_free_tier_quota(text, boolean)
-  TO authenticated, service_role;
+  TO authenticated;
