@@ -383,6 +383,11 @@ class QuestionRouter:
                             "definite_integral": ("definite integral", "integrate from", "area under the curve"),
                             "limit": ("limit", "limiting value"),
                             "series": ("taylor series", "series expansion", "maclaurin series"),
+                            "determinant": ("determinant", "det"),
+                            "rank": ("matrix rank", "rank of the matrix"),
+                            "inverse": ("matrix inverse", "inverse matrix"),
+                            "eigenvalues": ("eigenvalues", "eigen values", "characteristic roots"),
+                            "solve": ("solve linear system", "matrix equation", "simultaneous linear equations"),
                         },
                         "alternative": {
                             "two-sided": ("two sided", "two-sided", "both directions"),
