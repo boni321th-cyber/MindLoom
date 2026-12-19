@@ -1050,3 +1050,11 @@ The unified Mathematics engine now exposes `linear_algebra`, backed by SymPy exa
 
 
 The question router's operation vocabulary includes determinant, rank, inverse, eigenvalues and linear-system solving, aligned with the Mathematics engine's `linear_algebra` capability contract.
+
+## Optional 3D scientific visualization dependencies (2026-12-19)
+
+The optional visualization worker manifest now declares PyVista and meshio. PyVista supplies a Pythonic VTK interface for 3D datasets, mesh filters and scientific visualization; meshio provides interoperability with common mesh formats. Neither package is imported by the base API, and this declaration does not yet constitute a production engine adapter or browser renderer. The dedicated roadmap at `docs/SCIENTIFIC_LIBRARY_ROADMAP.md` records the integration gates and additional candidates.
+
+PyVista deployment requires a real headless-rendering check in the target Linux image. The current installation documentation describes EGL off-screen rendering with VTK 9.5+ when the EGL runtime is installed; this must be validated against the actual Render image, not assumed. Browser interactivity needs a client renderer or a separately validated remote-rendering design. Uploaded geometry must be processed in a bounded worker with strict file, mesh, memory, time and output limits.
+
+The roadmap evaluates Open3D, trimesh, vedo, Gmsh, FEniCSx, xarray/Dask, scikit-image, napari, MNE-Python, GemPy, vtk.js/Three.js and trame. These remain candidates, not installed or integrated capabilities. Selection is based on concrete engine gaps, deployment feasibility and scientific validation rather than package count. No tests or fabricated data were added.
