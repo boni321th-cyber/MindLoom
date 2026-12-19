@@ -44,7 +44,7 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
     """One Mathematics engine; no fixed curriculum or topic-specific engines."""
 
     def __init__(self) -> None:
-        super().__init__("mathematics", "Mathematics", version="1.4.0")
+        super().__init__("mathematics", "Mathematics", version="1.5.0")
         self.declare_capability(CapabilitySpec(
             "linear_equation", "Solve and substitute-check a polynomial equation up to degree four",
             lambda: _solve, ("equation",), version="1.1.0"))
@@ -56,7 +56,7 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
             "numerical_ode",
             "Numerically solve a bounded scalar first-order initial-value differential equation using SciPy",
             lambda: _numerical_ode, ("rhs", "t_start", "t_end", "initial_value"),
-            version="1.0.0"))
+            version="1.1.0"))
 
 
 def create_engine() -> MathematicsEngine:
