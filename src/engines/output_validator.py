@@ -302,12 +302,12 @@ class EngineOutputValidator:
                     if not math.isfinite(final_velocity) or not math.isfinite(displacement):
                         return self._blocked("Kinematics recomputation is outside the finite numeric range.")
                     expected = {"final_velocity_m_s": final_velocity, "displacement_m": displacement}
-                    if t:
+                    if t and "average_velocity_m_s" in payload:
                         average = displacement / t
                         if not math.isfinite(average):
                             return self._blocked("Kinematics average velocity is outside the finite numeric range.")
                         expected["average_velocity_m_s"] = average
-                    elif payload.get("average_velocity_m_s") is not None:
+                    elif not t and "average_velocity_m_s" in payload and payload["average_velocity_m_s"] is not None:
                         return self._blocked("Average velocity must be null when elapsed time is zero.")
                     if not all(close(k, v) for k, v in expected.items()):
                         return self._blocked("Kinematics output does not match independent recomputation.")
