@@ -1634,3 +1634,8 @@ The Physics output validator now applies the same finite-number and supported-do
 ### Capability declaration error-contract correction (2026-12-19)
 
 Existing CI exposed an error-classification regression in the required_fields hardening: non-text field names were being rejected as ValueError, while the established declaration contract and existing caller checks require TypeError for wrong types. The declaration validator now separates type validation from normalized-value validation: non-text names raise TypeError; empty, padded or overlong text names raise ValueError. This preserves strict normalization without changing the established type-error contract. No tests were added.
+
+
+### Physics Pint conversion independent recomputation (2026-12-19)
+
+Unit conversion is no longer only an echo/metadata check. The output validator now creates a fresh Pint UnitRegistry and recomputes the conversion directly from the original numeric value, source unit and target unit. It compares the converted magnitude, canonical target-unit string, dimensionality and Pint version with the engine response; malformed/incompatible units and mismatches are blocked. This is an independent execution of the conversion from the original inputs, but it uses the same Pint library as the producing engine, so it is not an independent scientific implementation or cross-library proof. Successful conversions can now receive ready_with_checks when all checks pass. No tests were added.
