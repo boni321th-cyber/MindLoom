@@ -947,3 +947,8 @@ CI exposed a compatibility regression: the validator had made all newer Economic
 ## Biology sequence independent verification (2026-12-18)
 
 A further audit found that Biology's Biopython-backed DNA sequence handler had no independent output recomputation: malformed or altered sequence-derived fields could pass only the generic finite-structure gate. The output validator now recomputes the normalized IUPAC sequence, base counts, canonical-base GC percentage, known/ambiguous counts, complement, reverse complement and RNA transcript from the original input. Input normalization is bounded and rejects non-ASCII or unsupported bases. This verifies the deterministic sequence transformations independently of the optional Biopython adapter; it does not establish biological meaning, gene function or organism-specific interpretation. No tests were added; existing CI is the regression gate.
+
+
+## Chemistry reaction-balance independent verification (2026-12-19)
+
+The Chemistry `reaction_balance` capability previously relied on generic output-shape validation. The validator now independently parses each submitted formula, checks exact species-set correspondence on both sides, rejects duplicate/overlapping input species, requires positive exact-integer coefficients, recomputes per-element atom totals across both sides, and requires the coefficient vector to be in lowest whole-number ratio. This applies to both ChemPy and the internal SymPy stoichiometric solver outputs. It validates conservation and coefficient normalization only; chemical feasibility, reaction kinetics, thermodynamics and mechanisms require separate evidence. No tests were added; existing CI is the regression gate.
