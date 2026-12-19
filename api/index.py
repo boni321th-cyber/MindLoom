@@ -316,12 +316,16 @@ async def create_lesson(payload: LessonRequest,
                         authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
+    # Validate supplied credentials before checking provider availability. Invalid
+    # tokens must never be masked as guest or service-configuration failures.
+    if authorization is None:
+        user, token = None, None
+    else:
+        user, token = await run_in_threadpool(_authenticated_user, authorization)
     # Do not spend a quota unit when the AI provider is not configured.
     if not _ai().client:
         raise HTTPException(status_code=503, detail="AI lesson provider is not configured.")
-    # Invalid supplied credentials never downgrade to guest access.
     if authorization is None:
-        user, token = None, None
         remote_identity = request.client.host if request.client else "unknown"
         guest_usage = consume_guest_lesson(remote_identity)
         if not guest_usage["allowed"]:
@@ -337,7 +341,6 @@ async def create_lesson(payload: LessonRequest,
             )
         quota = {"plan": "guest", "lessons": guest_usage}
     else:
-        user, token = await run_in_threadpool(_authenticated_user, authorization)
         quota = await run_in_threadpool(_free_tier_quota, token, "lessons")
     try:
         result = await run_in_threadpool(_create_lesson, payload, token, user)
