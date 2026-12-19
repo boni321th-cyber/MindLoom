@@ -213,7 +213,7 @@ class QuestionRouter:
             "All twenty-five supported domains have dedicated subject engines. For conceptual questions, select domain_query and copy the complete student question into query. For a calculation, select a capability only when its full required inputs are explicitly present in the student's question; otherwise use domain_query with the complete question. Shared graph, diagram, arithmetic, OCR and document capabilities are global tools and must not be treated as separate subject engines. "
             "engine_capability must be an exact ID from the contracts below only. "
             "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
-            "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
+            "If no supported calculation applies, select domain_query with the complete original question for any of the twenty-five dedicated subjects. Use empty engine_capability only for general or science, which are served by the shared Global AI.\n"
             "Registered subject-engine contracts only (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
@@ -438,6 +438,16 @@ class QuestionRouter:
                         engine_capability, engine_payload = "", {}
                 else:
                     engine_capability, engine_payload = "", {}
+
+                # A dedicated subject must never silently bypass its subject engine
+                # merely because the model omitted or malformed its capability choice.
+                # domain_query is a safe, text-only contract that preserves the full
+                # student question; it does not fabricate structured calculation inputs.
+                if not engine_capability and subject in _ENGINE_CONTRACTS:
+                    domain_contract = _ENGINE_CONTRACTS[subject].get("domain_query")
+                    if domain_contract and domain_contract[0] == {"query"}:
+                        engine_capability = "domain_query"
+                        engine_payload = {"query": question}
 
                 return {
                     "ok": True,
