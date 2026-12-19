@@ -1629,3 +1629,8 @@ CapabilitySpec required input fields now must be exact trimmed, non-empty string
 ### Physics domain verification hardening (2026-12-19)
 
 The Physics output validator now applies the same finite-number and supported-domain checks as the projectile, constant-acceleration kinematics, and work/energy handlers before independently recomputing results. Projectile verification now checks nonnegative launch speed and initial height, angle in [0°, 90°], positive gravity, and the reported gravity field in addition to the trajectory values. Kinematics verification rejects negative time and malformed/non-finite inputs, checks the zero-time average-velocity contract, and blocks recomputations outside the finite range. Work/energy verification rejects invalid mass, speed and displacement inputs, checks the reported work angle, and guards recomputed values against overflow. This prevents a direct validator caller from treating out-of-domain input/output pairs as verified merely because the arithmetic happens to match. No tests were added.
+
+
+### Capability declaration error-contract correction (2026-12-19)
+
+Existing CI exposed an error-classification regression in the required_fields hardening: non-text field names were being rejected as ValueError, while the established declaration contract and existing caller checks require TypeError for wrong types. The declaration validator now separates type validation from normalized-value validation: non-text names raise TypeError; empty, padded or overlong text names raise ValueError. This preserves strict normalization without changing the established type-error contract. No tests were added.
