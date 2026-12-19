@@ -1,4 +1,6 @@
+import os
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -14,6 +16,38 @@ class VercelApiSmokeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
         self.assertEqual(response.json()["service"], "mindloom-api")
+
+
+    def test_auth_config_exposes_only_publishable_key_from_server_env(self):
+        with patch.dict(
+            os.environ,
+            {
+                "SUPABASE_URL": "https://mindloom-test.supabase.co",
+                "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_public_test",
+                "SUPABASE_SECRET_KEY": "sb_secret_never_expose",
+            },
+            clear=True,
+        ):
+            response = self.client.get("/api/auth/config")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "configured": True,
+                "url": "https://mindloom-test.supabase.co",
+                "publishable_key": "sb_publishable_public_test",
+            },
+        )
+        self.assertNotIn("sb_secret_never_expose", response.text)
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+
+    def test_auth_config_reports_unconfigured_without_revealing_secrets(self):
+        with patch.dict(os.environ, {}, clear=True):
+            response = self.client.get("/api/auth/config")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"configured": False})
 
     def test_empty_question_is_rejected(self):
         response = self.client.post("/api/lesson", json={"question": "   "})
