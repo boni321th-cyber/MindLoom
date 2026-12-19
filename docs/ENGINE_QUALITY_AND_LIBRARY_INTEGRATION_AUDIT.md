@@ -1000,3 +1000,8 @@ CI found that the required_fields normalization change grouped non-text values w
 The unit-conversion validator now instantiates a fresh Pint UnitRegistry and recomputes the requested conversion from the original finite input value, source unit and target unit. It checks the converted magnitude within the validator's numeric tolerance and requires exact agreement on Pint's canonical target-unit string, dimensionality string and installed Pint version. A malformed or dimensionally incompatible conversion, non-finite expected result, or mismatch is blocked. This upgrades the path from metadata-only checking to ready_with_checks when validation succeeds.
 
 The recomputation is separate from the engine's cached registry execution but uses the same Pint implementation; it is not an independent second-library verification. No tests, sample fixtures or hardcoded conversion tables were added.
+
+
+## Kinematics optional average-velocity compatibility (2026-12-19)
+
+CI identified that the kinematics validator had unintentionally made average_velocity_m_s mandatory for every nonzero-time call, although the existing validator contract supports minimal outputs containing final_velocity_m_s and displacement_m only. Average velocity is now recomputed when supplied and remains optional; when elapsed time is zero, a supplied average-velocity field must be null. This preserves existing callers while retaining finite/domain checks. No tests were added.
