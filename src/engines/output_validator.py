@@ -165,7 +165,7 @@ class EngineOutputValidator:
                     if recomputed.get("ok") is not True:
                         return self._blocked("SciPy could not recompute the submitted differential equation.")
                     for field in ("equation", "method", "initial_value", "t_start", "t_end",
-                                  "sample_points", "function_evaluations", "solver_status",
+                                  "sample_points", "function_evaluations", "evaluation_budget", "solver_status",
                                   "tool", "tool_version", "tolerances"):
                         if payload.get(field) != recomputed.get(field):
                             return self._blocked(f"Numerical ODE field {field} does not match recomputation.")
