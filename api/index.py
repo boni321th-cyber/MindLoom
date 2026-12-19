@@ -23,6 +23,7 @@ from src.engines.library_readiness import library_readiness
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 from src.free_tier import FREE_TIER_POLICY, consume_guest_lesson
+from src.distributed_limits import provider_limit_health, provider_request
 
 app = FastAPI(title="MindLoom API", version="1.2.0")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -217,6 +218,7 @@ async def health() -> dict[str, Any]:
              or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"))
         ),
         "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY")),
+        "provider_capacity": provider_limit_health(),
         "engine_architecture": engine_health,
         "optional_library_readiness": library_readiness(),
     }
@@ -265,12 +267,22 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
         execution = {"ok": True, "status": "handled_by_global_ai_engine",
                      "engine": "global_ai_engine", "executions": []}
 
-    lesson = ai.generate_lesson(
-        "math" if subject == "mathematics" else subject,
-        payload.question, route.get("language") or "Bengali", level,
-        intent=route.get("intent", "explain"),
-        engine_context=format_engine_context(execution),
-    )
+    try:
+        with provider_request():
+            lesson = ai.generate_lesson(
+                "math" if subject == "mathematics" else subject,
+                payload.question, route.get("language") or "Bengali", level,
+                intent=route.get("intent", "explain"),
+                engine_context=format_engine_context(execution),
+            )
+    except RuntimeError as exc:
+        reason = str(exc)
+        if reason in {"provider_rate_limited", "provider_busy"}:
+            raise HTTPException(status_code=429, detail={
+                "code": reason,
+                "message": "এই মুহূর্তে AI service ব্যস্ত। কিছুক্ষণ পরে আবার চেষ্টা করো।",
+            }) from exc
+        raise HTTPException(status_code=503, detail="Shared AI capacity control is unavailable.") from exc
     if not isinstance(lesson, dict) or len(lesson.get("steps", [])) < 3:
         return {"ok": False, "stage": "lesson_generation",
                 "error": "এই মুহূর্তে পাঠ তৈরি করা যাচ্ছে না।", "route": route,
