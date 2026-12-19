@@ -971,3 +971,8 @@ The default graph capability handler also no longer calls str() on an arbitrary 
 ## Capability registry declared-output enforcement (2026-12-19)
 
 The registry's EngineCapability schema contains output_fields, but EngineRegistry.execute previously ignored that declaration and accepted any handler object with a literal boolean ok value. A handler could therefore report success while omitting a field that the registry advertised as part of its output contract. Successful handlers now must include every declared output field; otherwise the registry returns invalid_engine_output with the missing field names. Failure responses are not forced to contain success-only output fields. This verifies required-field presence only, not domain truth or full output typing; EngineOutputValidator remains the next validation layer. No tests or dummy capabilities were added.
+
+
+## Subject capability manifest completeness (2026-12-19)
+
+The demand-driven subject engine already stores required input fields in every CapabilitySpec, but capability_manifest omitted them. The manifest now returns required_fields for each declared capability and uses a dict[str, Any] return annotation because the metadata contains both strings and a list. This makes the runtime capability inventory useful for contract inspection without loading handlers or inventing topic-specific engines. It does not change dispatch or claim that the listed fields are sufficient for domain correctness. No tests were added.
