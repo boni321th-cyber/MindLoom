@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -22,6 +22,7 @@ from src.engines.global_core import get_global_core
 from src.engines.library_readiness import library_readiness
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
+from src.free_tier import FREE_TIER_POLICY, consume_guest_lesson
 
 app = FastAPI(title="MindLoom API", version="1.2.0")
 origins = [v.strip() for v in os.getenv("MINDLOOM_ALLOWED_ORIGINS", "").split(",") if v.strip()]
@@ -140,10 +141,49 @@ def _authenticated_user(authorization: str | None) -> tuple[dict[str, Any], str]
     return user, token
 
 
+def _free_tier_quota(token: str, action: str, *, consume: bool = True) -> dict[str, Any]:
+    """Atomically check or consume the authenticated user's UTC Free Tier quota."""
+    data, _ = _sb_request(
+        "/rest/v1/rpc/consume_mindloom_free_tier_quota",
+        token,
+        method="POST",
+        body={"p_action": action, "p_consume": consume},
+    )
+    if not isinstance(data, dict) or "allowed" not in data:
+        raise HTTPException(status_code=503, detail="Free Tier usage service returned an invalid response.")
+    if not data.get("allowed"):
+        reason = data.get("reason") or "usage_limit_reached"
+        reset_at = data.get("daily_resets_at" if reason == "daily_limit_reached" else "monthly_resets_at")
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "code": reason,
+                "message": "আজকের Free Tier সীমা শেষ হয়েছে। নির্ধারিত সময়ে আবার চেষ্টা করো।"
+                    if reason == "daily_limit_reached"
+                    else "এই মাসের Free Tier সীমা শেষ হয়েছে। পরের মাসে আবার চেষ্টা করো।",
+                "plan": "free",
+                "usage": data,
+            },
+        )
+    return data
+
+
 def _rest_rows(table: str, query: str, token: str, limit: int = 100) -> list[dict[str, Any]]:
     path = f"/rest/v1/{table}?{query}&limit={limit}"
     rows, _ = _sb_request(path, token)
     return rows if isinstance(rows, list) else []
+
+
+@app.get("/api/usage")
+async def free_tier_usage(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Return the authenticated student's current Free Tier allowance without consuming it."""
+    _, token = await run_in_threadpool(_authenticated_user, authorization)
+    lessons, assessments = await run_in_threadpool(_free_tier_quota, token, "lessons", consume=False)
+    quiz_usage, _ = await run_in_threadpool(_free_tier_quota, token, "assessments", consume=False)
+    return {
+        "plan": FREE_TIER_POLICY,
+        "usage": {"lessons": lessons, "assessments": quiz_usage},
+    }
 
 
 @app.get("/api/health/libraries")
@@ -265,18 +305,35 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
 
 @app.post("/api/lesson")
 async def create_lesson(payload: LessonRequest,
+                        request: Request,
                         authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
-    # Guest lesson generation is public. Only requests that include an
-    # Authorization header are treated as authenticated and validated; an
-    # invalid supplied token must never silently fall back to guest access.
+    # Invalid supplied credentials never downgrade to guest access.
     if authorization is None:
         user, token = None, None
+        remote_identity = request.client.host if request.client else "unknown"
+        guest_usage = consume_guest_lesson(remote_identity)
+        if not guest_usage["allowed"]:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "code": "guest_hourly_limit_reached",
+                    "message": "Guest হিসেবে প্রতি ঘণ্টায় ২টি পাঠ তৈরি করা যায়। Free account খুললে বেশি পাঠ ও progress save করতে পারবে।",
+                    "retry_after": guest_usage["retry_after"],
+                    "plan": "guest",
+                },
+                headers={"Retry-After": str(guest_usage["retry_after"])},
+            )
+        quota = {"plan": "guest", "lessons": guest_usage}
     else:
         user, token = await run_in_threadpool(_authenticated_user, authorization)
+        quota = await run_in_threadpool(_free_tier_quota, token, "lessons")
     try:
-        return await run_in_threadpool(_create_lesson, payload, token, user)
+        result = await run_in_threadpool(_create_lesson, payload, token, user)
+        if isinstance(result, dict):
+            result["usage"] = quota
+        return result
     except HTTPException:
         raise
     except Exception as exc:
@@ -346,6 +403,7 @@ async def generate_assessment(payload: AssessmentGenerateRequest,
     client = _ai().client
     if not client:
         raise HTTPException(status_code=503, detail="AI assessment provider is not configured.")
+    usage = await run_in_threadpool(_free_tier_quota, token, "assessments")
     prompt = (
         "Create exactly 5 fair multiple-choice questions based ONLY on the supplied lesson JSON. "
         "Do not introduce facts absent from the lesson. Each item must have one unambiguously correct answer, "
