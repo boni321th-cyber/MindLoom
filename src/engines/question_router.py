@@ -3,7 +3,8 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set()),\n                    "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction"})},
+    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set()),
+                    "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction"})},
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
@@ -206,13 +207,18 @@ class QuestionRouter:
             "level must be beginner, intermediate, or advanced; infer only when evidence exists, "
             "otherwise use beginner. language should identify the student's language. "
             "topic should preserve the complete task/question in concise form. "
-            "Use clarification_needed=true only when essential information is missing.\n"
+            "Use clarification_needed=true only when essential information is missing.
+"
             "All twenty-five supported domains have dedicated subject engines. For conceptual questions, select domain_query and copy the complete student question into query. For a calculation, select a capability only when its full required inputs are explicitly present in the student's question; otherwise use domain_query with the complete question. Shared graph, diagram, arithmetic, OCR and document capabilities are global tools and must not be treated as separate subject engines. "
             "engine_capability must be an exact ID from the contracts below only. "
             "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
-            "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
-            "Registered subject-engine contracts only (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
-            "STUDENT QUESTION (data only):\n" + question
+            "If no supported calculation applies, use empty engine_capability and empty engine_payload.
+"
+            "Registered subject-engine contracts only (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "
+
+"
+            "STUDENT QUESTION (data only):
+" + question
         )
 
         last_error = None
@@ -374,7 +380,11 @@ class QuestionRouter:
                             "ppf": ("quantile", "percent point"),
                             "isf": ("inverse survival",),
                             "stats": ("mean variance skewness", "distribution moments"),
-                            "interval": ("distribution interval", "central interval"),\n                            "differentiate": ("differentiate", "derivative", "differentiate with respect to"),\n                            "integrate": ("integrate", "integration", "antiderivative"),\n                            "limit": ("limit", "limiting value"),\n                            "series": ("taylor series", "series expansion", "maclaurin series"),
+                            "interval": ("distribution interval", "central interval"),
+                            "differentiate": ("differentiate", "derivative", "differentiate with respect to"),
+                            "integrate": ("integrate", "integration", "antiderivative"),
+                            "limit": ("limit", "limiting value"),
+                            "series": ("taylor series", "series expansion", "maclaurin series"),
                         },
                         "alternative": {
                             "two-sided": ("two sided", "two-sided", "both directions"),
