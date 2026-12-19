@@ -23,7 +23,7 @@ from src.engines.library_readiness import library_readiness
 from src.engines.question_router import QuestionRouter
 from src.engines.task_planner import TaskPlanner
 from src.free_tier import FREE_TIER_POLICY, consume_guest_lesson
-from src.distributed_limits import provider_limit_health, provider_request
+from src.distributed_limits import provider_limit_health, provider_request, record_provider_usage
 from src.job_queue import enqueue_lesson_job, fetch_lesson_job
 
 app = FastAPI(title="MindLoom API", version="1.2.0")
@@ -144,10 +144,12 @@ def _authenticated_user(authorization: str | None) -> tuple[dict[str, Any], str]
 
 
 def _provider_chat_completion(client: Any, **kwargs: Any) -> Any:
-    """Run one assessment completion under the shared provider admission gate."""
+    """Run one assessment completion under shared admission and record provider usage."""
     try:
         with provider_request():
-            return client.chat.completions.create(**kwargs)
+            response = client.chat.completions.create(**kwargs)
+        record_provider_usage(response, str(kwargs.get("model") or "unknown"), "assessment")
+        return response
     except RuntimeError as exc:
         reason = str(exc)
         if reason in {"provider_rate_limited", "provider_busy"}:
@@ -290,6 +292,7 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
                 payload.question, route.get("language") or "Bengali", level,
                 intent=route.get("intent", "explain"),
                 engine_context=format_engine_context(execution),
+                usage_callback=lambda response, model: record_provider_usage(response, model, "lesson"),
             )
     except RuntimeError as exc:
         reason = str(exc)
