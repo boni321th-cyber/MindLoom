@@ -158,8 +158,9 @@ async def library_health(subject: str | None = Query(default=None, max_length=64
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
     core = get_global_core()
+    engine_health = core.health()
     return {
-        "status": "ok",
+        "status": "ok" if engine_health.get("status") == "ready" else "degraded",
         "service": "mindloom-api",
         "version": "1.2.0",
         "ai_provider_configured": bool(os.getenv("GROQ_API_KEY")),
@@ -169,7 +170,7 @@ async def health() -> dict[str, Any]:
              or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"))
         ),
         "admin_data_configured": bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY")),
-        "engine_architecture": core.health(),
+        "engine_architecture": engine_health,
         "optional_library_readiness": library_readiness(),
     }
 
