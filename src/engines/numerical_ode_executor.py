@@ -9,9 +9,6 @@ import ast
 import math
 import re
 
-import numpy as np
-from scipy import __version__ as scipy_version
-from scipy.integrate import solve_ivp
 import sympy as sp
 
 
@@ -114,6 +111,9 @@ class NumericalODEExecutor:
         if type(samples) is not int or not 2 <= samples <= 200:
             return {"ok": False, "error": "sample_points_must_be_integer_2_to_200"}
         try:
+            import numpy as np
+            from scipy import __version__ as scipy_version
+            from scipy.integrate import solve_ivp
             expression = _rhs_expression(expression_text)
             function = sp.lambdify((_T, _Y), expression, modules=["math"])
 
