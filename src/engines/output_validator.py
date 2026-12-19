@@ -177,20 +177,33 @@ class EngineOutputValidator:
                             or not isinstance(target_unit, str) or not target_unit.strip()
                             or len(target_unit) > 80):
                         return self._blocked("Unit-conversion inputs are malformed.")
-                    if (not close("input_value", float(raw_value))
+                    try:
+                        import pint
+                        independent_registry = pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
+                        independently_converted = independent_registry.Quantity(
+                            float(raw_value), source_unit.strip()
+                        ).to(target_unit.strip())
+                        expected_magnitude = float(independently_converted.magnitude)
+                        expected_target = str(independently_converted.units)
+                        expected_dimensions = str(independently_converted.dimensionality)
+                    except Exception:
+                        return self._blocked("Pint could not independently recompute the requested unit conversion.")
+                    actual_magnitude = payload.get("converted_value")
+                    if (not math.isfinite(expected_magnitude)
+                            or isinstance(actual_magnitude, bool)
+                            or not isinstance(actual_magnitude, (int, float))
+                            or not math.isfinite(float(actual_magnitude))
+                            or not math.isclose(float(actual_magnitude), expected_magnitude,
+                                                rel_tol=1e-9, abs_tol=1e-9)
+                            or not close("input_value", float(raw_value))
                             or payload.get("input_unit") != source_unit.strip()
-                            or not isinstance(payload.get("target_unit"), str)
-                            or not payload["target_unit"].strip()
-                            or not isinstance(payload.get("dimensionality"), str)
-                            or not payload["dimensionality"].strip()
+                            or payload.get("target_unit") != expected_target
+                            or payload.get("dimensionality") != expected_dimensions
                             or payload.get("tool") != "Pint"
-                            or not isinstance(payload.get("tool_version"), str)
-                            or not payload["tool_version"].strip()
-                            or isinstance(payload.get("converted_value"), bool)
-                            or not isinstance(payload.get("converted_value"), (int, float))
-                            or not math.isfinite(float(payload["converted_value"]))):
-                        return self._blocked("Unit-conversion output metadata or numeric result is malformed.")
-                    checks.append("unit_conversion_input_echo_and_metadata_checked")
+                            or payload.get("tool_version") != pint.__version__):
+                        return self._blocked("Unit-conversion output does not match independent Pint recomputation.")
+                    checks.append("unit_conversion_recomputed_with_fresh_pint_registry")
+                    domain_checked = True
                 elif capability == "reaction_balance":
                     from src.engines.chemistry_engine import _parse_formula
                     reactants = input_payload.get("reactants")
