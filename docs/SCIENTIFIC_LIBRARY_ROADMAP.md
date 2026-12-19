@@ -62,6 +62,52 @@ These tiers describe typical installation/runtime footprint, not educational val
 
 **Install policy:** lightweight does not mean mandatory. Keep every domain group optional and lazy-loaded. The base API should not install any of these worker profiles. Heavy packages must not be pulled into a single monolithic Render API image.
 
+
+## On-demand activation and cross-environment execution policy
+
+MindLoom should behave as a capability-driven system, not a package-loading
+system. A lesson request first selects a subject and a validated capability.
+Only that capability's adapter should import and execute the libraries it
+actually needs. A conceptual explanation should not initialize SciPy, RDKit,
+PyVista, GIS stacks, model weights or audio models merely because the subject
+could use them in another kind of lesson.
+
+Apply these rules consistently across local Windows development, Linux/Render,
+Vercel functions and isolated workers:
+
+1. **Base path:** keep API startup and ordinary lesson generation independent
+   of optional scientific/native packages. Do not import optional packages at
+   module import time.
+2. **Capability path:** use the already selected engine capability to decide
+   which adapter runs. Adapter imports happen inside the operation, with a
+   clear unavailable-dependency response rather than a silent generic result.
+3. **Preflight path:** `/api/health/libraries` is inventory-only. It may report
+   package discoverability but must not import packages, download models,
+   allocate GPU/VTK contexts or run expensive self-tests.
+4. **Worker path:** route native, GPU, large-memory, OCR/model, GIS, mesh and
+   long-running solver work to a separately provisioned worker. The API sends
+   a bounded, versioned request and receives a bounded result/artifact.
+5. **Fallback path:** fall back only to an equivalent supported method with
+   disclosed scope (for example, a pure-Python or NumPy implementation where
+   appropriate). Never present a conceptual AI explanation as if a failed
+   scientific calculation had executed successfully.
+6. **Portability path:** define capability contracts independently of the
+   operating system; select worker images by architecture and dependency
+   profile. Test the exact Python version, OS libraries, memory/time limits and
+   rendering backend in each target deployment before enabling a capability.
+7. **Resource path:** enforce input-size, array-dimension, iteration, wall-time,
+   memory, output-size and concurrency limits at the worker boundary. Use
+   bounded queues and reject overload cleanly instead of exhausting the API.
+8. **Cost path:** prefer CPU and browser-native SVG/Canvas/WebGL for common
+   lessons. Start heavyweight workers only for a request that needs them; keep
+   them independently scalable and allow them to remain stopped when unused.
+
+The current branch already has lazy subject-engine construction and optional
+dependency manifests/readiness inventory. This policy describes the required
+runtime behavior; it does not claim that every roadmap candidate has an
+implemented worker or adapter. Promote each package only after a real
+capability uses it and its target deployment has passed runtime validation.
+
 ## High-value candidates to evaluate
 
 | Area | Candidate | Potential MindLoom capability | Decision / caveat |
