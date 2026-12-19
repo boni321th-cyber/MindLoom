@@ -39,7 +39,7 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
     """One Mathematics engine; no fixed curriculum or topic-specific engines."""
 
     def __init__(self) -> None:
-        super().__init__("mathematics", "Mathematics", version="1.2.0")
+        super().__init__("mathematics", "Mathematics", version="1.3.0")
         self.declare_capability(CapabilitySpec(
             "linear_equation", "Solve and substitute-check a polynomial equation up to degree four",
             lambda: _solve, ("equation",), version="1.1.0"))
