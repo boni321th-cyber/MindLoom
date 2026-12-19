@@ -1619,3 +1619,8 @@ The capability registry already declared output field names for each registered 
 ### Subject capability manifest completeness (2026-12-19)
 
 The lazy subject-engine manifest exposed capability IDs, state, version and description, but omitted each capability's required input fields. This made the runtime manifest insufficient for introspection and contract-aware tooling even though the engine already stored those fields. The manifest now includes required_fields and its return annotation reflects the mixed string/list value types. This is metadata exposure only; it does not create new capabilities or change execution requirements. No tests were added.
+
+
+### Subject capability declaration normalization (2026-12-19)
+
+CapabilitySpec required input fields now must be exact trimmed, non-empty strings no longer than 128 characters. The previous declaration check accepted padded field names, which could make manifest metadata and runtime payload lookup disagree with the intended field identifier. Duplicate detection and execution lookup now operate on normalized declarations. No public valid capability contract changes and no tests were added.
