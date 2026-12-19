@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
@@ -11,12 +12,13 @@ class StudentAccessBoundaryTests(unittest.TestCase):
 
     def test_lesson_generation_allows_guest_without_student_identity(self):
         expected = {"ok": True, "lesson": {"steps": []}}
-        with patch(
-            "api.index._create_lesson", return_value=expected
-        ) as create_lesson:
-            response = self.client.post(
-                "/api/lesson", json={"question": "Explain a concept"}
-            )
+        with patch("api.index._ai", return_value=SimpleNamespace(client=object())):
+            with patch(
+                "api.index._create_lesson", return_value=expected
+            ) as create_lesson:
+                response = self.client.post(
+                    "/api/lesson", json={"question": "Explain a concept"}
+                )
 
         self.assertEqual(response.status_code, 200)
         body = response.json()
@@ -42,13 +44,14 @@ class StudentAccessBoundaryTests(unittest.TestCase):
         allowance = {"plan": "free", "action": "lessons", "allowed": True,
                      "used_today": 1, "daily_limit": 5, "used_this_month": 1,
                      "monthly_limit": 50}
-        with patch("api.index._authenticated_user", return_value=(student, "verified-jwt")):
-            with patch("api.index._free_tier_quota", return_value=allowance):
-                with patch("api.index._create_lesson", return_value=expected) as create_lesson:
-                    response = self.client.post(
+        with patch("api.index._ai", return_value=SimpleNamespace(client=object())):
+            with patch("api.index._authenticated_user", return_value=(student, "verified-jwt")):
+                with patch("api.index._free_tier_quota", return_value=allowance):
+                    with patch("api.index._create_lesson", return_value=expected) as create_lesson:
+                        response = self.client.post(
                         "/api/lesson", json={"question": "Explain a concept"},
-                        headers={"Authorization": "bEaReR verified-jwt"},
-                    )
+                            headers={"Authorization": "bEaReR verified-jwt"},
+                        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["ok"], expected["ok"])
         self.assertEqual(response.json()["usage"], allowance)
