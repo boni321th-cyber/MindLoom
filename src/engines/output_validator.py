@@ -135,7 +135,45 @@ class EngineOutputValidator:
                         and math.isfinite(float(actual))
                         and math.isclose(float(actual), float(expected), rel_tol=1e-12, abs_tol=1e-12))
             try:
-                if capability == "dna_sequence_analysis":
+                if capability == "reaction_balance":
+                    from src.engines.chemistry_engine import _parse_formula
+                    reactants = input_payload.get("reactants")
+                    products = input_payload.get("products")
+                    if (not isinstance(reactants, (list, tuple))
+                            or not isinstance(products, (list, tuple))
+                            or not reactants or not products
+                            or len(reactants) + len(products) > 24
+                            or any(not isinstance(item, str) or not item.strip()
+                                   or len(item) > 120 for item in [*reactants, *products])):
+                        return self._blocked("Reaction-balance inputs are malformed.")
+                    left_expected, right_expected = set(reactants), set(products)
+                    if (len(left_expected) != len(reactants) or len(right_expected) != len(products)
+                            or left_expected & right_expected):
+                        return self._blocked("Reaction-balance inputs contain duplicate or overlapping species.")
+                    left = payload.get("reactants")
+                    right = payload.get("products")
+                    if (not isinstance(left, dict) or not isinstance(right, dict)
+                            or set(left) != left_expected or set(right) != right_expected):
+                        return self._blocked("Balanced reaction species do not match the submitted reaction.")
+                    coefficients = []
+                    for side in (left, right):
+                        for formula, coefficient in side.items():
+                            if type(coefficient) is not int or coefficient <= 0:
+                                return self._blocked("Reaction coefficients must be positive integers.")
+                            coefficients.append(coefficient)
+                    atom_balance = {}
+                    for side, sign in ((left, 1), (right, -1)):
+                        for formula, coefficient in side.items():
+                            for element, count in _parse_formula(formula).items():
+                                atom_balance[element] = atom_balance.get(element, 0) + sign * count * coefficient
+                    if any(total != 0 for total in atom_balance.values()):
+                        return self._blocked("Balanced reaction does not conserve every element.")
+                    divisor = math.gcd(*coefficients)
+                    if divisor != 1:
+                        return self._blocked("Reaction coefficients are not in lowest whole-number ratio.")
+                    checks.append("reaction_stoichiometry_recomputed")
+                    domain_checked = True
+                elif capability == "dna_sequence_analysis":
                     raw_sequence = input_payload.get("sequence")
                     if not isinstance(raw_sequence, str) or not raw_sequence.isascii() or len(raw_sequence) > 4_000_000:
                         return self._blocked("DNA sequence input is outside the independent verification contract.")
