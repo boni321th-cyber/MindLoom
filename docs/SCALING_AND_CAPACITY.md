@@ -33,17 +33,31 @@ provider invoices. Do not infer spend from request count alone. The current
 implementation does not yet implement a hard daily/monthly provider spend cap,
 automatic provider failover, or per-model token budgeting.
 
-## Queue and worker scaling
+## Durable lesson queue and worker
 
-The existing `src/queue_manager.py` is an in-process `ThreadPoolExecutor`.
-It remains suitable only for short best-effort background work inside one
-process. It is not a persistent queue and must not be used as the durability
-boundary for long-running lessons, assessments, scientific simulations, or
-media jobs. A future worker rollout should use a durable Redis-backed queue
-(e.g. RQ/Celery or a Redis Streams consumer group), idempotent job IDs,
-bounded retries/dead-letter handling, per-job timeouts, and separate worker
-profiles for CPU/native/GPU workloads. Do not enqueue a job until the API and
-frontend expose an authenticated job-status/result contract.
+A Redis-backed RQ queue now provides an optional asynchronous lesson path:
+
+- `POST /api/jobs/lesson` requires a valid authenticated session, consumes the
+  normal Free Tier lesson quota, and returns HTTP 202 with a job ID.
+- `GET /api/jobs/{job_id}` verifies the job's owner before returning status or
+  the finished result. Unknown and other users' jobs both return 404.
+- Queue name: `mindloom-lessons`; JSON serialization is used rather than
+  RQ's default pickle serializer.
+- Job timeout: 150 seconds; successful result retention: 15 minutes; failed
+  job retention: 24 hours.
+- Worker entrypoint: `python -m src.job_worker`.
+- Worker and API must share the same trusted Redis database and
+  `MINDLOOM_REDIS_URL`. Run the worker as a separate background service.
+- The synchronous `POST /api/lesson` remains supported for existing clients.
+- Queue submission fails with HTTP 503 if Redis is not configured/available;
+  it never silently falls back to an in-process queue.
+
+This first durable queue handles lesson generation only. It does not yet move
+assessment generation, CPU-heavy scientific simulations, or media rendering
+into workers. Failed jobs currently consume the quota at enqueue time, and
+automatic retry/dead-letter policy is intentionally not enabled until
+idempotent provider charging and retry semantics are defined. Configure worker
+count and deployment plan only after measuring memory and provider limits.
 
 ## Database and load testing
 
