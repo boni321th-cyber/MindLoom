@@ -31,6 +31,27 @@ The audit branch does not replace the API with a copied version. The current bat
 
 `GET /api/health` now propagates this engine readiness state instead of always returning `status: ok`. This catches missing packaged modules at deployment/runtime health-check time. It is a module-presence check, not proof that every capability can execute or that every optional library is installed.
 
+## Explicit subject selection must preserve the selected capability
+
+A follow-up review found that the API's explicit subject-selection block always
+replaced the router's validated capability with `domain_query`. That kept
+subject-engine invocation possible but silently disabled structured operations
+such as Mathematics calculus/linear algebra and Physics calculations, even
+when QuestionRouter had correctly selected a matching capability.
+
+The API now preserves the router's capability and payload when the detected
+subject matches the student's explicit subject selection. It falls back to the
+bounded text-only `domain_query` only when the detected subject differs or the
+capability/payload is unusable. This keeps the UI's subject choice authoritative
+without discarding a valid operation. General mode continues to use automatic
+subject detection. Guest authentication, Bearer-token validation and Supabase
+persistence are unchanged.
+
+This is a source-level correction on the audit branch. Verify it against the
+deployed commit with both a conceptual question and a structured calculation;
+a generated lesson by itself is not proof that the selected capability ran.
+
+
 ## Deployment caveat
 
 The inspected `main` commit is the GitHub production branch snapshot, not direct evidence of the exact code currently serving on Vercel or Render. Confirm the deployment's resolved commit SHA before claiming the live service is on this snapshot. The audit branch remains a pull request branch and has not been merged by this change.
