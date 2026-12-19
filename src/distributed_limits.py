@@ -40,22 +40,18 @@ local concurrency_limit = tonumber(ARGV[4])
 local token = ARGV[5]
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - window)
 local used = redis.call('ZCARD', KEYS[1])
-local active = tonumber(redis.call('GET', KEYS[2]) or '0')
+redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now)
+local active = redis.call('ZCARD', KEYS[2])
 if used >= limit then return {0, 'provider_rate_limited', used, active} end
 if active >= concurrency_limit then return {0, 'provider_busy', used, active} end
 redis.call('ZADD', KEYS[1], now, token)
 redis.call('PEXPIRE', KEYS[1], window * 2)
-redis.call('INCR', KEYS[2])
-redis.call('PEXPIRE', KEYS[2], 120000)
+redis.call('ZADD', KEYS[2], now + 120000, token)
+redis.call('PEXPIRE', KEYS[2], 240000)
 return {1, 'ok', used + 1, active + 1}
 """
 _RELEASE_SCRIPT = """
-local active = tonumber(redis.call('GET', KEYS[1]) or '0')
-if active <= 1 then
-  redis.call('DEL', KEYS[1])
-else
-  redis.call('DECR', KEYS[1])
-end
+redis.call('ZREM', KEYS[1], ARGV[1])
 return 1
 """
 
@@ -92,7 +88,7 @@ class ProviderLease:
             return
         self._released = True
         if self._redis is not None:
-            self._redis.eval(_RELEASE_SCRIPT, 1, f"{_REDIS_PREFIX}:provider:active")
+            self._redis.eval(_RELEASE_SCRIPT, 1, f"{_REDIS_PREFIX}:provider:active", self._token or "")
         else:
             with _local_lock:
                 _local_active = max(0, _local_active - 1)
