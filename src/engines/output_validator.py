@@ -135,7 +135,63 @@ class EngineOutputValidator:
                         and math.isfinite(float(actual))
                         and math.isclose(float(actual), float(expected), rel_tol=1e-12, abs_tol=1e-12))
             try:
-                if capability == "reaction_balance":
+                if capability == "chemical_equilibrium":
+                    raw_temperature = input_payload.get("temperature_k")
+                    raw_pressure = input_payload.get("pressure_atm")
+                    composition = input_payload.get("composition")
+                    if (isinstance(raw_temperature, bool) or not isinstance(raw_temperature, (int, float))
+                            or isinstance(raw_pressure, bool) or not isinstance(raw_pressure, (int, float))
+                            or not isinstance(composition, str) or not composition.strip()
+                            or len(composition.strip()) > 1000):
+                        return self._blocked("Cantera equilibrium inputs are malformed.")
+                    temperature = float(raw_temperature)
+                    pressure_pa = float(raw_pressure) * 101325.0
+                    if (not math.isfinite(temperature) or temperature <= 0
+                            or not math.isfinite(pressure_pa) or pressure_pa <= 0):
+                        return self._blocked("Cantera equilibrium inputs must be finite and positive.")
+                    if (not close("temperature_k", temperature)
+                            or not close("pressure_pa", pressure_pa)):
+                        return self._blocked("Cantera TP equilibrium must preserve the submitted temperature and pressure.")
+                    fractions = payload.get("mole_fractions")
+                    if (not isinstance(fractions, dict) or not fractions
+                            or any(not isinstance(name, str) or not name.strip()
+                                   or isinstance(value, bool) or not isinstance(value, (int, float))
+                                   or not math.isfinite(float(value)) or not 0 <= float(value) <= 1
+                                   for name, value in fractions.items())):
+                        return self._blocked("Cantera mole-fraction output is malformed.")
+                    fraction_total = math.fsum(float(value) for value in fractions.values())
+                    if not math.isclose(fraction_total, 1.0, rel_tol=0, abs_tol=1e-6):
+                        return self._blocked("Cantera mole fractions do not sum to unity within tolerance.")
+                    if payload.get("tool") != "Cantera":
+                        return self._blocked("Chemical-equilibrium tool provenance is invalid.")
+                    checks.append("cantera_tp_state_and_mole_fraction_invariants_checked")
+                    domain_checked = True
+                elif capability == "unit_conversion":
+                    raw_value = input_payload.get("value")
+                    source_unit = input_payload.get("source_unit")
+                    target_unit = input_payload.get("target_unit")
+                    if (isinstance(raw_value, bool) or not isinstance(raw_value, (int, float))
+                            or not math.isfinite(float(raw_value))
+                            or not isinstance(source_unit, str) or not source_unit.strip()
+                            or len(source_unit) > 80
+                            or not isinstance(target_unit, str) or not target_unit.strip()
+                            or len(target_unit) > 80):
+                        return self._blocked("Unit-conversion inputs are malformed.")
+                    if (not close("input_value", float(raw_value))
+                            or payload.get("input_unit") != source_unit.strip()
+                            or not isinstance(payload.get("target_unit"), str)
+                            or not payload["target_unit"].strip()
+                            or not isinstance(payload.get("dimensionality"), str)
+                            or not payload["dimensionality"].strip()
+                            or payload.get("tool") != "Pint"
+                            or not isinstance(payload.get("tool_version"), str)
+                            or not payload["tool_version"].strip()
+                            or isinstance(payload.get("converted_value"), bool)
+                            or not isinstance(payload.get("converted_value"), (int, float))
+                            or not math.isfinite(float(payload["converted_value"]))):
+                        return self._blocked("Unit-conversion output metadata or numeric result is malformed.")
+                    checks.append("unit_conversion_input_echo_and_metadata_checked")
+                elif capability == "reaction_balance":
                     from src.engines.chemistry_engine import _parse_formula
                     reactants = input_payload.get("reactants")
                     products = input_payload.get("products")
