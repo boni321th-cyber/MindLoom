@@ -20,7 +20,7 @@ No hardcoded chapter catalogue or sample curriculum was found in the subject-eng
 
 | Domain | Verified code path | Current gap |
 |---|---|---|
-| Mathematics | `SymbolicMathExecutor` imports SymPy for bounded polynomial solving | NumPy, SciPy and Z3 are candidates, not all integrated |
+| Mathematics | `SymbolicMathExecutor` uses SymPy for bounded polynomial solving; `SymbolicCalculusExecutor` adds differentiation, indefinite integration, limits and Taylor series through a restricted AST | NumPy, SciPy and Z3 remain candidates; symbolic calculus is single-variable and bounded, not comprehensive university-level mathematics |
 | Physics | Local bounded mechanics calculations plus a Pint-backed `unit_conversion` capability added in this branch | Pint is wired and CI-tested; Pymunk remains an unintegrated simulation candidate |
 | Chemistry | RDKit SMILES descriptors; ChemPy balancing with SymPy fallback; Cantera equilibrium; `periodictable` element-symbol validation added in this branch | Periodic-table validation is CI-tested; native RDKit/Cantera worker checks and broader chemistry validation remain |
 | Biology | Biopython-backed sequence operations added in this branch, with standard-library fallback | scikit-bio and Biotite remain unintegrated candidates |
@@ -1015,3 +1015,10 @@ These checks are independent executions using the same RDKit/Cantera implementat
 
 
 The output-validator module documentation was corrected to describe its current scope: selected deterministic capabilities are recomputed, while other outputs remain review-gated; it no longer understates the checks by claiming only bounded arithmetic is recomputed. Cantera mole-fraction normalization now uses `math.fsum` rather than ordinary summation to reduce accumulated floating-point error across species. This does not change the chemistry model or mechanism assumptions.
+
+
+## SymPy calculus capability (2026-12-19)
+
+The Mathematics engine now exposes `symbolic_calculus`, backed by SymPy, for bounded single-variable differentiation (including higher derivatives), indefinite integration, one-sided/two-sided limits and Taylor-series expansion. A restricted AST parser accepts only the variable `x`, selected elementary functions/constants and bounded arithmetic; it does not use Python `eval` or SymPy's string parser. Input and symbolic-expression complexity are bounded, and unevaluated integrals or non-finite symbolic results fail closed.
+
+The output validator reruns the requested operation from the original payload and checks the symbolic result and operation metadata. This is same-library reproducibility, not independent mathematical proof. The question router exposes the capability contract, but complex requests still require explicit supported inputs; the capability does not claim full coverage of multivariable calculus, differential equations, numerical analysis, topology or other advanced mathematics. No tests or dummy examples were added.
