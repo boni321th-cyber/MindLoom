@@ -8,12 +8,59 @@ A library is selected only when it supplies a concrete, maintained domain capabi
 
 ## Added in this branch
 
+The aggregate `requirements-optional/visualization.txt` includes both the light and heavy profiles. Install `visualization-light.txt` alone for plotting/mesh interchange without VTK; install `visualization-heavy.txt` only in a worker that needs PyVista. The data-analytics profile now includes optional Dask Array and Zarr for chunked/out-of-core scientific data.
+
 | Library | Role | Status | Boundary |
 |---|---|---|---|
-| PyVista | VTK-backed 3D surface/volume visualization, mesh filters and analysis | Declared in `requirements-optional/visualization.txt`; adapter/render pipeline not yet implemented | Isolated visualization worker; headless EGL/VTK validation required |
-| meshio | Read/write interchange for common simulation and finite-element mesh formats | Declared alongside PyVista; no engine adapter yet | Validate formats, file sizes, mesh counts and untrusted file parsing |
+| PyVista | VTK-backed 3D surface/volume visualization, mesh filters and analysis | Declared in `requirements-optional/visualization-heavy.txt`; adapter/render pipeline not yet implemented | Isolated heavyweight visualization worker; headless EGL/VTK validation required |
+| meshio | Read/write interchange for common simulation and finite-element mesh formats | Declared in `requirements-optional/visualization-light.txt`; no engine adapter yet | Validate formats, file sizes, mesh counts and untrusted file parsing |
 
 PyVista is a good fit because it presents VTK datasets and filters through a NumPy-friendly API. meshio complements it by handling mesh interchange. Avoid installing PyVista's full optional extra set by default; add only the extras needed by a real workflow. The official PyVista installation guidance describes VTK and NumPy as core dependencies, meshio as optional mesh-format support, and EGL-based headless rendering with VTK 9.5+ when the EGL runtime is present.
+
+## Lightweight versus heavyweight library tiers
+
+These tiers describe typical installation/runtime footprint, not educational value. Exact cost depends on platform, optional extras, model files and the chosen worker image.
+
+### Lightweight / moderate (preferred for common worker profiles)
+
+| Library | Domain | Why it is useful | Current treatment |
+|---|---|---|---|
+| NumPy, SymPy, Pint | Mathematics / physical science | Arrays, exact symbolic algebra and units | Existing optional science-core worker |
+| GeographicLib | Geography | Accurate ellipsoidal geodesics | Already wired to Geography |
+| Periodictable, ChemPy | Chemistry | Element/formula data and chemical calculations | Existing optional chemistry worker |
+| Biopython | Biology | Sequence and bioinformatics primitives | Already wired to Biology |
+| NetworkX | Mathematics / CS / social science | Graph algorithms and network structure | Existing data-analytics worker |
+| RapidFuzz | Language | Fast approximate string matching | Existing NLP worker |
+| meshio | Engineering / visualization | Mesh format interchange without a full rendering stack | Visualization-light worker |
+| trimesh | Engineering / geometry | Mesh I/O, geometric properties, slicing and transforms; NumPy is its only hard dependency | Visualization-light worker |
+| Schemdraw | Electronics | Programmatic circuit diagrams | Existing visualization-light worker |
+| xarray | Earth / climate / astronomy | Labelled N-dimensional scientific datasets | Existing geospatial worker |
+
+### Medium / data-scale libraries
+
+| Library | Domain | Why it is useful | Current treatment |
+|---|---|---|---|
+| Dask Array | Cross-science / data | Chunked, parallel and out-of-core array processing | Added to optional data-analytics worker |
+| Zarr | Cross-science / data | Chunked, compressed N-dimensional array storage | Added to optional data-analytics worker |
+| scikit-image | Biology / geography / materials | Image filtering, segmentation and morphology | Existing optional computer-vision worker |
+| SciPy / pandas / statsmodels | Mathematics / statistics | Numerical algorithms, tabular analysis and statistical models | Existing optional workers |
+
+### Heavyweight / isolated workers
+
+| Library | Domain | Main cost or deployment constraint | Recommendation |
+|---|---|---|---|
+| PyVista + VTK | 3D science / engineering | Large native VTK + graphics runtime; EGL/OpenGL for headless rendering | Added to visualization-heavy worker only |
+| Open3D | 3D / robotics | Native optimized geometry stack; GPU/CPU wheel selection | Evaluate only for point-cloud and reconstruction needs |
+| FEniCSx + PETSc/MPI | PDE / engineering | Native solver, MPI and scientific build stack | Dedicated solver image |
+| Gmsh | Engineering | Native mesh-generation runtime | Dedicated mesh-generation worker |
+| Cantera / RDKit | Chemistry | Native components and mechanism/chemistry runtime | Isolated chemistry worker |
+| GeoPandas / Rasterio / Cartopy | Geography | GIS native libraries, projections and raster data | Isolated geospatial worker |
+| OpenCV / EasyOCR / PyTorch | Vision / OCR | Native image stack and potentially large ML runtime | Dedicated CV/OCR worker |
+| Manim | Mathematics / physics animation | FFmpeg, Cairo and render dependencies | Dedicated animation worker |
+| PySpice / ngspice | Electronics | Requires compatible native ngspice library | Dedicated electronics worker |
+| PyBullet | Physics / robotics | Native simulation runtime | Dedicated simulation worker |
+
+**Install policy:** lightweight does not mean mandatory. Keep every domain group optional and lazy-loaded. The base API should not install any of these worker profiles. Heavy packages must not be pulled into a single monolithic Render API image.
 
 ## High-value candidates to evaluate
 
