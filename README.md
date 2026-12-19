@@ -214,3 +214,16 @@ Practice completion recovery: after the final answer is saved, the UI now treats
 
 
 Practice misconception classification: each starter MCQ now carries an explicit per-option error category for incorrect choices (concept, formula, calculation, or unit). The client submits that mapped category with the attempt, so the existing private error-pattern and recommendation pipeline can distinguish common mistake types instead of recording every wrong answer as `other`. Correct answers send no error category. These mappings are authored heuristics for the current two-question-per-subject starter bank; they are not AI-inferred diagnoses and the bank is not yet a complete NCTB/SSC curriculum bank.
+
+
+## Guest lesson access and bearer-token validation
+
+The Render FastAPI `POST /api/lesson` endpoint permits a guest request when no
+Authorization header is supplied. Guest lesson generation is ephemeral: it
+does not create a learning session, progress row, assessment attempt, or
+student identity record. Signed-in requests that include a bearer token must
+first pass Supabase Auth verification. Invalid or expired supplied tokens
+return HTTP 401 and are never silently treated as guest access. These rules
+are covered by mocked regression tests in `tests/test_vercel_api.py`; they
+do not replace a live Supabase account test or a live Groq lesson-generation
+test.

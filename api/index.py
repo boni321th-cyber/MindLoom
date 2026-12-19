@@ -584,11 +584,21 @@ async def create_voice(payload: VoiceRequest):
         raise HTTPException(status_code=503, detail=f"Voice service unavailable ({type(exc).__name__}).") from exc
 
 @app.post("/api/lesson")
-async def create_lesson(payload: LessonRequest) -> dict[str, Any]:
+async def create_lesson(
+    payload: LessonRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
+    # Guest requests are allowed without an identity and never create progress rows.
+    # If a bearer token is supplied, it must be verified; an invalid/expired token
+    # must not silently fall back to guest access.
+    if authorization is not None:
+        await run_in_threadpool(_verified_student, authorization)
     try:
         return await run_in_threadpool(_create_lesson, payload)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
             status_code=503,
