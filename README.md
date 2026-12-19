@@ -999,6 +999,13 @@ Supabase Auth access token remains the Bearer token. The privileged
 server-only administrative requests and must never be exposed to browser
 code, committed to Git, or substituted for the publishable key.
 
+The browser initializes Supabase Auth from `/api/auth/config` when the
+`NEXT_PUBLIC_*` variables are not available at build time. That endpoint
+returns only the project URL and publishable key, never a secret/service-role
+key, and marks the response `Cache-Control: no-store`. This allows the
+server-side `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` settings to power
+both API requests and browser sign-in without exposing privileged credentials.
+
 Vercel and Render have separate environment-variable settings. Configure the
 variables independently in each hosting project. After changing Vercel
 environment variables, redeploy the production deployment for the new
