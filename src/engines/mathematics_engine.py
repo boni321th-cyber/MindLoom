@@ -40,11 +40,16 @@ def _numerical_ode(payload: dict[str, Any]) -> dict[str, Any]:
     return NumericalODEExecutor().execute(payload)
 
 
+def _linear_algebra(payload: dict[str, Any]) -> dict[str, Any]:
+    from src.engines.linear_algebra_executor import LinearAlgebraExecutor
+    return LinearAlgebraExecutor().execute(payload)
+
+
 class MathematicsEngine(SourceGroundedSubjectEngine):
     """One Mathematics engine; no fixed curriculum or topic-specific engines."""
 
     def __init__(self) -> None:
-        super().__init__("mathematics", "Mathematics", version="1.5.0")
+        super().__init__("mathematics", "Mathematics", version="1.6.0")
         self.declare_capability(CapabilitySpec(
             "linear_equation", "Solve and substitute-check a polynomial equation up to degree four",
             lambda: _solve, ("equation",), version="1.1.0"))
@@ -57,6 +62,10 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
             "Numerically solve a bounded scalar first-order initial-value differential equation using SciPy",
             lambda: _numerical_ode, ("rhs", "t_start", "t_end", "initial_value"),
             version="1.1.0"))
+        self.declare_capability(CapabilitySpec(
+            "linear_algebra",
+            "Compute bounded exact determinants, ranks, inverses, eigenvalues and unique linear-system solutions using SymPy",
+            lambda: _linear_algebra, ("operation", "matrix"), version="1.0.0"))
 
 
 def create_engine() -> MathematicsEngine:
