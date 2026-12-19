@@ -145,10 +145,19 @@ class EngineOutputValidator:
                     recomputed = SymbolicCalculusExecutor().execute(input_payload)
                     if recomputed.get("ok") is not True:
                         return self._blocked("SymPy could not recompute the submitted calculus operation.")
-                    for field in ("operation", "expression", "variable", "result", "order", "point", "direction", "method"):
-                        if payload.get(field) != recomputed.get(field):
-                            return self._blocked(f"Symbolic calculus field {field} does not match recomputation.")
-                    checks.append("sympy_calculus_recomputed_from_original_input")
+                    if recomputed.get("operation") == "definite_integral":
+                        for field in ("operation", "expression", "variable", "lower_bound", "upper_bound",
+                                      "function_evaluations", "method", "tool", "tool_version"):
+                            if payload.get(field) != recomputed.get(field):
+                                return self._blocked(f"Numerical calculus field {field} does not match recomputation.")
+                        if not close("result", recomputed["result"]) or not close("estimated_error", recomputed["estimated_error"]):
+                            return self._blocked("Numerical integral or its error estimate does not match recomputation.")
+                        checks.append("scipy_definite_integral_recomputed_from_original_input")
+                    else:
+                        for field in ("operation", "expression", "variable", "result", "order", "point", "direction", "method"):
+                            if payload.get(field) != recomputed.get(field):
+                                return self._blocked(f"Symbolic calculus field {field} does not match recomputation.")
+                        checks.append("sympy_calculus_recomputed_from_original_input")
                     domain_checked = True
                 elif capability == "chemical_equilibrium":
                     raw_temperature = input_payload.get("temperature_k")
