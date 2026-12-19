@@ -395,6 +395,17 @@ This section records the repository work completed in the current engine and
 Render preparation batches. It distinguishes registered architecture from
 fully implemented subject expertise.
 
+### Dedicated-subject routing fallback (2026-12-19)
+
+The question router now enforces a safe routing invariant: when a request resolves
+to one of the 25 dedicated subject engines but the model omits or returns an
+invalid capability, the router falls back to that subject's text-only
+`domain_query` contract with the complete original question. This prevents
+conceptual lessons from silently bypassing GlobalCore and going directly to the
+shared lesson generator. Structured calculation capabilities still require
+grounded inputs; the fallback does not invent numeric or scientific parameters.
+Only `general` and cross-domain `science` remain shared-Global-AI routes.
+
 ### Subject engine registry and routing
 
 - Preserved the original thirteen engine modules:
