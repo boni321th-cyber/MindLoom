@@ -13,6 +13,7 @@ type Lesson = {
   route?: { subject?: string; level?: string; language?: string };
   session?: { id: string; status: string };
   saved?: boolean;
+  usage?: { plan?: string; lessons?: { used?: number; limit?: number; used_today?: number; limit_today?: number } };
 };
 type Progress = {
   stats: { sessions: number; completed: number; completion_rate: number; skills_tracked: number };
@@ -23,6 +24,13 @@ type Progress = {
 };
 type QuizQuestion = { id: string; question: string; options: string[] };
 type QuizFeedback = { is_correct: boolean; explanation: string; mastery?: { mastery_score: number } };
+type FreeTierUsage = {
+  plan: { name: string; lessons: { daily_limit: number; monthly_limit: number }; assessments: { daily_limit: number; monthly_limit: number } };
+  usage: {
+    lessons: { used_today: number; daily_limit: number; remaining_today: number; used_this_month: number; monthly_limit: number; remaining_this_month: number };
+    assessments: { used_today: number; daily_limit: number; remaining_today: number; used_this_month: number; monthly_limit: number; remaining_this_month: number };
+  };
+};
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/+$/, "");
 function apiUrl(path: string) {
@@ -38,6 +46,7 @@ export default function Home() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [authMsg, setAuthMsg] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [freeTier, setFreeTier] = useState<FreeTierUsage | null>(null);
   const [question, setQuestion] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("general");
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -76,6 +85,15 @@ export default function Home() {
     }
     if (!response.ok) throw new Error(data.detail || "অগ্রগতি লোড করা যায়নি");
     setProgress(data);
+    try {
+      const usageResponse = await fetch(apiUrl("/api/usage"), {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (usageResponse.ok) setFreeTier(await usageResponse.json());
+    } catch {
+      // Usage display is non-critical; progress must remain available if this endpoint is down.
+    }
   }
 
   useEffect(() => {
@@ -281,7 +299,7 @@ export default function Home() {
         <div className="sidebar-scroll">
           {!ready ? null : !session ? (
             <section className="account-card">
-              <p className="subtle">Guest mode: sign in ছাড়াই AI lesson ব্যবহার করা যাবে। Guest lesson বা অগ্রগতি কোনো student account-এ সংরক্ষণ হবে না।</p>
+              <p className="subtle">Guest mode: sign in ছাড়াই পাঠ তৈরি করা যাবে। Guest হিসেবে প্রতি ঘণ্টায় সর্বোচ্চ ২টি পাঠ; guest progress account-এ সংরক্ষণ হয় না। Free account খুললে প্রতিদিন ৫টি এবং মাসে ৫০টি পাঠ, সঙ্গে অগ্রগতি সংরক্ষণ পাবে।</p>
               {supabaseReady ? (
                 <form onSubmit={auth}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
@@ -304,6 +322,12 @@ export default function Home() {
             <section className="account-card">
               <div className="section-heading"><strong>তোমার শেখার অগ্রগতি</strong><button className="text-button" onClick={() => sb?.auth.signOut()}>Sign out</button></div>
               <p className="subtle account-email">{session.user.email}</p>
+              {freeTier && <div className="free-tier-usage" aria-label="Free plan usage">
+                <h3>{freeTier.plan.name} plan · $0</h3>
+                <p className="subtle">পাঠ: আজ {freeTier.usage.lessons.used_today}/{freeTier.usage.lessons.daily_limit} · মাসে {freeTier.usage.lessons.used_this_month}/{freeTier.usage.lessons.monthly_limit}</p>
+                <p className="subtle">অনুশীলনী: আজ {freeTier.usage.assessments.used_today}/{freeTier.usage.assessments.daily_limit} · মাসে {freeTier.usage.assessments.used_this_month}/{freeTier.usage.assessments.monthly_limit}</p>
+                <p className="subtle">সব ২৫টি subject · Browser voice ও visuals অন্তর্ভুক্ত</p>
+              </div>}
               {progress && <>
                 <div className="mini-stats">
                   <div><strong>{progress.stats.sessions}</strong><span>পাঠ</span></div>
