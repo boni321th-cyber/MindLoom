@@ -56,6 +56,60 @@ async def health() -> dict[str, Any]:
         "shared_capabilities": ["Multilingual language detection", "Shared diagram capability"],
     }
 
+@app.get("/api/health/ai")
+async def ai_provider_health() -> dict[str, Any]:
+    """Verify Groq authentication and configured model access without generating tokens."""
+    ai = _ai()
+    configured_models = list(ai.models)
+    if not str(getattr(ai, "api_key", "") or "").strip():
+        return {
+            "status": "not_configured",
+            "key_present": False,
+            "client_initialized": bool(ai.client),
+            "configured_models": configured_models,
+        }
+    if ai.client is None:
+        return {
+            "status": "client_initialization_failed",
+            "key_present": True,
+            "client_initialized": False,
+            "configured_models": configured_models,
+        }
+
+    try:
+        response = await run_in_threadpool(ai.client.models.list)
+        available = {
+            str(getattr(model, "id", "") or "")
+            for model in getattr(response, "data", [])
+        }
+        available.discard("")
+        matched = [name for name in configured_models if name in available]
+        missing = [name for name in configured_models if name not in available]
+        return {
+            "status": "connected" if matched else "no_configured_models_available",
+            "key_present": True,
+            "client_initialized": True,
+            "configured_models": configured_models,
+            "available_configured_models": matched,
+            "unavailable_configured_models": missing,
+        }
+    except Exception as exc:
+        provider_code = getattr(exc, "status_code", None)
+        if provider_code in (401, 403):
+            status = "authentication_failed"
+        elif provider_code == 429:
+            status = "rate_limited"
+        elif isinstance(provider_code, int) and provider_code >= 500:
+            status = "provider_unavailable"
+        else:
+            status = "connection_failed"
+        return {
+            "status": status,
+            "key_present": True,
+            "client_initialized": True,
+            "configured_models": configured_models,
+        }
+
 def _create_lesson(payload: LessonRequest) -> dict[str, Any]:
     ai = _ai()
     route = QuestionRouter(ai).understand(payload.question)
