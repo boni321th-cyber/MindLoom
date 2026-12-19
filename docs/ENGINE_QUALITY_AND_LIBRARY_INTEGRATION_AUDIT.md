@@ -976,3 +976,8 @@ The registry's EngineCapability schema contains output_fields, but EngineRegistr
 ## Subject capability manifest completeness (2026-12-19)
 
 The demand-driven subject engine already stores required input fields in every CapabilitySpec, but capability_manifest omitted them. The manifest now returns required_fields for each declared capability and uses a dict[str, Any] return annotation because the metadata contains both strings and a list. This makes the runtime capability inventory useful for contract inspection without loading handlers or inventing topic-specific engines. It does not change dispatch or claim that the listed fields are sufficient for domain correctness. No tests were added.
+
+
+## Subject capability declaration normalization (2026-12-19)
+
+DemandDrivenSubjectEngine now rejects required_fields declarations that contain leading/trailing whitespace, empty values, non-text values or names longer than 128 characters. Previously, a padded field name could be stored and later used literally during payload lookup, producing an avoidable contract mismatch. This aligns subject capability declaration validation with the exact normalized-field contract used by the shared EngineRegistry. No new tests or capabilities were added.
