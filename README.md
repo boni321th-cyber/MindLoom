@@ -986,12 +986,12 @@ or its mathematical interpretation is correct.
 
 ## Supabase environment configuration (Vercel and Render)
 
-The FastAPI API accepts the server-side names `SUPABASE_URL` and
-`SUPABASE_PUBLISHABLE_KEY` (or the legacy `SUPABASE_ANON_KEY`). For
+The FastAPI API accepts `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or
+the legacy `SUPABASE_ANON_KEY`). It also accepts the existing
+`NEXT_SUPABASE_URL` and `NEXT_SUPABASE_PUBLISHABLE_KEY` names. For
 compatibility with an existing Vercel project, it also falls back to
 `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` when the server-side names are not
-set. Explicit server-side names always take precedence.
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` when those names are not set. Explicit server-side names always take precedence.
 
 The publishable/anonymous key is used as the PostgREST `apikey`; a student's
 Supabase Auth access token remains the Bearer token. The privileged
