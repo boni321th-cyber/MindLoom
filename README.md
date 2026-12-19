@@ -1652,3 +1652,10 @@ Molecule analysis now independently reruns RDKit parsing from the original SMILE
 
 
 The validator module description now accurately distinguishes structural safety from the selected deterministic domain recomputations already implemented. Cantera mole-fraction normalization uses `math.fsum` to reduce accumulation error across mechanism species. These are documentation/numerical-stability corrections to the Chemistry verification batch.
+
+
+### SymPy calculus capability expansion (2026-12-19)
+
+The Mathematics subject engine now exposes a real `symbolic_calculus` capability backed by SymPy. It supports bounded single-variable differentiation (including higher derivatives), indefinite integration, one-sided/two-sided limits, and Taylor-series expansion. Expressions are parsed through a restricted Python AST; arbitrary Python evaluation and SymPy string evaluation are not used. The parser limits expression length, AST size, symbolic operation count, exponent magnitude and requested order, and only permits the variable `x`, selected mathematical functions and constants. Unsupported or unevaluated integrals fail explicitly rather than being presented as solved.
+
+The output validator reruns the same SymPy operation from the original input and checks the returned symbolic result and operation metadata. This is a deterministic reproducibility check using the same library, not a proof of every mathematical identity or a second independent computer algebra system. The capability is available through the Mathematics engine and the question-router contract; it does not imply that all university-level mathematics is covered. No new tests or fabricated examples were added.
