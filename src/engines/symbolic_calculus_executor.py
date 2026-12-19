@@ -135,6 +135,7 @@ class SymbolicCalculusExecutor:
                 )
                 if extra or not all(math.isfinite(float(v)) for v in (integral, estimated_error)):
                     return {"ok": False, "error": "numerical_integration_did_not_converge"}
+                result = sp.Float(integral, 17)
             elif operation == "limit":
                 result = sp.limit(expression, _X, sp.Rational(str(point)), dir=direction)
             else:
