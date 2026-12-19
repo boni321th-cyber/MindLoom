@@ -170,3 +170,55 @@ def provider_limit_health() -> dict:
         return {"mode": "redis_unavailable", "distributed_required": required,
                 "ready": not required, "rpm_limit": _PROVIDER_RPM,
                 "concurrency_limit": _PROVIDER_CONCURRENCY}
+
+_USAGE_SCRIPT = """
+redis.call('HINCRBY', KEYS[1], 'requests', 1)
+redis.call('HINCRBY', KEYS[1], 'prompt_tokens', tonumber(ARGV[1]))
+redis.call('HINCRBY', KEYS[1], 'completion_tokens', tonumber(ARGV[2]))
+redis.call('HINCRBY', KEYS[1], 'total_tokens', tonumber(ARGV[1]) + tonumber(ARGV[2]))
+redis.call('HINCRBY', KEYS[1], 'model:' .. ARGV[3], 1)
+redis.call('EXPIRE', KEYS[1], tonumber(ARGV[4]))
+return redis.call('HGETALL', KEYS[1])
+"""
+
+
+def record_provider_usage(response, model: str, operation: str) -> dict:
+    """Record provider-reported token usage; never estimate money from request count."""
+    usage = getattr(response, "usage", None)
+    prompt = int(getattr(usage, "prompt_tokens", 0) or 0)
+    completion = int(getattr(usage, "completion_tokens", 0) or 0)
+    if prompt < 0 or completion < 0:
+        return {"recorded": False, "reason": "invalid_usage"}
+    safe_model = str(model or "unknown")[:100].replace(" ", "_")
+    safe_operation = str(operation or "unknown")[:32].replace(" ", "_")
+    day = time.strftime("%Y%m%d", time.gmtime())
+    month = time.strftime("%Y%m", time.gmtime())
+    keys = [f"{_REDIS_PREFIX}:usage:{day}", f"{_REDIS_PREFIX}:usage:{month}"]
+    try:
+        client = _redis_client()
+        if client is not None:
+            for key, ttl in zip(keys, (172800, 5356800)):
+                client.eval(_USAGE_SCRIPT, 1, key, prompt, completion,
+                            f"{safe_operation}:{safe_model}", ttl)
+            daily = client.hgetall(keys[0])
+            return {"recorded": True, "mode": "redis_shared",
+                    "prompt_tokens_today": int(daily.get("prompt_tokens", 0)),
+                    "completion_tokens_today": int(daily.get("completion_tokens", 0)),
+                    "total_tokens_today": int(daily.get("total_tokens", 0)),
+                    "requests_today": int(daily.get("requests", 0))}
+    except Exception:
+        pass
+    with _local_lock:
+        _local_usage["requests"] += 1
+        _local_usage["prompt_tokens"] += prompt
+        _local_usage["completion_tokens"] += completion
+        _local_usage["total_tokens"] += prompt + completion
+    return {"recorded": True, "mode": "process_local_fallback",
+            "prompt_tokens_today": _local_usage["prompt_tokens"],
+            "completion_tokens_today": _local_usage["completion_tokens"],
+            "total_tokens_today": _local_usage["total_tokens"],
+            "requests_today": _local_usage["requests"]}
+
+
+_local_usage = {"requests": 0, "prompt_tokens": 0,
+                "completion_tokens": 0, "total_tokens": 0}
