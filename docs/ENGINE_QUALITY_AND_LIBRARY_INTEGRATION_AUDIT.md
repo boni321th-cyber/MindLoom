@@ -993,3 +993,10 @@ This closes a direct-validator trust gap: previously, an input/output pair could
 ## Capability declaration error-contract correction (2026-12-19)
 
 CI found that the required_fields normalization change grouped non-text values with malformed text values and raised ValueError for both. The existing public contract expects TypeError for a non-text field name and ValueError for a text name that is empty, padded or longer than 128 characters. The implementation now distinguishes type errors from normalized-value errors. This restores compatibility while retaining the stricter declaration boundary. No tests were added.
+
+
+## Physics unit-conversion recomputation (2026-12-19)
+
+The unit-conversion validator now instantiates a fresh Pint UnitRegistry and recomputes the requested conversion from the original finite input value, source unit and target unit. It checks the converted magnitude within the validator's numeric tolerance and requires exact agreement on Pint's canonical target-unit string, dimensionality string and installed Pint version. A malformed or dimensionally incompatible conversion, non-finite expected result, or mismatch is blocked. This upgrades the path from metadata-only checking to ready_with_checks when validation succeeds.
+
+The recomputation is separate from the engine's cached registry execution but uses the same Pint implementation; it is not an independent second-library verification. No tests, sample fixtures or hardcoded conversion tables were added.
