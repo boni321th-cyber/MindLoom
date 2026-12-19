@@ -1047,3 +1047,6 @@ The adaptive SciPy ODE solver now enforces a hard limit of 20,000 right-hand-sid
 ## Exact Mathematics linear-algebra capability (2026-12-19)
 
 The unified Mathematics engine now exposes `linear_algebra`, backed by SymPy exact matrix arithmetic. Supported operations are determinant, rank, inverse, eigenvalues with algebraic multiplicities, and solving a square linear system when it has a unique solution. Matrix dimensions are bounded to at most 6 by 6; entries and right-hand-side values must be finite numeric inputs within the configured magnitude limit. Singular inverse and non-unique/singular system cases fail explicitly. Matrix data is accepted as numeric arrays, not executable expression strings. The output validator recomputes the selected operation from the original input and compares the exact result and operation metadata. This is same-library reproducibility, not an independent algebra-system proof or a substitute for checking model assumptions. SymPy is already part of the optional `science-core` worker dependencies and is not added to base API startup. No tests, dummy matrices or hardcoded topic examples were added.
+
+
+The question router's operation vocabulary includes determinant, rank, inverse, eigenvalues and linear-system solving, aligned with the Mathematics engine's `linear_algebra` capability contract.
