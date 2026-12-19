@@ -73,6 +73,22 @@ loaded lazily, and optional scientific packages must not be imported or
 installed during API startup.
 
 
+
+### Free Tier product limits
+
+MindLoom's initial product plan is a real $0 Free tier: all 25 subject engines,
+browser-native voice and visuals remain available. Authenticated accounts get
+5 AI lessons/day (50/month) and 3 AI assessments/day (30/month). Guest mode
+remains public with a best-effort 2-lessons/hour process-local throttle.
+Authenticated usage is enforced atomically through Supabase and can be read
+from /api/usage. Apply
+supabase/migrations/20261219090000_mindloom_free_tier_quotas.sql to Supabase
+before deploying the API changes. See docs/FREE_TIER_POLICY.md for UTC reset
+behavior, limitations and rollout verification. These are MindLoom product
+quotas, not a promise that third-party AI or hosting free tiers are unlimited
+or always available.
+
+
 ### On-demand execution and $0-first portability
 
 MindLoom selects work by **subject + capability**, not by loading every
