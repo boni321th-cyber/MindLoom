@@ -3,7 +3,7 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set())},
+    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set()),\n                    "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction"})},
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
