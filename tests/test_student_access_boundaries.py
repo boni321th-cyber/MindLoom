@@ -19,7 +19,11 @@ class StudentAccessBoundaryTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), expected)
+        body = response.json()
+        self.assertEqual(body["ok"], expected["ok"])
+        self.assertEqual(body["lesson"], expected["lesson"])
+        self.assertEqual(body["usage"]["plan"], "guest")
+        self.assertEqual(body["usage"]["lessons"]["limit"], 2)
         create_lesson.assert_called_once()
         self.assertEqual(create_lesson.call_args.args[1:], (None, None))
 
@@ -35,14 +39,19 @@ class StudentAccessBoundaryTests(unittest.TestCase):
     def test_lesson_generation_passes_verified_student_to_handler(self):
         student = {"id": "student-123", "email": "student@example.test"}
         expected = {"ok": True, "lesson": {"steps": []}}
+        allowance = {"plan": "free", "action": "lessons", "allowed": True,
+                     "used_today": 1, "daily_limit": 5, "used_this_month": 1,
+                     "monthly_limit": 50}
         with patch("api.index._authenticated_user", return_value=(student, "verified-jwt")):
-            with patch("api.index._create_lesson", return_value=expected) as create_lesson:
-                response = self.client.post(
-                    "/api/lesson", json={"question": "Explain a concept"},
-                    headers={"Authorization": "bEaReR verified-jwt"},
-                )
+            with patch("api.index._free_tier_quota", return_value=allowance):
+                with patch("api.index._create_lesson", return_value=expected) as create_lesson:
+                    response = self.client.post(
+                        "/api/lesson", json={"question": "Explain a concept"},
+                        headers={"Authorization": "bEaReR verified-jwt"},
+                    )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), expected)
+        self.assertEqual(response.json()["ok"], expected["ok"])
+        self.assertEqual(response.json()["usage"], allowance)
         args = create_lesson.call_args.args
         self.assertEqual(args[1], "verified-jwt")
         self.assertEqual(args[2], student)
