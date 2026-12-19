@@ -46,8 +46,8 @@ if used >= limit then return {0, 'provider_rate_limited', used, active} end
 if active >= concurrency_limit then return {0, 'provider_busy', used, active} end
 redis.call('ZADD', KEYS[1], now, token)
 redis.call('PEXPIRE', KEYS[1], window * 2)
-redis.call('ZADD', KEYS[2], now + 120000, token)
-redis.call('PEXPIRE', KEYS[2], 240000)
+redis.call('ZADD', KEYS[2], now + 300000, token)
+redis.call('PEXPIRE', KEYS[2], 600000)
 return {1, 'ok', used + 1, active + 1}
 """
 _RELEASE_SCRIPT = """
@@ -88,7 +88,11 @@ class ProviderLease:
             return
         self._released = True
         if self._redis is not None:
-            self._redis.eval(_RELEASE_SCRIPT, 1, f"{_REDIS_PREFIX}:provider:active", self._token or "")
+            try:
+                self._redis.eval(_RELEASE_SCRIPT, 1, f"{_REDIS_PREFIX}:provider:active", self._token or "")
+            except (RedisError, OSError, TimeoutError):
+                # The bounded lease expires automatically if Redis disappears.
+                pass
         else:
             with _local_lock:
                 _local_active = max(0, _local_active - 1)
