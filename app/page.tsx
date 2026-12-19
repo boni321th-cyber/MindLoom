@@ -389,6 +389,17 @@ export default function Home() {
               <option value="history">ইতিহাস</option>
               <option value="science">সাধারণ বিজ্ঞান</option>
               <option value="music">সঙ্গীত</option>
+              <option value="computer_science">কম্পিউটার বিজ্ঞান</option>
+              <option value="business_management">ব্যবসা ও ব্যবস্থাপনা</option>
+              <option value="accounting_finance">হিসাববিজ্ঞান ও অর্থনীতি</option>
+              <option value="psychology">মনোবিজ্ঞান</option>
+              <option value="sociology_anthropology">সমাজবিজ্ঞান ও নৃবিজ্ঞান</option>
+              <option value="political_science">রাষ্ট্রবিজ্ঞান</option>
+              <option value="philosophy_ethics">দর্শন ও নৈতিকতা</option>
+              <option value="law">আইন</option>
+              <option value="engineering">প্রকৌশল</option>
+              <option value="health_sports_science">স্বাস্থ্য ও ক্রীড়া বিজ্ঞান</option>
+              <option value="arts_design">শিল্প ও নকশা</option>
             </select>
           </div>
         </footer>
