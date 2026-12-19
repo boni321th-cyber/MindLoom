@@ -4,7 +4,7 @@ import re
 
 _ENGINE_CONTRACTS = {
     "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set()),
-                    "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction"})},
+                    "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction", "lower_bound", "upper_bound"})},
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
@@ -378,6 +378,7 @@ class QuestionRouter:
                             "interval": ("distribution interval", "central interval"),
                             "differentiate": ("differentiate", "derivative", "differentiate with respect to"),
                             "integrate": ("integrate", "integration", "antiderivative"),
+                            "definite_integral": ("definite integral", "integrate from", "area under the curve"),\n                            "definite_integral": ("definite integral", "integrate from", "area under the curve"),
                             "limit": ("limit", "limiting value"),
                             "series": ("taylor series", "series expansion", "maclaurin series"),
                         },
