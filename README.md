@@ -74,7 +74,11 @@ installed during API startup.
 
 
 
-### Asynchronous Lesson Jobs
+### Provider Usage Telemetry
+
+Provider-reported prompt/completion token usage and model-operation counts are recorded for lesson and assessment requests. Redis enables shared daily/monthly counters; local fallback is not global. Token counts are not dollar spend. See [docs/SCALING_AND_CAPACITY.md](docs/SCALING_AND_CAPACITY.md).
+
+## Asynchronous Lesson Jobs
 
 Authenticated clients can submit lessons through `POST /api/jobs/lesson` and poll `GET /api/jobs/{job_id}`. This path requires a configured Redis instance and a separately running `python -m src.job_worker` process. Existing synchronous lesson requests remain supported. See [docs/SCALING_AND_CAPACITY.md](docs/SCALING_AND_CAPACITY.md) for operational requirements.
 
