@@ -124,8 +124,10 @@ def build_default_registry() -> EngineRegistry:
 
     def graph(data):
         from src.engines.graph_lesson import graph_lesson_steps
-        expression = str(data.get("graph_expression") or "")
-        expression = expression.replace("²", "**2").replace("³", "**3")
+        raw_expression = data.get("graph_expression")
+        if not isinstance(raw_expression, str) or not raw_expression.strip():
+            return {"ok": False, "error": "graph_expression_must_be_non_empty_text"}
+        expression = raw_expression.replace("²", "**2").replace("³", "**3")
         steps = graph_lesson_steps(expression)
         return {"ok": bool(steps), "steps": steps or [], "engine": "SymPy graph engine"}
 
