@@ -249,13 +249,27 @@ function addWidget(wd) {
     });
     const L = counts('L'), R = counts('R');
     let ok = true;
-    let html = '<table><tr><th>মৌল</th><th>বাম পাশ</th><th>ডান পাশ</th><th></th></tr>';
+    const table = document.createElement('table');
+    const header = document.createElement('tr');
+    ['মৌল', 'বাম পাশ', 'ডান পাশ', ''].forEach(label => {
+      const cell = document.createElement('th');
+      cell.textContent = label;
+      header.appendChild(cell);
+    });
+    table.appendChild(header);
     wd.elements.forEach(e => {
       const l = L[e] || 0, r = R[e] || 0, same = (l === r);
       if (!same) { ok = false; }
-      html += '<tr><td>' + e + '</td><td>' + l + '</td><td>' + r + '</td><td style="color:' + (same ? '#2e7d32' : '#c62828') + '">' + (same ? '✓' : '✗') + '</td></tr>';
+      const row = document.createElement('tr');
+      [e, l, r, same ? '✓' : '✗'].forEach((value, index) => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value);
+        if (index === 3) { cell.style.color = same ? '#2e7d32' : '#c62828'; }
+        row.appendChild(cell);
+      });
+      table.appendChild(row);
     });
-    tbl.innerHTML = html + '</table>';
+    tbl.replaceChildren(table);
     const g = co.reduce((a, b) => gcd(a, b));
     if (ok && g === 1) { stt.style.color = '#2e7d32'; stt.textContent = 'সুষম হয়েছে! সবচেয়ে ছোট পূর্ণসংখ্যায় সমতা করা হয়েছে।'; }
     else if (ok) { stt.style.color = '#e65100'; stt.textContent = 'পরমাণু মিলেছে, কিন্তু আরও ছোট সংখ্যায় লেখা যায়। সবগুলো সহগকে ' + g + ' দিয়ে ভাগ করো।'; }
@@ -468,16 +482,6 @@ function addCurrent(s) {
   else if (s.graph) { curGraph = addGraphBlock(s, false); }
   else { curText = addTextBlock(s, true); }
 }
-function measure(s) {
-  try {
-    const bin = atob(s.audio);
-    const buf = new Uint8Array(bin.length);
-    for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC();
-    ac.decodeAudioData(buf.buffer).then(d => { s.dur = d.duration; ac.close(); }).catch(() => {});
-  } catch (e) {}
-}
 function setSpeed(r) { player.defaultPlaybackRate = r; player.playbackRate = r; }
 function ensureGain() {
   if (gainNode) { return; }
@@ -513,7 +517,7 @@ function load(i, autoplay) {
   if (s.hold) { infoEl.textContent += s.graph ? (s.graph.proj ? ' • স্লাইডার টেনে কোণ বদলাও' : ' • লাল বিন্দুটা টেনে দেখুন') : ' • নিজে করে দেখো, তারপর "পরের" চাপো'; }
   ansRow.style.display = s.answers ? 'flex' : 'none'; fb.textContent = ''; ans.value = '';
   if (s.audio) {
-    player.src = 'data:audio/mp3;base64,' + s.audio; if (!s.dur) { measure(s); }
+    player.src = 'data:audio/mp3;base64,' + s.audio; 
     setSpeed(parseFloat(spd.value));
     if (autoplay) { player.play().catch(() => {}); }
   } else {
@@ -524,6 +528,9 @@ function load(i, autoplay) {
 function go(i) { started = true; finished = false; load(i, true); }
 function showMore(m) {
   inMore = true;
+  // Stop the previous step's narration before changing the visible explanation.
+  // Otherwise a text-only "more" panel can leave the old audio playing out of sync.
+  player.pause();
   const add = () => {
     const b = document.createElement('div'); b.className = 'block more';
     (m.lines || []).forEach(t => { const el = document.createElement('div'); el.className = 'line'; el.textContent = t; b.appendChild(el); });
@@ -533,9 +540,12 @@ function showMore(m) {
   add();
   if (!fits()) { const s = steps[idx]; clearPage(); addCurrentStatic(s); add(); }
   capEl.textContent = m.say;
-  if (m.audio) {
+  if (typeof m.audio === 'string' && m.audio.length > 0) {
     player.src = 'data:audio/mp3;base64,' + m.audio; setSpeed(parseFloat(spd.value));
     player.play().catch(() => {});
+  } else {
+    player.removeAttribute('src');
+    player.load();
   }
 }
 

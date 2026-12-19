@@ -3,3 +3,5 @@ pydantic>=2.9.0
 groq>=0.4.2
 python-dotenv>=1.0.1
 uvicorn[standard]>=0.30.0
+redis>=5.0,<7
+rq>=2.1,<3

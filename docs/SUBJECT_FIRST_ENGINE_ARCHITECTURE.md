@@ -17,9 +17,9 @@ implemented; it is not a claim of complete sector coverage.
 | Subject engine | Implemented domain-specific capability IDs | Current scope |
 |---|---|---|
 | Mathematics | `linear_equation` | One symbolic equation capability plus shared evidence retrieval |
-| Physics | `projectile_motion`, `linear_kinematics`, `work_and_energy` | Selected mechanics calculations |
-| Chemistry | `molecule_analysis`, `reaction_balance`, `chemical_equilibrium` | Selected molecular and reaction calculations |
-| Biology | `dna_sequence_analysis` | Sequence analysis capability |
+| Physics | `projectile_motion`, `linear_kinematics`, `work_and_energy`, `unit_conversion` | Selected mechanics calculations plus Pint-backed dimensional unit conversion |
+| Chemistry | `molecule_analysis`, `reaction_balance`, `chemical_equilibrium` | RDKit descriptors, ChemPy/SymPy balancing, Cantera equilibrium and periodic-table element validation |
+| Biology | `dna_sequence_analysis` | Biopython sequence operations with bounded standard-library fallback |
 | Geography | `great_circle_distance`, `spherical_polygon_area` | Spherical coordinate calculations |
 | ICT | `base_conversion`, `truth_table`, `boolean_expression_truth_table` | Number systems and Boolean logic |
 | Economics | `market_equilibrium`, `price_elasticity` | Selected microeconomics calculations |
@@ -29,22 +29,24 @@ implemented; it is not a claim of complete sector coverage.
 | English | `text_profile` | Supplied-text profiling, not comprehensive language tutoring |
 | Bangla | `text_profile` | Supplied-text profiling, not comprehensive Bangla NLP |
 | Music | `midi_pitch_frequency` | MIDI pitch-to-frequency conversion |
-| History | None beyond shared source-grounded retrieval | No dedicated historical analysis tools yet |
+| History | `chronology_audit`, `timeline_interval_analysis` | Sort supplied events and calculate date intervals; does not verify historical truth |
 | Computer Science | `python_static_analysis` | Bounded Python AST inspection: syntax, structure, complexity and sensitive API indicators; never executes submitted code |
-| Business & Management | None beyond shared source-grounded retrieval | No dedicated business tools yet |
-| Accounting & Finance | None beyond shared source-grounded retrieval | No dedicated accounting/finance tools yet |
-| Psychology | None beyond shared source-grounded retrieval | No dedicated psychology tools yet |
-| Sociology & Anthropology | None beyond shared source-grounded retrieval | No dedicated sociology/anthropology tools yet |
-| Political Science | None beyond shared source-grounded retrieval | No dedicated political-science tools yet |
-| Philosophy & Ethics | None beyond shared source-grounded retrieval | No dedicated philosophy/ethics tools yet |
-| Law | None beyond shared source-grounded retrieval | No dedicated legal-analysis tools yet |
-| Engineering | None beyond shared source-grounded retrieval | No dedicated engineering tools yet |
-| Health & Sports Science | None beyond shared source-grounded retrieval | No dedicated health/sports-science tools yet |
-| Arts & Design | None beyond shared source-grounded retrieval | No dedicated arts/design tools yet |
+| Business & Management | `break_even_analysis`, `unit_economics`, `discounted_cash_flow`, `inventory_turnover` | Supplied-input operating and finance models with explicit simplifications |
+| Accounting & Finance | `financial_ratios`, `straight_line_depreciation`, `cash_conversion_cycle` | Supplied-statement ratios and working-capital calculations; not accounting/tax advice |
+| Psychology | `likert_scale_score`, `cronbach_alpha`, `z_score_standardization` | Descriptive scale and reliability calculations; not diagnosis or psychometric validation |
+| Sociology & Anthropology | `categorical_crosstab`, `shannon_diversity`, `gini_coefficient` | Descriptive categorical, diversity and inequality statistics |
+| Political Science | `dhondt_seat_allocation`, `largest_remainder_allocation`, `voter_turnout` | Mathematical allocation and supplied-count summaries; no election-data verification |
+| Philosophy & Ethics | `argument_structure`, `propositional_truth_table`, `propositional_argument_validity` | Formal structure and truth-functional validity; no natural-language truth or moral verdict |
+| Law | `legal_citation_completeness`, `irac_structure_check` | Citation-field and IRAC structure checks; not legal research or legal advice |
+| Engineering | `axial_member_analysis`, `simply_supported_beam_center_load`, `thermal_expansion` | Selected idealized mechanics/material calculations; not design approval or code compliance |
+| Health & Sports Science | `session_training_load`, `weekly_training_load_summary` | Descriptive training-load summaries; not clinical assessment or training prescription |
+| Arts & Design | `color_contrast`, `hsl_color_harmony`, `palette_contrast_audit` | Colour mathematics and WCAG contrast checks; not a complete accessibility audit |
 
 Every engine also inherits `domain_query` and `knowledge_search` from
-`SourceGroundedSubjectEngine`. Those capabilities search approved, attributable
-source passages; they are not a substitute for dedicated domain methods.
+`SourceGroundedSubjectEngine`. Both currently resolve to the same retrieval
+handler; treat them as compatibility aliases, not two independent capabilities.
+They search approved, attributable source passages and are not a substitute for
+dedicated domain methods.
 
 ## Evidence review and authorization
 

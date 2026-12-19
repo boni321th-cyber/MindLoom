@@ -64,7 +64,9 @@ def _bn_ok(t):
 
 
 def _s(v, lo, hi, what):
-    t = _fx(re.sub(r"\s+", " ", str(v or "")).strip())
+    if not isinstance(v, str):
+        raise ValueError(f"{what}: value must be text")
+    t = _fx(re.sub(r"\s+", " ", v).strip())
     if not (lo <= len(t) <= hi):
         raise ValueError(f"{what}: length must be {lo}-{hi} characters (got {len(t)})")
     return t
@@ -126,13 +128,20 @@ def validate(spec):
     for i, n in enumerate(raw_nodes):
         if not isinstance(n, dict):
             raise ValueError("each node must be an object")
-        nid = str(n.get("id", "")).strip()
-        if not _ID.match(nid) or nid in ids:
+        raw_id = n.get("id")
+        if not isinstance(raw_id, str):
+            raise ValueError("node id must be text")
+        nid = raw_id.strip()
+        if not _ID.fullmatch(nid) or nid != raw_id or nid in ids:
             raise ValueError(f"node id '{nid}' is invalid or duplicated (lowercase letters, digits, underscore, max 12)")
         ids.add(nid)
         label = _s(n.get("label"), 1, 28, "node label")
-        icon = str(n.get("icon", "")).strip()
-        text = _fx(str(n.get("text") or "").strip())[:4]
+        icon = n.get("icon", "")
+        raw_text = n.get("text", "")
+        if not isinstance(icon, str) or not isinstance(raw_text, str):
+            raise ValueError("node icon and text must be text")
+        icon = icon.strip()
+        text = _fx(raw_text.strip())[:4]
         if icon not in _ICONS:
             icon = "bubble"
         if icon == "bubble" and not text:
@@ -145,12 +154,12 @@ def validate(spec):
     for e in raw_edges:
         if not isinstance(e, dict):
             raise ValueError("each edge must be an object")
-        a, b = str(e.get("from", "")), str(e.get("to", ""))
-        if a not in ids or b not in ids or a == b:
+        a, b = e.get("from"), e.get("to")
+        if (not isinstance(a, str) or not isinstance(b, str)
+                or a not in ids or b not in ids or a == b):
             raise ValueError(f"edge {a}->{b} refers to unknown or identical nodes")
-        try:
-            step = int(e.get("step"))
-        except Exception:
+        step = e.get("step")
+        if type(step) is not int:
             raise ValueError("edge step must be an integer")
         edges.append({"from": a, "to": b, "label": _s(e.get("label"), 1, 18, "edge label"), "step": step})
     if {e["from"] for e in edges} | {e["to"] for e in edges} != ids:
@@ -158,23 +167,36 @@ def validate(spec):
     needed = sorted({e["step"] for e in edges})
     if needed != list(range(1, len(needed) + 1)):
         raise ValueError("edge steps must be consecutive integers starting at 1")
+    raw_steps = spec.get("steps")
+    if not isinstance(raw_steps, list):
+        raise ValueError("steps must be a list")
     say = {}
-    for st in spec.get("steps") or []:
-        try:
-            k = int(st.get("step"))
-        except Exception:
-            continue
+    for st in raw_steps:
+        if not isinstance(st, dict):
+            raise ValueError("each narration step must be an object")
+        k = st.get("step")
+        if type(k) is not int or k in say:
+            raise ValueError("narration step ids must be unique integers")
         say[k] = _s(st.get("say"), 15, 300, f"step {k} say")
         if not _bn_ok(say[k]):
             raise ValueError(f"step {k} say must be written in Bengali script")
+    if set(say) != set(needed):
+        raise ValueError("narration steps must exactly match the edge step ids")
     for k in needed:
         if k not in say:
             raise ValueError(f"missing narration for step {k}")
-    summ = spec.get("summary") or {}
+    summ = spec.get("summary")
+    if not isinstance(summ, dict):
+        raise ValueError("summary must be an object")
     ssay = _s(summ.get("say"), 15, 300, "summary say")
-    lines = [_s(x, 1, 44, "summary line") for x in (summ.get("lines") or [])][:4]
-    if not lines:
-        raise ValueError("summary lines are missing")
+    if not _bn_ok(ssay):
+        raise ValueError("summary say must be written in Bengali script")
+    raw_lines = summ.get("lines")
+    if not isinstance(raw_lines, list) or not 2 <= len(raw_lines) <= 4:
+        raise ValueError("summary must contain 2 to 4 board lines")
+    lines = [_s(x, 1, 44, "summary line") for x in raw_lines]
+    if any(not _bn_ok(line) for line in lines):
+        raise ValueError("summary lines must be written in Bengali script")
     mode, arr = _layout(nodes, edges)
     by_id = {n["id"]: n for n in nodes}
     if mode == "cycle":
@@ -215,12 +237,30 @@ def _review(ai, model, topic, spec):
 
 
 def generate_spec(topic, level, ai, use_cache=True):
-    key = hashlib.md5((str(topic).strip().lower() + "|" + level).encode("utf-8")).hexdigest()
+    if not isinstance(topic, str) or not 2 <= len(topic.strip()) <= 60:
+        raise ValueError("topic_must_be_2_to_60_characters")
+    if level not in ("beginner", "intermediate", "advanced"):
+        raise ValueError("unsupported_diagram_level")
+    if type(use_cache) is not bool:
+        raise ValueError("use_cache_must_be_boolean")
+    topic = topic.strip()
+    key = hashlib.sha256((topic.casefold() + "|" + level).encode("utf-8")).hexdigest()
     path = _CACHE / f"diag_{key}.json"
-    if use_cache and path.exists():
+    cache_safe = use_cache and not _CACHE.is_symlink()
+    if cache_safe and path.is_symlink():
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+            path.unlink()
+        except OSError:
+            cache_safe = False
+    if cache_safe and path.is_file():
+        try:
+            with path.open("rb") as cache_file:
+                cached_bytes = cache_file.read(128 * 1024 + 1)
+            if cached_bytes and len(cached_bytes) <= 128 * 1024:
+                cached = validate(json.loads(cached_bytes.decode("utf-8")))
+                cached["warnings"] = []
+                return cached
+        except (OSError, UnicodeError, ValueError, TypeError, json.JSONDecodeError):
             pass
     if ai is None or getattr(ai, "client", None) is None:
         raise RuntimeError("Groq client not available (check GROQ_API_KEY)")
@@ -255,16 +295,29 @@ def generate_spec(topic, level, ai, use_cache=True):
                             ". Fix them (add missing main pathways, correct directions, substances and terms) and return the corrected full JSON object only."}]
     if best is None:
         raise RuntimeError("could not produce a valid diagram spec: " + last)
-    _CACHE.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
+    if cache_safe:
+        try:
+            _CACHE.mkdir(parents=True, exist_ok=True)
+            if not _CACHE.is_symlink():
+                temporary = path.with_suffix(".tmp")
+                if temporary.is_symlink():
+                    temporary.unlink()
+                temporary.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
+                temporary.replace(path)
+        except OSError:
+            pass
     return best
 
 
 def diagram_lesson(topic, level="beginner", ai=None):
-    t = str(topic or "").strip()
+    if not isinstance(topic, str):
+        return None
+    t = topic.strip()
     if not (2 <= len(t) <= 60):
         return None
-    lv = level if level in ("beginner", "intermediate", "advanced") else "beginner"
+    if not isinstance(level, str) or level not in ("beginner", "intermediate", "advanced"):
+        return None
+    lv = level
     try:
         spec = generate_spec(t, lv, ai)
     except Exception as e:

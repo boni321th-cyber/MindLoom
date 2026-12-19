@@ -1,4 +1,4 @@
-# Optional scientific computation adapters.
+# Optional scientific computation adapters, including SymPy/SciPy numerical ODE and quadrature workers.
 # Install only in a worker/service that needs them; not part of Render's base API.
 sympy>=1.13,<2
 numpy>=2.0,<3

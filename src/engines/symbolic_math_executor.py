@@ -44,12 +44,33 @@ def _node(node):
         return value if isinstance(node.op, ast.UAdd) else -value
     if isinstance(node, ast.BinOp) and type(node.op) in _BINOPS:
         left, right = _node(node.left), _node(node.right)
+        if isinstance(node.op, ast.Div):
+            # This executor promises polynomial equations. A variable denominator
+            # changes the domain and can create excluded points that Poly/solve
+            # would otherwise silently lose during rational simplification.
+            if right.has(_X):
+                raise ValueError("চলকযুক্ত হর সমর্থিত নয়; শুধু polynomial equation দিন।")
+            if right == 0:
+                raise ValueError("শূন্য দিয়ে ভাগ করা যাবে না।")
         if isinstance(node.op, ast.Pow):
             if right.is_Integer is not True or abs(int(right)) > _MAX_DEGREE:
                 raise ValueError("ঘাত ০ থেকে ৪-এর মধ্যে পূর্ণসংখ্যা হতে হবে।")
             if left.has(_X) and int(right) < 0:
                 raise ValueError("চলকযুক্ত ঋণাত্মক ঘাত সমর্থিত নয়।")
-        return _BINOPS[type(node.op)](left, right)
+            if left.has(_X):
+                left_degree = sp.Poly(left, _X).degree()
+                if left_degree * int(right) > _MAX_DEGREE:
+                    raise ValueError("সমীকরণের polynomial degree ৪-এর বেশি হতে পারবে না।")
+        elif isinstance(node.op, ast.Mult) and left.has(_X) and right.has(_X):
+            left_degree = sp.Poly(left, _X).degree()
+            right_degree = sp.Poly(right, _X).degree()
+            if left_degree + right_degree > _MAX_DEGREE:
+                raise ValueError("সমীকরণের polynomial degree ৪-এর বেশি হতে পারবে না।")
+        result = _BINOPS[type(node.op)](left, right)
+        if isinstance(node.op, (ast.Add, ast.Sub)) and result.has(_X):
+            if sp.Poly(result, _X).degree() > _MAX_DEGREE:
+                raise ValueError("সমীকরণের polynomial degree ৪-এর বেশি হতে পারবে না।")
+        return result
     raise ValueError("শুধু x এবং মৌলিক গাণিতিক অপারেটর ব্যবহার করা যাবে।")
 
 

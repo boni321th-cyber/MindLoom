@@ -60,6 +60,39 @@ class ProbabilityDistributionTests(unittest.TestCase):
         for actual, expected in zip(result["result"]["value"], [0.125, 0.375, 0.375, 0.125]):
             self.assertAlmostEqual(actual, expected, places=12)
 
+    def test_discrete_parameter_schema_rejects_scale_but_allows_location(self):
+        invalid = self.run_distribution("binom", {"n": 4, "p": 0.5, "scale": 2}, "pmf", x=2)
+        self.assertFalse(invalid["result"]["ok"], invalid)
+        self.assertEqual(invalid["result"]["error"], "invalid_distribution_parameters")
+        shifted = self.run_distribution("binom", {"n": 4, "p": 0.5, "loc": 2}, "pmf", x=4)
+        self.assertTrue(shifted["result"]["ok"], shifted)
+        self.assertAlmostEqual(shifted["result"]["value"], 0.375, places=12)
+
+    def test_binomial_pmf_sums_to_one_and_cdf_is_monotonic(self):
+        parameters = {"n": 12, "p": 0.37}
+        pmf = self.run_distribution("binom", parameters, "pmf", x=list(range(13)))
+        self.assertTrue(pmf["result"]["ok"], pmf)
+        self.assertAlmostEqual(sum(pmf["result"]["value"]), 1.0, places=12)
+        cdf = self.run_distribution("binom", parameters, "cdf", x=list(range(13)))
+        self.assertTrue(cdf["result"]["ok"], cdf)
+        values = cdf["result"]["value"]
+        self.assertTrue(all(left <= right for left, right in zip(values, values[1:])))
+        self.assertAlmostEqual(values[-1], 1.0, places=12)
+
+    def test_normal_cdf_survival_symmetry_and_quantile_round_trip(self):
+        for value in (-3, -1, 0, 0.5, 2, 4):
+            with self.subTest(value=value):
+                cdf = self.run_distribution("norm", {}, "cdf", x=value)["result"]["value"]
+                survival = self.run_distribution("norm", {}, "sf", x=value)["result"]["value"]
+                opposite = self.run_distribution("norm", {}, "cdf", x=-value)["result"]["value"]
+                self.assertAlmostEqual(cdf + survival, 1.0, places=12)
+                self.assertAlmostEqual(cdf, 1.0 - opposite, places=12)
+        for quantile in (0.01, 0.1, 0.5, 0.9, 0.99):
+            with self.subTest(quantile=quantile):
+                x = self.run_distribution("norm", {}, "ppf", q=quantile)["result"]["value"]
+                recovered = self.run_distribution("norm", {}, "cdf", x=x)["result"]["value"]
+                self.assertAlmostEqual(recovered, quantile, places=12)
+
     def test_validation_and_domain_boundaries(self):
         self.assertEqual(self.run_distribution("norm", {"scale": 0}, x=0)["result"]["error"],
                          "scale_must_be_positive")
@@ -86,6 +119,32 @@ class HypothesisTestCoverage(unittest.TestCase):
         self.assertTrue(0 <= result["result"]["p_value"] <= 1)
         self.assertIn("not the probability that the null hypothesis is true",
                       result["result"]["interpretation"])
+
+    def test_standalone_and_composite_one_sample_t_share_the_same_result(self):
+        values = [2.1, 2.8, 3.4, 4.2, 5.5, 6.0]
+        parameters = {
+            "values": values,
+            "population_mean": 3.0,
+            "alternative": "two-sided",
+            "confidence_level": 0.9,
+        }
+        standalone = self.engine.execute(
+            "one_sample_t_test", parameters
+        )["result"]
+        composite = self.run_test("one_sample_t", **parameters)["result"]
+
+        self.assertTrue(standalone["ok"], standalone)
+        self.assertTrue(composite["ok"], composite)
+        self.assertAlmostEqual(standalone["t_statistic"], composite["statistic"])
+        self.assertAlmostEqual(standalone["p_value"], composite["p_value"])
+        self.assertAlmostEqual(
+            standalone["confidence_interval"]["low"],
+            composite["confidence_interval"]["low"],
+        )
+        self.assertAlmostEqual(
+            standalone["confidence_interval"]["high"],
+            composite["confidence_interval"]["high"],
+        )
 
     def test_all_hypothesis_test_families(self):
         cases = [

@@ -3,3 +3,4 @@
 chempy>=0.9,<1
 cantera>=3.0,<4
 rdkit>=2024.3
+periodictable>=1.7,<3

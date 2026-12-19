@@ -36,8 +36,8 @@ except Exception:  # graph module unavailable: every graph step becomes a text s
 
 # How many steps a lesson of each level should have, and how many output tokens to allow.
 # Reasoning models spend part of the budget on thinking, so these are deliberately generous.
-_STEP_RANGE = {"beginner": (8, 11), "intermediate": (6, 8), "advanced": (5, 7)}
-_TOKEN_BUDGET = {"beginner": 4500, "intermediate": 3500, "advanced": 3000}
+_STEP_RANGE = {"beginner": (10, 14), "intermediate": (8, 11), "advanced": (6, 9)}
+_TOKEN_BUDGET = {"beginner": 6000, "intermediate": 4800, "advanced": 4000}
 _MIN_STEPS = 3
 _MAX_STEPS = 14
 
@@ -46,6 +46,43 @@ _GENERIC_GUIDE = (
     "Go from something the student already knows to the new idea. Name each idea in plain words, give one concrete "
     "example, and say what mistake students usually make."
 )
+_DISCIPLINARY_PRACTICE_GUIDES = {
+    "math": (
+        "MATHEMATICS PRACTICE: set a clear learning goal; use a reasoning-rich task with more than one valid "
+        "representation or strategy when appropriate; connect words, symbols, tables, diagrams and graphs; "
+        "ask purposeful questions that expose the learner's reasoning; build procedural fluency from conceptual "
+        "understanding; allow productive struggle without withholding needed scaffolding; and use the learner's "
+        "work to decide the next teaching step. Do not equate speed or memorized steps with understanding."
+    ),
+    "mathematics": (
+        "MATHEMATICS PRACTICE: set a clear learning goal; use a reasoning-rich task with more than one valid "
+        "representation or strategy when appropriate; connect words, symbols, tables, diagrams and graphs; "
+        "ask purposeful questions that expose the learner's reasoning; build procedural fluency from conceptual "
+        "understanding; allow productive struggle without withholding needed scaffolding; and use the learner's "
+        "work to decide the next teaching step. Do not equate speed or memorized steps with understanding."
+    ),
+    "science": (
+        "SCIENCE AND ENGINEERING PRACTICE: integrate the core idea with what scientists or engineers actually do. "
+        "When relevant, have the learner ask a question or define a problem, build or use a model, plan an investigation, "
+        "analyze evidence and uncertainty, use mathematics or computation, construct an explanation or solution, "
+        "and communicate the reasoning. Connect the idea to useful crosscutting lenses such as patterns, cause and "
+        "effect, scale, systems, energy and matter, structure and function, or stability and change. Do not force "
+        "every practice into every lesson; select the ones that fit the student's task."
+    ),
+}
+
+
+def _disciplinary_practice_guidance(subject: str) -> str:
+    key = subject.strip().lower().replace("-", "_").replace(" ", "_")
+    if key in {"math", "mathematics"}:
+        return _DISCIPLINARY_PRACTICE_GUIDES[key]
+    science_subjects = {
+        "biology", "chemistry", "physics", "geography", "astronomy",
+        "engineering", "electronics", "science", "health_sports_science",
+    }
+    return _DISCIPLINARY_PRACTICE_GUIDES["science"] if key in science_subjects else ""
+
+
 _SUBJECT_GUIDE = {
     "math": (
         "Show every calculation as its own small step and say why that move is allowed. Work a numerical example "
@@ -170,35 +207,71 @@ _SUBJECT_GUIDE = {
     ),
 }
 
+# GlobalCore routes the canonical subject as "mathematics"; keep its
+# discipline-specific teaching guidance aligned with the legacy "math" key.
+_SUBJECT_GUIDE["mathematics"] = _SUBJECT_GUIDE["math"]
+
 def format_engine_context(execution: Any, max_chars: int = 6000) -> str:
-    """Return bounded, validated computation context for lesson generation."""
-    if not isinstance(execution, dict) or not isinstance(execution.get("executions"), list):
+    """Return bounded JSON-safe computation context without losing valid sibling results."""
+    if (not isinstance(execution, dict)
+            or not isinstance(execution.get("executions"), list)
+            or isinstance(max_chars, bool) or not isinstance(max_chars, int)
+            or max_chars < 256):
         return ""
-    accepted = []
-    for item in execution["executions"]:
+
+    accepted: list[dict[str, Any]] = []
+    used_chars = 2  # JSON array brackets
+    for item in execution["executions"][:20]:
         if not isinstance(item, dict) or item.get("ok") is not True:
             continue
         validation = item.get("validation")
-        if not isinstance(validation, dict) or validation.get("display_allowed") is not True:
-            continue
         result = item.get("result")
-        if not isinstance(result, dict):
+        if (not isinstance(validation, dict)
+                or validation.get("display_allowed") is not True
+                or not isinstance(result, dict)):
             continue
-        accepted.append({
-            "capability": str(item.get("name") or item.get("capability") or "subject_engine")[:100],
-            "subject": str(item.get("subject") or execution.get("subject") or "")[:80],
-            "release_status": str(item.get("release_status") or validation.get("release_decision") or "unknown")[:80],
-            "checks": [str(v)[:120] for v in validation.get("checks", [])[:20]] if isinstance(validation.get("checks"), list) else [],
-            "warning": str(validation.get("warning") or "")[:500],
+
+        raw_name = item.get("name", item.get("capability", "subject_engine"))
+        raw_subject = item.get("subject", execution.get("subject", ""))
+        raw_status = item.get("release_status", validation.get("release_decision", "unknown"))
+        raw_checks = validation.get("checks", [])
+        raw_warning = validation.get("warning", "")
+        # Metadata is descriptive, not a place to coerce arbitrary objects into text.
+        if (not isinstance(raw_name, str) or not isinstance(raw_subject, str)
+                or not isinstance(raw_status, str) or not isinstance(raw_warning, str)
+                or not isinstance(raw_checks, list)
+                or any(not isinstance(value, str) for value in raw_checks)):
+            continue
+
+        candidate = {
+            "capability": raw_name[:100],
+            "subject": raw_subject[:80],
+            "release_status": raw_status[:80],
+            "checks": [value[:120] for value in raw_checks[:20]],
+            "warning": raw_warning[:500],
             "result": result,
-        })
+        }
+        try:
+            encoded = json.dumps(
+                candidate, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            )
+        except (TypeError, ValueError, OverflowError, RecursionError):
+            # One malformed optional capability must not suppress valid sibling results.
+            continue
+        additional = len(encoded) + (1 if accepted else 0)
+        if used_chars + additional > max_chars:
+            continue
+        accepted.append(candidate)
+        used_chars += additional
+        if len(accepted) == 3:
+            break
+
     if not accepted:
         return ""
     try:
-        encoded = json.dumps(accepted[:3], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    except (TypeError, ValueError, OverflowError):
+        return json.dumps(accepted, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    except (TypeError, ValueError, OverflowError, RecursionError):
         return ""
-    return encoded if len(encoded) <= max_chars else ""
 
 _ODD = {"\u2010": "-", "\u2011": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ",
         "\u200b": "", "\u2060": "", "\ufeff": ""}
@@ -328,6 +401,7 @@ class AIEngine:
         """Returns (system_message, user_prompt)."""
         bengali = "bengali" in voice_lang.lower() or "বাংলা" in voice_lang
         guide = _SUBJECT_GUIDE.get(subject, _GENERIC_GUIDE)
+        disciplinary_guidance = _disciplinary_practice_guidance(subject)
         ref_block, extra_fields = "", ""
         if reference:
             ref_block = (
@@ -392,21 +466,45 @@ class AIEngine:
         user = f"""
 You are a cross-disciplinary expert educator. Work at the student's requested level; do not assume a national curriculum, school grade, or examination board. The student's requested task type is: {intent}.
 TASK-SPECIFIC OBJECTIVE: {intent_guidance}
+DISCIPLINARY PRACTICE GUIDANCE: {disciplinary_guidance or "Use the relevant discipline's authentic methods, evidence standards and representations; do not force an unrelated framework."}
 Create a response that fulfils the student's exact request. Do not replace it with a generic lesson about a guessed topic.
+
+COMPLEXITY DECOMPOSITION (mandatory for explanation or teaching, especially for advanced or abstract topics):
+  - First identify the smallest prerequisite ideas the requested concept depends on. If a prerequisite is essential, explain it briefly before using it; do not assume the student already understands hidden prerequisites.
+  - Build a dependency ladder from familiar intuition to the formal concept. Introduce only ONE genuinely new difficult idea in a step. Define technical vocabulary immediately in plain language, then retain the correct technical term.
+  - Use a concrete, accurate analogy to open the idea, explicitly state where the analogy stops matching reality, and then connect it to the real mechanism. Never let an analogy replace the scientific or mathematical explanation.
+  - Move through multiple useful representations when the subject supports them: real-world situation, verbal explanation, visual/diagram or table, symbols/equation, and a worked example. Explain how each representation describes the SAME underlying idea.
+  - For a difficult procedure, show one fully worked example with every meaningful intermediate step and the reason for each step. Then remove some help gradually: a partially completed example, followed by a new transfer situation. Do not skip algebra, unit conversion, causal links or logical justifications.
+  - Predict likely points of confusion before they occur. Contrast easily confused concepts side by side and explain the exact difference. Correct the misconception gently with a counterexample when useful.
+  - Check understanding at natural boundaries using a small prediction or recall question, then continue the explanation; do not make the learner answer multiple unrelated questions in one step.
+  - If the concept cannot be made clear within the step budget, prioritize conceptual correctness and the core dependency chain. Do not compress several difficult ideas into one sentence or pretend the topic is fully mastered; state what remains to learn.
+  - For a topic that naturally contains several major independent concepts, teach one coherent foundation lesson first and give a short, accurate sequence of what the next lessons must cover. Never cram an entire university-level chapter into one short lesson.
+  - Distinguish prerequisite knowledge from the target concept. If the learner lacks an essential prerequisite, teach the minimum needed bridge first and make the dependency explicit instead of silently lowering the target's depth.
+  - Keep advanced content accurate. "Easy" means accessible explanations, not removing important nuance, conditions, proofs, exceptions or uncertainty.
 
 LESSON ARC (follow this order when the task is explanation or teaching; for other intents, prioritize the task-specific objective above):
   a. Why this matters, and what the student must already know.
-  b. The simplest everyday example.
-  c. The idea or rule in plain words.
-  d. The method broken into small layers. In every layer say what you do and why. When a layer is hard
-     (new term, sign rule, unit, easy-to-confuse pair), slow down and explain that spot again in its own step.
-  e. A warning about the most common mistake, with how to avoid it.
-  f. A one-line recap.
-  g. One practice question.
+  b. Start with a familiar example, then show precisely how it maps to the real concept and where the comparison has limits.
+  c. Explain prerequisites and the core idea in plain language before introducing formal terminology or notation.
+  d. Build the formal model in small connected layers. For each new layer, explain what it means, why it is needed, and how it follows from the previous layer.
+  e. Work through a complete representative example with visible intermediate steps, units and checks where relevant.
+  f. Show a common misconception, why it seems plausible, and the evidence or counterexample that corrects it.
+  g. Ask one short retrieval/prediction checkpoint at a natural boundary; then give a brief recap.
+  h. End with one answerable transfer/practice question without revealing its answer.
+
+LEARNING-SCIENCE RULES (apply when the requested task is teaching or explanation; adapt to subject and level):
+  - ACTIVE RETRIEVAL: make the learner recall, predict or produce an answer before revealing the explanation; do not rely only on recognition or "do you understand?".
+  - SELF-EXPLANATION: where useful, ask the learner to explain why a step works or connect it to a known idea.
+  - MISCONCEPTION CHECK: surface one likely subject-specific misconception and explain the correction, not just label it wrong.
+  - TRANSFER: when appropriate, include a small new situation where the learner must apply the same principle rather than repeat the example.
+  - SPACED REVIEW: end with a brief suggestion to revisit and retrieve the key idea in a later session. Do not claim a reminder was scheduled, and do not prescribe one universal interval for every subject or learner.
+  - INTERLEAVING: mix related problem types or earlier ideas only after the learner has enough initial understanding; do not randomly mix unrelated topics or overload a beginner.
+  - FEEDBACK: when responding to a learner's attempted answer, identify the specific reasoning gap and give the next useful step; do not reveal a full solution before the learner has tried when the task is practice.
+  - MULTIMODAL ALIGNMENT: spoken explanation, board writing, equations, graph and diagram must refer to the same concept in the same sequence. Never add decorative visuals that do not teach.
 
 STRICT RULES:
 1. Each step MUST contain exactly one "say" and one "draw".
-2. "say" MUST be maximum 1-2 sentences, spoken slowly and clearly as a teacher. Never mention step numbers.
+2. "say" MUST be maximum 1-2 sentences, written for natural spoken delivery rather than formal written prose. Use a warm, calm, confident teacher voice with conversational Bangladeshi Bengali phrasing when the language is Bengali; use natural sentence rhythm, clear clauses and ordinary punctuation. Avoid robotic announcements, repeated transition fillers, slash-heavy wording, long parenthetical phrases, semicolon chains, and reading symbols aloud when a spoken mathematical phrase is clearer. Keep textbook terminology accurate, but explain it as a real teacher would say it aloud. Never mention step numbers.
 3. "draw" MUST be an object. Normally "type": "text" with "content": "text to write on blackboard".
    The board text is what the teacher writes: formulas, key words, a small table, one worked line. Use at most 4
    short lines separated by \n, and do not copy the "say" sentence onto the board.
@@ -470,46 +568,70 @@ Return strictly valid JSON matching this schema:
 
     @staticmethod
     def _normalize(lesson):
-        """Returns a clean lesson dict or None. Fixes small slips, rejects broken structure."""
+        """Return a clean lesson or reject malformed model fields without coercion."""
         if not isinstance(lesson, dict) or not isinstance(lesson.get("steps"), list):
             return None
+        raw_title = lesson.get("title", "")
+        if raw_title is not None and not isinstance(raw_title, str):
+            return None
         steps, graphs = [], 0
-        for s in lesson["steps"]:
-            if not isinstance(s, dict):
+        for step in lesson["steps"]:
+            if not isinstance(step, dict) or not isinstance(step.get("say"), str):
                 continue
-            say = _tidy(s.get("say"))
-            draw = s.get("draw")
+            say = _tidy(step["say"])
+            draw = step.get("draw")
             if isinstance(draw, str):
                 draw = {"type": "text", "content": draw}
             if not say or not isinstance(draw, dict):
                 continue
             draw = dict(draw)
-            kind = str(draw.get("type") or "text").lower()
+            raw_kind = draw.get("type", "text")
+            if raw_kind is not None and not isinstance(raw_kind, str):
+                continue
+            kind = (raw_kind or "text").strip().lower()
+            raw_content = draw.get("content", "")
+            if not isinstance(raw_content, str):
+                continue
             if kind == "graph":
                 expr = draw.get("expression")
-                ok = isinstance(expr, str) and graphs < 2 and (_clean_expr is None or _clean_expr(expr) is not None)
+                cleaned_expr = _clean_expr(expr) if isinstance(expr, str) and callable(_clean_expr) else None
+                ok = cleaned_expr is not None and graphs < 2
                 if ok:
                     graphs += 1
+                    axis_bounds = {}
                     for key, default in (("xmin", -5), ("xmax", 5)):
                         try:
-                            axis_value = float(draw.get(key, default))
-                            draw[key] = axis_value if math.isfinite(axis_value) else default
+                            raw_axis = draw.get(key, default)
+                            if isinstance(raw_axis, bool):
+                                raise ValueError("boolean_axis_bound")
+                            axis_value = float(raw_axis)
+                            axis_bounds[key] = axis_value if math.isfinite(axis_value) else default
                         except (TypeError, ValueError, OverflowError):
-                            draw[key] = default
-                    if not draw["xmin"] < draw["xmax"]:
-                        draw["xmin"], draw["xmax"] = -5, 5
+                            axis_bounds[key] = default
+                    if (not axis_bounds["xmin"] < axis_bounds["xmax"]
+                            or axis_bounds["xmax"] - axis_bounds["xmin"] > 200):
+                        axis_bounds = {"xmin": -5.0, "xmax": 5.0}
+                    draw = {
+                        "type": "graph",
+                        "expression": cleaned_expr,
+                        "xmin": axis_bounds["xmin"],
+                        "xmax": axis_bounds["xmax"],
+                        "content": _tidy(raw_content),
+                    }
                 else:
                     kind = "text"
-                    draw["content"] = _tidy(draw.get("content") or expr)
+                    raw_content = raw_content or (expr if isinstance(expr, str) else "")
             if kind != "graph":
-                draw = {"type": "text", "content": _tidy(draw.get("content"))}
-            else:
-                draw["type"] = "graph"
-                draw["content"] = _tidy(draw.get("content"))
+                draw = {"type": "text", "content": _tidy(raw_content)}
+            raw_step_kind = step.get("kind", "")
+            raw_source = step.get("source", "")
+            if not isinstance(raw_step_kind, str) or not isinstance(raw_source, str):
+                continue
             step_out = {"say": say, "draw": draw}
-            kind, source = _tidy(s.get("kind")).lower(), _tidy(s.get("source"))
-            if kind:
-                step_out["kind"] = kind
+            normalized_kind = _tidy(raw_step_kind).lower()
+            source = _tidy(raw_source)
+            if normalized_kind:
+                step_out["kind"] = normalized_kind
             if source:
                 step_out["source"] = source
             steps.append(step_out)
@@ -517,8 +639,7 @@ Return strictly valid JSON matching this schema:
             return None
         if len(steps) > _MAX_STEPS:  # keep the opening and the final practice question
             steps = steps[:_MAX_STEPS - 1] + [steps[-1]]
-        title = str(lesson.get("title") or "").strip()
-        return {"title": title, "steps": steps}
+        return {"title": (raw_title or "").strip(), "steps": steps}
 
     @staticmethod
     def _verify_grounded(lesson, reference):
@@ -621,7 +742,7 @@ Return strictly valid JSON matching this schema:
                 print(f"[AIEngine response attempt {model_name} failed]: {exc}")
         return {"ok": False, "error": "এই কাজের জন্য নির্ভরযোগ্য উত্তর তৈরি করা যায়নি। আবার চেষ্টা করো।"}
 
-    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain", engine_context: str = "") -> dict:
+    def generate_lesson(self, subject: str, topic: str, voice_lang: str = "Bengali", level: str = "beginner", reference=None, intent: str = "explain", engine_context: str = "", usage_callback=None) -> dict:
         subject = subject.strip().lower()
         topic = str(topic or "").strip()
         if level not in _STEP_RANGE:
@@ -653,6 +774,11 @@ Return strictly valid JSON matching this schema:
                         max_completion_tokens=budget,
                         response_format={"type": "json_object"}
                     )
+                    if callable(usage_callback):
+                        try:
+                            usage_callback(response, model_name)
+                        except Exception as usage_error:
+                            print(f"[AIEngine usage telemetry warning]: {usage_error}")
                     choice = response.choices[0]
                     if getattr(choice, "finish_reason", None) == "length":
                         print(f"[AIEngine {model_name}] output was cut off at {budget} tokens, trying next model")

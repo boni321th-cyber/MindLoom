@@ -8,11 +8,12 @@ type LessonStep = { say: string; draw?: { content?: string; expression?: string 
 type Lesson = {
   ok: boolean;
   error?: string;
-  detail?: string;
+  detail?: string | { message?: string; code?: string };
   lesson?: { title?: string; steps: LessonStep[] };
   route?: { subject?: string; level?: string; language?: string };
   session?: { id: string; status: string };
   saved?: boolean;
+  usage?: { plan?: string; lessons?: { used?: number; limit?: number; used_today?: number; limit_today?: number } };
 };
 type Progress = {
   stats: { sessions: number; completed: number; completion_rate: number; skills_tracked: number };
@@ -23,6 +24,13 @@ type Progress = {
 };
 type QuizQuestion = { id: string; question: string; options: string[] };
 type QuizFeedback = { is_correct: boolean; explanation: string; mastery?: { mastery_score: number } };
+type FreeTierUsage = {
+  plan: { name: string; lessons: { daily_limit: number; monthly_limit: number }; assessments: { daily_limit: number; monthly_limit: number } };
+  usage: {
+    lessons: { used_today: number; daily_limit: number; remaining_today: number; used_this_month: number; monthly_limit: number; remaining_this_month: number };
+    assessments: { used_today: number; daily_limit: number; remaining_today: number; used_this_month: number; monthly_limit: number; remaining_this_month: number };
+  };
+};
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/+$/, "");
 function apiUrl(path: string) {
@@ -38,6 +46,7 @@ export default function Home() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [authMsg, setAuthMsg] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [freeTier, setFreeTier] = useState<FreeTierUsage | null>(null);
   const [question, setQuestion] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("general");
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -67,45 +76,109 @@ export default function Home() {
       cache: "no-store",
     });
     const data = await response.json();
+    if (response.status === 401) {
+      // The API independently verifies the JWT with Supabase Auth. If that
+      // verification fails, clear the stale local session instead of leaving
+      // the workspace looking signed in while every protected request fails.
+      if (sb) await sb.auth.signOut({ scope: "local" });
+      throw new Error(data.detail || "সেশন শেষ হয়েছে। আবার sign in করো।");
+    }
     if (!response.ok) throw new Error(data.detail || "অগ্রগতি লোড করা যায়নি");
     setProgress(data);
+    try {
+      const usageResponse = await fetch(apiUrl("/api/usage"), {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (usageResponse.ok) setFreeTier(await usageResponse.json());
+    } catch {
+      // Usage display is non-critical; progress must remain available if this endpoint is down.
+    }
   }
 
   useEffect(() => {
     if (!sb) { setReady(true); return; }
+    const supabase = sb;
     let active = true;
-    sb.auth.getSession().then(({ data }) => {
+    async function initializeSession() {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!active) return;
+        setSession(data.session);
+        if (data.session) {
+          try {
+            await load(data.session.access_token);
+          } catch (e) {
+            if (active) setError(e instanceof Error ? e.message : "অগ্রগতি লোড করা যায়নি");
+          }
+        }
+      } catch (e) {
+        if (active) setAuthMsg(e instanceof Error ? e.message : "সেশন যাচাই করা যায়নি। আবার sign in করো।");
+      } finally {
+        if (active) setReady(true);
+      }
+    }
+    void initializeSession();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!active) return;
-      setSession(data.session);
-      if (data.session) load(data.session.access_token).catch((e) => setError(e.message));
-      setReady(true);
-    });
-    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      if (next) load(next.access_token).catch((e) => setError(e.message));
-      else setProgress(null);
+      if (next) {
+        void load(next.access_token).catch((e) => {
+          if (active) setError(e instanceof Error ? e.message : "অগ্রগতি লোড করা যায়নি");
+        });
+      } else {
+        setProgress(null);
+        setFreeTier(null);
+        setError("");
+      }
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, [sb]);
 
   useEffect(() => {
-    if (!playing || !total || step >= total - 1) {
-      if (playing && total && step >= total - 1) setPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setStep((value) => Math.min(value + 1, total - 1)), speed * 1000);
-    return () => window.clearTimeout(timer);
-  }, [playing, step, total, speed]);
+    if (!playing || !current?.say) return;
 
-  useEffect(() => {
-    if (!playing || !current?.say || !("speechSynthesis" in window)) return;
+    // Advance only after the current narration finishes. A fixed timer used to
+    // cancel long utterances and desynchronize speech from the visible board.
+    let cancelled = false;
+    const finishStep = () => {
+      if (cancelled) return;
+      if (step >= total - 1) {
+        setPlaying(false);
+      } else {
+        setStep(step + 1);
+      }
+    };
+
+    if (!("speechSynthesis" in window)) {
+      const words = current.say.trim().split(/\s+/).filter(Boolean).length;
+      const duration = Math.min(15000, Math.max(1800, words * 420 * (speed / 2.2)));
+      const timer = globalThis.setTimeout(finishStep, duration);
+      return () => {
+        cancelled = true;
+        globalThis.clearTimeout(timer);
+      };
+    }
+
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(current.say);
     utterance.lang = /[\u0980-\u09FF]/.test(current.say) ? "bn-BD" : "en-US";
-    utterance.rate = 0.82;
+    utterance.rate = Math.max(0.65, Math.min(1.15, 0.88 * Math.sqrt(2.2 / speed)));
+    utterance.onend = finishStep;
+    utterance.onerror = (event) => {
+      if (cancelled || event.error === "canceled" || event.error === "interrupted") return;
+      setError("ভয়েস চালানো যায়নি। আবার চেষ্টা করো।");
+      setPlaying(false);
+    };
     window.speechSynthesis.speak(utterance);
-    return () => window.speechSynthesis.cancel();
-  }, [step, playing, current?.say]);
+    return () => {
+      cancelled = true;
+      utterance.onend = null;
+      utterance.onerror = null;
+      window.speechSynthesis.cancel();
+    };
+  }, [step, playing, current?.say, total, speed]);
 
   async function auth(event: FormEvent) {
     event.preventDefault();
@@ -154,8 +227,10 @@ export default function Home() {
         body: JSON.stringify({ question: question.trim(), subject: selectedSubject }),
       });
       const data: Lesson = await response.json();
-      if (!response.ok || !data.ok || !data.lesson?.steps?.length)
-        throw new Error(data.detail || data.error || "পাঠ তৈরি করা যায়নি");
+      if (!response.ok || !data.ok || !data.lesson?.steps?.length) {
+        const detail = typeof data.detail === "string" ? data.detail : data.detail?.message;
+        throw new Error(detail || data.error || "পাঠ তৈরি করা যায়নি");
+      }
       setLesson(data); setPlaying(true);
       if (token) await load(token);
     } catch (e) {
@@ -184,7 +259,10 @@ export default function Home() {
         body: JSON.stringify({ session_id: lesson.session.id }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "অনুশীলনী তৈরি হয়নি");
+      if (!response.ok) {
+        const detail = typeof data.detail === "string" ? data.detail : data.detail?.message;
+        throw new Error(detail || "অনুশীলনী তৈরি হয়নি");
+      }
       setQuiz(data.questions); setQuizIndex(0); setSelected(""); setQuizScore(0);
     } catch (e) { setQuizError(e instanceof Error ? e.message : "অনুশীলনী তৈরি হয়নি"); }
     finally { setQuizBusy(false); }
@@ -227,7 +305,7 @@ export default function Home() {
         <div className="sidebar-scroll">
           {!ready ? null : !session ? (
             <section className="account-card">
-              <p className="subtle">Guest mode: sign in ছাড়াই AI lesson ব্যবহার করা যাবে। Guest lesson বা অগ্রগতি কোনো student account-এ সংরক্ষণ হবে না।</p>
+              <p className="subtle">Guest mode: sign in ছাড়াই পাঠ তৈরি করা যাবে। Guest হিসেবে প্রতি ঘণ্টায় সর্বোচ্চ ২টি পাঠ; guest progress account-এ সংরক্ষণ হয় না। Free account খুললে প্রতিদিন ৫টি এবং মাসে ৫০টি পাঠ, সঙ্গে অগ্রগতি সংরক্ষণ পাবে।</p>
               {supabaseReady ? (
                 <form onSubmit={auth}>
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" aria-label="ইমেইল" />
@@ -250,6 +328,12 @@ export default function Home() {
             <section className="account-card">
               <div className="section-heading"><strong>তোমার শেখার অগ্রগতি</strong><button className="text-button" onClick={() => sb?.auth.signOut()}>Sign out</button></div>
               <p className="subtle account-email">{session.user.email}</p>
+              {freeTier && <div className="free-tier-usage" aria-label="Free plan usage">
+                <h3>{freeTier.plan.name} plan · $0</h3>
+                <p className="subtle">পাঠ: আজ {freeTier.usage.lessons.used_today}/{freeTier.usage.lessons.daily_limit} · মাসে {freeTier.usage.lessons.used_this_month}/{freeTier.usage.lessons.monthly_limit}</p>
+                <p className="subtle">অনুশীলনী: আজ {freeTier.usage.assessments.used_today}/{freeTier.usage.assessments.daily_limit} · মাসে {freeTier.usage.assessments.used_this_month}/{freeTier.usage.assessments.monthly_limit}</p>
+                <p className="subtle">সব ২৫টি subject · Browser voice ও visuals অন্তর্ভুক্ত</p>
+              </div>}
               {progress && <>
                 <div className="mini-stats">
                   <div><strong>{progress.stats.sessions}</strong><span>পাঠ</span></div>
@@ -305,6 +389,17 @@ export default function Home() {
               <option value="history">ইতিহাস</option>
               <option value="science">সাধারণ বিজ্ঞান</option>
               <option value="music">সঙ্গীত</option>
+              <option value="computer_science">কম্পিউটার বিজ্ঞান</option>
+              <option value="business_management">ব্যবসা ও ব্যবস্থাপনা</option>
+              <option value="accounting_finance">হিসাববিজ্ঞান ও অর্থনীতি</option>
+              <option value="psychology">মনোবিজ্ঞান</option>
+              <option value="sociology_anthropology">সমাজবিজ্ঞান ও নৃবিজ্ঞান</option>
+              <option value="political_science">রাষ্ট্রবিজ্ঞান</option>
+              <option value="philosophy_ethics">দর্শন ও নৈতিকতা</option>
+              <option value="law">আইন</option>
+              <option value="engineering">প্রকৌশল</option>
+              <option value="health_sports_science">স্বাস্থ্য ও ক্রীড়া বিজ্ঞান</option>
+              <option value="arts_design">শিল্প ও নকশা</option>
             </select>
           </div>
         </footer>

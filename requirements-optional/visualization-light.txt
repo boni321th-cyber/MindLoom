@@ -1,0 +1,9 @@
+# Lightweight-to-moderate visualization and mesh interchange worker set.
+# Uses the existing numerical/scientific stack; no VTK runtime.
+matplotlib>=3.9,<4
+plotly>=5.24,<7
+altair>=5.4,<7
+seaborn>=0.13,<1
+schemdraw>=0.19,<1
+meshio>=5.3,<6
+trimesh>=4.5,<6

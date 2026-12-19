@@ -2,6 +2,7 @@
 
 All records are temporary fixtures; no curriculum or student data is seeded.
 """
+import math
 import unittest
 
 from src.engines.global_core import GlobalCore
@@ -86,6 +87,17 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
         self.assertEqual(result["customer_acquisition_cost"], 10)
         self.assertEqual(result["simple_steady_state_ltv"], 120)
+        fractional_customers = self.core.route("business_management", "unit_economics", {
+            "acquisition_spend": 100, "new_customers": 2.5,
+            "monthly_revenue_per_customer": 20,
+            "monthly_variable_cost_per_customer": 8,
+            "monthly_customer_churn_rate": 0.1,
+        })
+        self.assertFalse(fractional_customers.get("ok"), fractional_customers)
+        self.assertEqual(
+            fractional_customers.get("result", {}).get("error"),
+            "new_customers_must_be_integer",
+        )
         self.fail_tool("business_management", "break_even_analysis", {
             "fixed_cost": 100, "price_per_unit": 10, "variable_cost_per_unit": 10,
         })
@@ -342,6 +354,44 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
 
 
+
+    def test_weekly_training_load_is_stable_for_large_finite_values(self):
+        values = [1e154, 2e154, 3e154, 4e154, 5e154, 6e154, 7e154]
+        result = self.run_tool("health_sports_science", "weekly_training_load_summary", {
+            "daily_loads": values,
+        })
+        scaled = [value / 1e154 for value in values]
+        scaled_mean = sum(scaled) / 7
+        expected_sd_scaled = math.sqrt(
+            sum((value - scaled_mean) ** 2 for value in scaled) / 7
+        )
+        self.assertTrue(math.isfinite(result["population_standard_deviation"]), result)
+        self.assertAlmostEqual(
+            result["population_standard_deviation"] / 1e154,
+            expected_sd_scaled,
+            places=12,
+        )
+
+    def test_gini_is_scale_stable_when_raw_population_sum_overflows(self):
+        base = self.run_tool("sociology_anthropology", "gini_coefficient", {
+            "values": [0, 0, 1, 1],
+        })
+        extreme = self.run_tool("sociology_anthropology", "gini_coefficient", {
+            "values": [0, 0, 1e308, 1e308],
+        })
+        self.assertAlmostEqual(base["gini_coefficient"], 0.5, places=12)
+        self.assertAlmostEqual(extreme["gini_coefficient"], base["gini_coefficient"], places=12)
+
+    def test_inventory_average_does_not_overflow_before_division(self):
+        result = self.run_tool("business_management", "inventory_turnover", {
+            "cost_of_goods_sold": 1e308,
+            "opening_inventory": 1e308,
+            "closing_inventory": 1e308,
+        })
+        self.assertEqual(result["average_inventory"], 1e308)
+        self.assertEqual(result["inventory_turnover"], 1.0)
+        self.assertEqual(result["days_inventory_outstanding"], 365.0)
+
     def test_weekly_training_load_monotony_and_constant_load_boundary(self):
         result = self.run_tool("health_sports_science", "weekly_training_load_summary", {
             "daily_loads": [100, 0, 100, 0, 100, 0, 100],
@@ -435,6 +485,13 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
             "temperature_change_c": -20,
         })
 
+    def test_thermal_expansion_rejects_overflow_in_millimetre_output(self):
+        self.fail_tool("engineering", "thermal_expansion", {
+            "original_length_m": 1e308,
+            "linear_expansion_per_c": 1e-2,
+            "temperature_change_c": 1,
+        })
+
     def test_propositional_argument_validity_returns_counterexample(self):
         valid = self.run_tool("philosophy_ethics", "propositional_argument_validity", {
             "premises": ["A -> B", "A"], "conclusion": "B",
@@ -460,6 +517,28 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
             "eligible_voters": 100, "ballots_cast": 101,
         })
 
+
+
+    def test_break_even_rejects_overflowing_revenue_output(self):
+        response = self.fail_tool("business_management", "break_even_analysis", {
+            "fixed_cost": 1e308,
+            "price_per_unit": 1e308,
+            "variable_cost_per_unit": 5e307,
+        })
+        self.assertEqual(response["result"]["error"], "derived_result_not_finite")
+
+    def test_financial_ratios_preserve_negative_gross_margin(self):
+        result = self.run_tool("accounting_finance", "financial_ratios", {
+            "current_assets": 120, "current_liabilities": 100,
+            "total_liabilities": 150, "total_equity": 200,
+            "revenue": 100, "cost_of_goods_sold": 130,
+            "operating_income": -40, "net_income": -50,
+        })
+        self.assertTrue(result["ok"], result)
+        self.assertAlmostEqual(result["ratios"]["gross_margin"], -0.30)
+        self.assertAlmostEqual(result["ratios"]["operating_margin"], -0.40)
+        self.assertAlmostEqual(result["ratios"]["net_margin"], -0.50)
+
     def test_z_score_standardization_reference_and_constant_boundary(self):
         result = self.run_tool("psychology", "z_score_standardization", {
             "values": [1, 2, 3],
@@ -479,6 +558,35 @@ class CrossDisciplineCapabilityTests(unittest.TestCase):
         })
         self.assertEqual(equal["gini_coefficient"], 0)
         self.fail_tool("sociology_anthropology", "gini_coefficient", {"values": [0, 0]})
+
+
+    def test_z_score_handles_extreme_finite_values_without_zeroing_scores(self):
+        result = self.run_tool("psychology", "z_score_standardization",
+                               {"values": [1e308, -1e308]})
+        scores = result["z_scores"]
+        self.assertTrue(all(math.isfinite(value) for value in scores), result)
+        self.assertAlmostEqual(scores[0], 1.0, places=12)
+        self.assertAlmostEqual(scores[1], -1.0, places=12)
+        self.assertEqual(result["mean"], 0.0)
+        self.assertAlmostEqual(result["population_standard_deviation"], 1e308, places=12)
+
+    def test_z_score_is_invariant_under_positive_scaling(self):
+        base = [1.0, 2.0, 4.0, 8.0, 16.0]
+        original = self.run_tool("psychology", "z_score_standardization", {"values": base})
+        scaled = self.run_tool("psychology", "z_score_standardization",
+                               {"values": [value * 1e150 for value in base]})
+        for actual, expected in zip(scaled["z_scores"], original["z_scores"]):
+            self.assertAlmostEqual(actual, expected, places=11)
+
+    def test_cronbach_alpha_is_stable_under_large_global_scaling(self):
+        base = [[1, 1], [2, 3], [3, 2], [4, 5], [5, 4], [6, 7]]
+        original = self.run_tool("psychology", "cronbach_alpha", {"responses": base})
+        scaled = self.run_tool("psychology", "cronbach_alpha",
+                               {"responses": [[value * 1e150 for value in row] for row in base]})
+        self.assertAlmostEqual(scaled["cronbach_alpha"], original["cronbach_alpha"], places=10)
+        self.assertTrue(math.isfinite(scaled["total_score_variance"]))
+        self.assertTrue(all(math.isfinite(value) for value in scaled["item_variances"]))
+
 
 
 if __name__ == "__main__":

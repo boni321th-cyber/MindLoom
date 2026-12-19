@@ -1,29 +1,59 @@
 """Unified Chemistry engine with optional, lazy scientific-library adapters."""
 from __future__ import annotations
 from typing import Any
+from functools import lru_cache
 import math
 import re
 from src.engines.demand_driven_subject_engine import CapabilitySpec
 from src.engines.source_grounded_subject_engine import SourceGroundedSubjectEngine
 
 def _rdkit(p:dict[str,Any])->dict[str,Any]:
+    raw_smiles = p.get("smiles")
+    if not isinstance(raw_smiles, str):
+        return {"ok": False, "error": "smiles_must_be_text"}
+    smiles = raw_smiles.strip()
+    if not smiles or len(smiles) > 10000:
+        return {"ok": False, "error": "invalid_smiles_length"}
     try:
         from rdkit import Chem
         from rdkit.Chem import Descriptors, rdMolDescriptors
-        smiles = str(p["smiles"]).strip()
-        if not smiles or len(smiles) > 10000:
-            return {"ok": False, "error": "invalid_smiles_length"}
         mol=Chem.MolFromSmiles(smiles)
         if mol is None: return {"ok":False,"error":"invalid_smiles"}
         return {"ok":True,"canonical_smiles":Chem.MolToSmiles(mol),"formula":rdMolDescriptors.CalcMolFormula(mol),"molar_mass_g_mol":Descriptors.MolWt(mol),"atom_count":mol.GetNumAtoms(),"bond_count":mol.GetNumBonds(),"tool":"RDKit"}
     except ImportError as exc: return {"ok":False,"error":"rdkit_unavailable","detail":type(exc).__name__}
     except Exception as exc: return {"ok":False,"error":"rdkit_runtime_error","detail":type(exc).__name__}
+@lru_cache(maxsize=1)
+def _periodic_table_elements():
+    from periodictable import elements
+    return elements
+
+
+@lru_cache(maxsize=128)
+def _is_known_element_symbol(symbol: str) -> bool:
+    try:
+        _periodic_table_elements().symbol(symbol)
+        return True
+    except ValueError:
+        return False
+
+
 def _parse_formula(formula: str) -> dict[str, int]:
     """Parse a molecular formula with nested () or [] groups and integer subscripts."""
-    value = str(formula or "").strip()
-    if not value or len(value) > 120:
+    if not isinstance(formula, str):
+        raise ValueError("formula_must_be_text")
+    value = formula.strip()
+    # Chemical element symbols and conventional formula syntax are ASCII.
+    # Unicode lookalikes and non-ASCII digit classes must not be interpreted
+    # as formula tokens or silently normalized by downstream parsers.
+    if not value or len(value) > 120 or not value.isascii():
         raise ValueError("invalid_formula")
     index = 0
+    max_total_atoms = 1_000_000
+
+    def add_count(counts, element, amount):
+        if amount < 1 or sum(counts.values()) + amount > max_total_atoms:
+            raise ValueError("formula_atom_count_too_large")
+        counts[element] = counts.get(element, 0) + amount
 
     def group(closing=None, depth=0):
         nonlocal index
@@ -41,9 +71,11 @@ def _parse_formula(formula: str) -> dict[str, int]:
                 expected = ")" if char == "(" else "]"
                 index += 1
                 nested = group(expected, depth + 1)
+                if not nested:
+                    raise ValueError("empty_formula_group")
                 multiplier = number()
                 for element, amount in nested.items():
-                    counts[element] = counts.get(element, 0) + amount * multiplier
+                    add_count(counts, element, amount * multiplier)
                 continue
             if not char.isupper():
                 raise ValueError("invalid_formula_token")
@@ -52,8 +84,10 @@ def _parse_formula(formula: str) -> dict[str, int]:
             if index < len(value) and value[index].islower():
                 element += value[index]
                 index += 1
+            if not _is_known_element_symbol(element):
+                raise ValueError(f"unknown_element_symbol:{element}")
             multiplier = number()
-            counts[element] = counts.get(element, 0) + multiplier
+            add_count(counts, element, multiplier)
         if closing:
             raise ValueError("unclosed_group")
         return counts
@@ -80,8 +114,11 @@ def _balance_internal(reactants, products) -> dict[str, Any]:
         raise ValueError("reactants_and_products_must_be_lists")
     if not reactants or not products or len(reactants) + len(products) > 24:
         raise ValueError("invalid_reaction_size")
-    formulas = [str(x).strip() for x in reactants] + [str(x).strip() for x in products]
-    if any(not x for x in formulas) or len(set(formulas)) != len(formulas):
+    raw_formulas = [*reactants, *products]
+    if any(not isinstance(item, str) for item in raw_formulas):
+        raise ValueError("reaction_formulas_must_be_text")
+    formulas = [item.strip() for item in raw_formulas]
+    if any(not x or len(x) > 120 for x in formulas) or len(set(formulas)) != len(formulas):
         raise ValueError("empty_or_duplicate_formula")
     compositions = [_parse_formula(formula) for formula in formulas]
     elements = sorted({element for composition in compositions for element in composition})
@@ -119,41 +156,86 @@ def _balance_internal(reactants, products) -> dict[str, Any]:
 
 def _chempy(p:dict[str,Any])->dict[str,Any]:
     try:
+        left_values, right_values = p["reactants"], p["products"]
+        if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
+                or not left_values or not right_values or len(left_values) + len(right_values) > 24):
+            raise ValueError("invalid_reaction_size")
+        raw_formulas = [*left_values, *right_values]
+        if any(not isinstance(item, str) for item in raw_formulas):
+            raise ValueError("reaction_formulas_must_be_text")
+        left_values = [item.strip() for item in left_values]
+        right_values = [item.strip() for item in right_values]
+        formulas = [*left_values, *right_values]
+        if any(not item or len(item) > 120 for item in formulas):
+            raise ValueError("invalid_reaction_formula_list")
+        if len(set(formulas)) != len(formulas):
+            raise ValueError("empty_or_duplicate_formula")
+        # Validate element symbols before either library or fallback solver runs.
+        for formula in formulas:
+            _parse_formula(formula)
         try:
             from chempy import balance_stoichiometry
-            left_values, right_values = p["reactants"], p["products"]
-            if (not isinstance(left_values, (list, tuple)) or not isinstance(right_values, (list, tuple))
-                or not left_values or not right_values or len(left_values) + len(right_values) > 24):
-                raise ValueError("invalid_reaction_size")
-            left=set(str(item).strip() for item in left_values)
-            right=set(str(item).strip() for item in right_values)
-            if "" in left or "" in right or len(left) != len(left_values) or len(right) != len(right_values):
-                raise ValueError("invalid_reaction_formula_list")
-            r,prod=balance_stoichiometry(left,right)
-            return {"ok":True,"reactants":dict(r),"products":dict(prod),"tool":"ChemPy"}
         except ImportError:
-            return _balance_internal(p["reactants"], p["products"])
+            return _balance_internal(left_values, right_values)
+        r, prod = balance_stoichiometry(set(left_values), set(right_values))
+        return {"ok": True, "reactants": dict(r), "products": dict(prod), "tool": "ChemPy"}
     except (ImportError, KeyError, TypeError, ValueError, ArithmeticError, RecursionError) as exc:
-        return {"ok":False,"error":"reaction_balance_failed","detail":str(exc)[:160]}
-
+        return {"ok": False, "error": "reaction_balance_failed", "detail": str(exc)[:160]}
 
 def _cantera(p:dict[str,Any])->dict[str,Any]:
-    if isinstance(p.get("temperature_k"), bool) or isinstance(p.get("pressure_atm"), bool):
+    # Validate the public JSON contract before importing the optional native
+    # dependency, so malformed inputs fail consistently on every deployment.
+    raw_temperature = p.get("temperature_k")
+    raw_pressure = p.get("pressure_atm")
+    raw_composition = p.get("composition")
+    mechanism = p.get("mechanism", "gri30.yaml")
+    if (isinstance(raw_temperature, bool) or not isinstance(raw_temperature, (int, float))
+            or isinstance(raw_pressure, bool) or not isinstance(raw_pressure, (int, float))
+            or not isinstance(raw_composition, str) or not isinstance(mechanism, str)):
         return {"ok": False, "error": "invalid_thermodynamic_state"}
     try:
+        temperature = float(raw_temperature)
+        pressure = float(raw_pressure)
+    except (TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "invalid_thermodynamic_state"}
+    composition = raw_composition.strip()
+    mechanism = mechanism.strip()
+    if (not math.isfinite(temperature) or not math.isfinite(pressure)
+            or temperature <= 0 or pressure <= 0 or not composition
+            or len(composition) > 1000):
+        return {"ok": False, "error": "invalid_thermodynamic_state"}
+    if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
+        return {"ok": False, "error": "unsupported_builtin_mechanism"}
+    try:
         import cantera as ct
-        mechanism = str(p.get("mechanism", "gri30.yaml")).strip()
-        if mechanism not in {"gri30.yaml", "h2o2.yaml", "air.yaml"}:
-            return {"ok": False, "error": "unsupported_builtin_mechanism"}
-        temperature = float(p["temperature_k"])
-        pressure = float(p["pressure_atm"])
-        composition = str(p["composition"]).strip()
-        if not math.isfinite(temperature) or not math.isfinite(pressure) or temperature <= 0 or pressure <= 0 or not composition:
-            raise ValueError("invalid_thermodynamic_state")
         gas=ct.Solution(mechanism)
-        gas.TPX=temperature,pressure*ct.one_atm,composition
+        gas.TPX = temperature, pressure * ct.one_atm, composition
         gas.equilibrate("TP")
-        return {"ok":True,"temperature_k":gas.T,"pressure_pa":gas.P,"mole_fractions":{name:float(gas[name].X[0]) for name in gas.species_names if gas[name].X[0]>1e-10},"tool":"Cantera"}
+        try:
+            result_temperature = float(gas.T)
+            result_pressure = float(gas.P)
+            all_fractions = {
+                name: float(gas[name].X[0]) for name in gas.species_names
+            }
+            fraction_total = math.fsum(all_fractions.values())
+            if (not math.isfinite(result_temperature) or result_temperature <= 0
+                    or not math.isfinite(result_pressure) or result_pressure <= 0
+                    or not all_fractions
+                    or any(not math.isfinite(value) or value < 0 or value > 1
+                           for value in all_fractions.values())
+                    or not math.isclose(fraction_total, 1.0, rel_tol=0, abs_tol=1e-6)):
+                raise ValueError("invalid_equilibrium_output")
+        except (TypeError, ValueError, OverflowError, KeyError, IndexError):
+            return {"ok": False, "error": "cantera_invalid_result"}
+        return {
+            "ok": True,
+            "temperature_k": result_temperature,
+            "pressure_pa": result_pressure,
+            "mole_fractions": {
+                name: value for name, value in all_fractions.items() if value > 1e-10
+            },
+            "tool": "Cantera",
+        }
     except ImportError as exc: return {"ok":False,"error":"cantera_unavailable","detail":type(exc).__name__}
     except Exception as exc: return {"ok":False,"error":"cantera_calculation_failed","detail":type(exc).__name__}
 class ChemistryEngine(SourceGroundedSubjectEngine):

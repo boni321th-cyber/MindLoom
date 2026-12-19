@@ -1,0 +1,3 @@
+# Heavy 3D visualization worker: PyVista pulls in the native VTK runtime.
+# Validate Linux headless EGL/OpenGL, memory, render time and image output in deployment.
+pyvista>=0.46,<0.50

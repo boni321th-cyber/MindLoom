@@ -38,11 +38,15 @@ def _tokens(value: str) -> list[str]:
 def split_into_chunks(text: str, size: int = CHUNK_CHARS,
                       overlap: int = CHUNK_OVERLAP) -> list[str]:
     """Split extracted text without creating curriculum or sample content."""
-    clean = re.sub(r"[ \t]+", " ", str(text or "")).strip()
+    if not isinstance(text, str):
+        raise TypeError("Chunk input must be text.")
+    if (isinstance(size, bool) or not isinstance(size, int)
+            or isinstance(overlap, bool) or not isinstance(overlap, int)
+            or size < 200 or overlap < 0 or overlap >= size):
+        raise ValueError("Invalid chunk size/overlap.")
+    clean = re.sub(r"[ \t]+", " ", text).strip()
     if not clean:
         return []
-    if size < 200 or overlap < 0 or overlap >= size:
-        raise ValueError("Invalid chunk size/overlap.")
     chunks, start = [], 0
     while start < len(clean):
         end = min(len(clean), start + size)
@@ -62,7 +66,7 @@ def split_into_chunks(text: str, size: int = CHUNK_CHARS,
 
 
 def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]], str]:
-    """Extract text from PDF, DOCX, TXT or Markdown, preserving page/section locators."""
+    """Extract bounded text from PDF, DOCX, TXT or Markdown with source locators."""
     if not isinstance(filename, str) or not filename.strip():
         raise ValueError("A document filename is required.")
     if not isinstance(payload, bytes):
@@ -73,6 +77,20 @@ def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]
         raise ValueError("The uploaded document is empty.")
     suffix = Path(filename).suffix.lower()
     pages: list[dict[str, Any]] = []
+    extracted_chars = 0
+
+    def add_page(locator: str, page_text: str, status: str | None = None) -> None:
+        nonlocal extracted_chars
+        if len(pages) >= MAX_DOCUMENT_PAGES:
+            raise ValueError("The document exceeds the 1,000-page/section limit.")
+        extracted_chars += len(page_text)
+        if extracted_chars > MAX_EXTRACTED_TEXT_CHARS:
+            raise ValueError("The extracted document exceeds the text-size limit.")
+        record = {"locator": locator, "text": page_text}
+        if status:
+            record["status"] = status
+        pages.append(record)
+
     if suffix == ".pdf":
         from pypdf import PdfReader
         import io
@@ -80,34 +98,27 @@ def extract_document(filename: str, payload: bytes) -> tuple[list[dict[str, Any]
         if len(reader.pages) > MAX_DOCUMENT_PAGES:
             raise ValueError("The PDF exceeds the 1,000-page limit.")
         for number, page in enumerate(reader.pages, 1):
-            text = (page.extract_text() or "").strip()
-            if text:
-                pages.append({"locator": f"page {number}", "text": text})
-            else:
-                pages.append({"locator": f"page {number}", "text": "",
-                              "status": "ocr_required"})
+            page_text = (page.extract_text() or "").strip()
+            add_page(f"page {number}", page_text,
+                     "ocr_required" if not page_text else None)
     elif suffix in {".txt", ".md", ".markdown"}:
         text = payload.decode("utf-8-sig")
-        pages = [{"locator": "document text", "text": text}]
+        add_page("document text", text)
     elif suffix == ".docx":
         import io
-        from docx import Document
         import zipfile
+        from docx import Document
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:
             expanded_size = sum(info.file_size for info in archive.infolist())
             if expanded_size > MAX_EXTRACTED_TEXT_CHARS * 4:
                 raise ValueError("The DOCX expanded archive exceeds the safety limit.")
         document = Document(io.BytesIO(payload))
-        paragraphs = [p.text for p in document.paragraphs if p.text.strip()]
-        for index, paragraph in enumerate(paragraphs, 1):
-            pages.append({"locator": f"paragraph {index}", "text": paragraph})
+        for index, paragraph in enumerate(document.paragraphs, 1):
+            paragraph_text = paragraph.text
+            if paragraph_text.strip():
+                add_page(f"paragraph {index}", paragraph_text)
     else:
         raise ValueError("Supported formats: PDF, DOCX, TXT and Markdown.")
-    if len(pages) > MAX_DOCUMENT_PAGES:
-        raise ValueError("The document exceeds the 1,000-section limit.")
-    extracted_size = sum(len(str(page.get("text", ""))) for page in pages)
-    if extracted_size > MAX_EXTRACTED_TEXT_CHARS:
-        raise ValueError("The extracted document exceeds the text-size limit.")
     digest = hashlib.sha256(payload).hexdigest()
     return pages, digest
 
@@ -184,12 +195,18 @@ class RAGKnowledgeBase:
 
     def ingest(self, filename: str, payload: bytes, subject: str = "general",
                title: str | None = None) -> dict[str, Any]:
-        subject_key = str(subject or "general").strip().lower().replace(" ", "_")
+        if subject is not None and not isinstance(subject, str):
+            raise ValueError("Subject identifier must be text.")
+        subject_key = (subject or "general").strip().lower().replace(" ", "_")
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", subject_key):
             raise ValueError("Invalid subject identifier.")
+        if title is not None and not isinstance(title, str):
+            raise ValueError("Document title must be text.")
         pages, digest = extract_document(filename, payload)
         document_id = digest
-        title_value = str(title or Path(filename).stem).strip()[:240]
+        title_value = (title if title is not None else Path(filename).stem).strip()[:240]
+        if not title_value:
+            raise ValueError("Document title must not be empty.")
         rows = []
         for page in pages:
             if page.get("status") == "ocr_required":
@@ -224,52 +241,82 @@ class RAGKnowledgeBase:
                 "chunks_added": len(rows), "status": "pending_review",
                 "auto_approved": False, "sha256": digest}
 
-    def pending_documents(self) -> list[dict[str, Any]]:
+    def pending_documents(self, limit: int = 50) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            return []
+        limit = max(1, min(limit, 200))
         with self._session() as db:
             rows = db.execute("""SELECT d.document_id,d.filename,d.title,d.subject,d.sha256,
                 d.uploaded_at,COUNT(c.chunk_id) AS chunk_count
                 FROM documents d LEFT JOIN chunks c ON c.document_id=d.document_id
-                WHERE d.status='pending_review' GROUP BY d.document_id ORDER BY d.uploaded_at DESC""").fetchall()
+                WHERE d.status='pending_review' GROUP BY d.document_id
+                ORDER BY d.uploaded_at DESC LIMIT ?""", (limit,)).fetchall()
         return [dict(row) for row in rows]
 
     def pending_chunks(self, document_id: str, limit: int = 10) -> list[dict[str, Any]]:
         """Return a bounded preview so a reviewer can inspect content before approval."""
+        if not isinstance(document_id, str) or not document_id.strip() or len(document_id) > 128:
+            return []
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            return []
         with self._session() as db:
             rows = db.execute("""SELECT chunk_id,locator,ordinal,content,content_sha256
                 FROM chunks WHERE document_id=? AND review_status='pending'
                 ORDER BY locator,ordinal LIMIT ?""",
-                (document_id, max(1, min(limit, 25)))).fetchall()
+                (document_id.strip(), max(1, min(limit, 25)))).fetchall()
         return [dict(row) for row in rows]
 
     def review_document(self, document_id: str, approved: bool, reviewer: str,
                         rationale: str) -> dict[str, Any]:
-        reviewer, rationale = str(reviewer).strip(), str(rationale).strip()
-        if not reviewer or not rationale:
-            raise ValueError("Reviewer and rationale are required.")
+        # Do not let truthy strings/integers silently approve source material.
+        if (not isinstance(document_id, str) or not document_id.strip()
+                or len(document_id) > 128 or type(approved) is not bool
+                or not isinstance(reviewer, str) or not isinstance(rationale, str)):
+            raise ValueError("Invalid document review input.")
+        document_id = document_id.strip()
+        reviewer, rationale = reviewer.strip(), rationale.strip()
+        if not reviewer or not rationale or len(reviewer) > 160 or len(rationale) > 1000:
+            raise ValueError("Reviewer and rationale are required within their size limits.")
         status = "approved" if approved else "rejected"
         with self._lock, self._session() as db:
             result = db.execute("""UPDATE chunks SET review_status=?,reviewer=?,rationale=?,reviewed_at=?
                 WHERE document_id=? AND review_status='pending'""",
-                (status, reviewer[:160], rationale[:1000], _now(), document_id))
+                (status, reviewer, rationale, _now(), document_id))
             if result.rowcount == 0:
                 exists = db.execute("SELECT 1 FROM documents WHERE document_id=?",
                                     (document_id,)).fetchone()
                 if not exists:
                     return {"ok": False, "status": "document_not_found", "reviewed_chunks": 0}
+                # A second decision must not relabel the document while its already
+                # reviewed chunks retain the previous decision.
+                return {"ok": False, "status": "no_pending_chunks", "reviewed_chunks": 0}
             db.execute("UPDATE documents SET status=? WHERE document_id=?",
                        (status, document_id))
         return {"ok": True, "status": status, "reviewed_chunks": result.rowcount}
 
     def retrieve(self, query: str, subject: str | None = None, limit: int = 8) -> dict[str, Any]:
-        if not isinstance(query, str) or len(query) > MAX_QUERY_CHARS:
+        if not isinstance(query, str):
+            return {"ok": False, "matches": [], "status": "invalid_query",
+                    "error": "Query must be text."}
+        if len(query) > MAX_QUERY_CHARS:
             return {"ok": False, "matches": [], "status": "query_too_long", "error": "Query exceeds 4,096 characters."}
+        if subject is not None and not isinstance(subject, str):
+            return {"ok": False, "matches": [], "status": "invalid_subject",
+                    "error": "Subject identifier must be text."}
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            return {"ok": False, "matches": [], "status": "invalid_limit",
+                    "error": "Limit must be an integer."}
+        limit = max(1, min(limit, 30))
         terms = _tokens(query)
         if not terms:
             return {"ok": True, "matches": [], "status": "empty_query"}
         terms = terms[:MAX_QUERY_TERMS]
-        subject_key = str(subject or "").strip().lower().replace(" ", "_")
+        subject_key = (subject or "").strip().lower().replace(" ", "_")
         subject_key = {"math": "mathematics", "geo": "geography",
                        "computer_ict": "ict", "computer/ict": "ict"}.get(subject_key, subject_key)
+        if subject_key and not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", subject_key):
+            return {"ok": False, "matches": [], "status": "invalid_subject",
+                    "error": "Subject identifier is not normalized or is too long."}
         clauses, params = ["c.review_status='approved'"], []
         if subject_key:
             clauses.append("(c.subject=? OR c.subject='general')")

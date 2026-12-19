@@ -9,11 +9,15 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
     try:
         # Qd = a - bP; Qs = c + dP
         raw = [p[k] for k in ("demand_intercept","demand_slope","supply_intercept","supply_slope")]
-        if any(isinstance(value, bool) for value in raw):
-            raise ValueError("boolean_is_not_an_economic_measurement")
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in raw):
+            raise ValueError("economic_measurements_must_be_numeric")
         a,b,c,d=(float(value) for value in raw)
         if not all(math.isfinite(x) for x in (a,b,c,d)) or b<=0 or d<0: raise ValueError
-        price=(a-c)/(b+d)
+        denominator = b + d
+        numerator = a - c
+        if not math.isfinite(denominator) or not math.isfinite(numerator):
+            raise ValueError("market_equilibrium_intermediate_not_finite")
+        price=numerator/denominator
         quantity=a-b*price
         if not math.isfinite(price) or not math.isfinite(quantity):
             raise ValueError
@@ -33,22 +37,26 @@ def _equilibrium(p:dict[str,Any])->dict[str,Any]:
                 "supply_intercept_price":supply_intercept_price,
                 "demand_choke_price":choke_price,
                 "model":"linear; Qd=a-bP; Qs=c+dP"}
-    except (KeyError,TypeError,ValueError,ZeroDivisionError):
+    except (KeyError,TypeError,ValueError,OverflowError,ZeroDivisionError):
         return {"ok":False,"error":"invalid_linear_demand_supply_parameters"}
 def _elasticity(p:dict[str,Any])->dict[str,Any]:
     try:
         raw = [p[k] for k in ("quantity_initial","quantity_final","price_initial","price_final")]
-        if any(isinstance(value, bool) for value in raw):
-            raise ValueError("boolean_is_not_an_economic_measurement")
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in raw):
+            raise ValueError("economic_measurements_must_be_numeric")
         q1,q2,p1,p2=(float(value) for value in raw)
         if not all(math.isfinite(x) for x in (q1,q2,p1,p2)) or min(q1,q2,p1,p2)<=0 or p1==p2: raise ValueError
+        # Midpoint averages are written as half-sums to avoid overflowing
+        # q1 + q2 or p1 + p2 when both inputs are large but their mean is finite.
+        q_mid = q1 / 2 + q2 / 2
+        p_mid = p1 / 2 + p2 / 2
         # midpoint/arc elasticity
-        e=((q2-q1)/((q1+q2)/2))/((p2-p1)/((p1+p2)/2))
+        e=((q2-q1)/q_mid)/((p2-p1)/p_mid)
         if not math.isfinite(e):
             raise ValueError("elasticity_result_not_finite")
         label="elastic" if abs(e)>1 else "inelastic" if abs(e)<1 else "unit_elastic"
         return {"ok":True,"arc_price_elasticity":e,"classification":label,"method":"midpoint"}
-    except (KeyError,TypeError,ValueError,ZeroDivisionError):
+    except (KeyError,TypeError,ValueError,OverflowError,ZeroDivisionError):
         return {"ok":False,"error":"invalid_positive_price_quantity_inputs"}
 class EconomicsEngine(SourceGroundedSubjectEngine):
     def __init__(self):

@@ -28,6 +28,18 @@ class SubjectTeachingGuideTests(unittest.TestCase):
                     self.assertIn(f"SUBJECT GUIDANCE ({guide_key}): {guide}", prompt)
                     self.assertIn("LESSON ARC", prompt)
                     self.assertIn("PRACTICE QUESTION", prompt)
+                    self.assertIn("ACTIVE RETRIEVAL", prompt)
+                    self.assertIn("SELF-EXPLANATION", prompt)
+                    self.assertIn("SPACED REVIEW", prompt)
+                    self.assertIn("INTERLEAVING", prompt)
+                    self.assertIn("MULTIMODAL ALIGNMENT", prompt)
+                    if guide_key == "math":
+                        self.assertIn("MATHEMATICS PRACTICE", prompt)
+                        self.assertIn("productive struggle", prompt)
+                    if guide_key in {"biology", "chemistry", "physics", "geography",
+                                     "astronomy", "engineering", "electronics"}:
+                        self.assertIn("SCIENCE AND ENGINEERING PRACTICE", prompt)
+                        self.assertIn("crosscutting lenses", prompt)
 
     def test_guides_include_domain_safety_or_method_constraints(self):
         expected_phrases = {

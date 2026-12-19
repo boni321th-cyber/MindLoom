@@ -32,9 +32,24 @@ class EngineRegistry:
     def register(self, capability: EngineCapability) -> None:
         if not isinstance(capability, EngineCapability):
             raise TypeError("Only EngineCapability instances can be registered.")
+        if not isinstance(capability.name, str):
+            raise TypeError("Capability name must be text.")
         name = capability.name.strip()
         if not name or name != capability.name:
             raise ValueError("Capability name must be non-empty and normalized.")
+        if not isinstance(capability.version, str) or not capability.version.strip():
+            raise ValueError("Capability version must be non-empty text.")
+        if not isinstance(capability.description, str) or not capability.description.strip():
+            raise ValueError("Capability description must be non-empty text.")
+        for field_name in ("subjects", "input_fields", "output_fields"):
+            values = getattr(capability, field_name)
+            if not isinstance(values, tuple) or any(
+                not isinstance(value, str) or not value or value != value.strip()
+                for value in values
+            ):
+                raise TypeError(f"Capability {field_name} must be a tuple of normalized text.")
+            if len(values) != len(set(values)):
+                raise ValueError(f"Capability {field_name} must not contain duplicates.")
         if name in self._engines:
             raise ValueError(f"Capability already registered: {name}")
         if not callable(capability.handler):
@@ -42,7 +57,9 @@ class EngineRegistry:
         self._engines[name] = capability
 
     def get(self, name: str) -> EngineCapability | None:
-        return self._engines.get(str(name or "").strip())
+        if not isinstance(name, str):
+            return None
+        return self._engines.get(name.strip())
 
     def supports(self, name: str, subject: str | None = None) -> bool:
         capability = self.get(name)
@@ -66,9 +83,11 @@ class EngineRegistry:
         ]
 
     def execute(self, name: str, payload: dict[str, Any], subject: str | None = None) -> dict[str, Any]:
+        if subject is not None and (not isinstance(subject, str) or not subject.strip()):
+            return {"ok": False, "status": "invalid_input", "error": "Subject must be non-empty text when provided."}
         capability = self.get(name)
         if capability is None:
-            return {"ok": False, "status": "capability_unavailable", "error": f"Unknown capability: {name}"}
+            return {"ok": False, "status": "capability_unavailable", "error": "Unknown or invalid capability name."}
         if subject and capability.subjects and subject not in capability.subjects:
             return {"ok": False, "status": "subject_not_supported", "error": f"{name} does not support {subject}."}
         if not isinstance(payload, dict):
@@ -83,9 +102,19 @@ class EngineRegistry:
             }
         try:
             result = capability.handler(payload)
-            if not isinstance(result, dict) or "ok" not in result:
+            if not isinstance(result, dict) or type(result.get("ok")) is not bool:
                 return {"ok": False, "status": "invalid_engine_output", "error": f"{name} returned an invalid result."}
-            return {"ok": bool(result["ok"]), "status": "executed" if result["ok"] else "execution_failed", "capability": name, "result": result}
+            if result["ok"]:
+                missing_outputs = [field for field in capability.output_fields if field not in result]
+                if missing_outputs:
+                    return {
+                        "ok": False,
+                        "status": "invalid_engine_output",
+                        "capability": name,
+                        "missing_output_fields": missing_outputs,
+                        "error": f"{name} omitted declared output fields.",
+                    }
+            return {"ok": result["ok"], "status": "executed" if result["ok"] else "execution_failed", "capability": name, "result": result}
         except Exception as exc:
             return {"ok": False, "status": "execution_error", "capability": name, "error": str(exc)[:240]}
 
@@ -105,8 +134,10 @@ def build_default_registry() -> EngineRegistry:
 
     def graph(data):
         from src.engines.graph_lesson import graph_lesson_steps
-        expression = str(data.get("graph_expression") or "")
-        expression = expression.replace("²", "**2").replace("³", "**3")
+        raw_expression = data.get("graph_expression")
+        if not isinstance(raw_expression, str) or not raw_expression.strip():
+            return {"ok": False, "error": "graph_expression_must_be_non_empty_text"}
+        expression = raw_expression.replace("²", "**2").replace("³", "**3")
         steps = graph_lesson_steps(expression)
         return {"ok": bool(steps), "steps": steps or [], "engine": "SymPy graph engine"}
 

@@ -1,6 +1,7 @@
 """Universal, provenance-preserving ingestion for local Markdown/text knowledge."""
 from __future__ import annotations
 import hashlib
+import heapq
 import re
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,11 @@ _MAX_CHUNK_CHARS = 2400
 _MIN_CHUNK_CHARS = 80
 _TOKEN_RE = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 _FRONT_KEY = re.compile(r"^([a-zA-Z][a-zA-Z0-9_-]*):\s*(.*?)\s*$")
+
+_MAX_SEARCH_FILES = 500
+_MAX_SEARCH_ENTRIES = 2_000
+_MAX_SEARCH_BYTES = 25_000_000
+_MAX_SEARCH_QUERY_CHARS = 4096
 
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -148,36 +154,73 @@ class UniversalKnowledgeIngestion:
         }
 
     def search(self, query: str, subject: str | None = None, limit: int = 5) -> dict:
+        if not isinstance(query, str):
+            return {"ok": False, "status": "invalid_query", "results": []}
+        if len(query) > _MAX_SEARCH_QUERY_CHARS:
+            return {"ok": False, "status": "query_too_long", "results": []}
+        if subject is not None and (not isinstance(subject, str) or
+                (subject and not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", subject))):
+            return {"ok": False, "status": "invalid_subject", "results": []}
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            return {"ok": False, "status": "invalid_limit", "results": []}
+        cap = max(1, min(limit, 20))
         terms = _tokens(query)
         if not terms:
             return {"ok": True, "status": "empty_query", "results": []}
         try:
-            cap = max(1, min(int(limit), 20))
-        except (TypeError, ValueError):
-            cap = 5
-        try:
-            folders = [self.root / subject] if subject else sorted(p for p in self.root.iterdir() if p.is_dir())
+            folders = [self.root / subject] if subject else sorted(
+                p for p in self.root.iterdir() if p.is_dir() and not p.is_symlink()
+            )
         except OSError:
             return {"ok": True, "status": "no_knowledge_root", "results": []}
-        results = []
+        ranked: list[tuple[float, str, int, dict]] = []
+        scanned_files = scanned_bytes = examined_entries = 0
+        truncated = False
         for folder in folders:
             try:
                 folder.resolve().relative_to(self.root)
             except (OSError, ValueError):
                 continue
-            if not folder.is_dir():
+            if not folder.is_dir() or folder.is_symlink():
                 continue
-            for path in sorted(folder.rglob("*")):
+            for path in folder.rglob("*"):
+                examined_entries += 1
+                if examined_entries > _MAX_SEARCH_ENTRIES:
+                    truncated = True
+                    break
                 if path.is_symlink() or path.suffix.lower() not in _ALLOWED_SUFFIXES:
                     continue
+                if scanned_files >= _MAX_SEARCH_FILES:
+                    truncated = True
+                    break
+                try:
+                    file_size = path.stat().st_size
+                except OSError:
+                    continue
+                if file_size > _MAX_FILE_BYTES or scanned_bytes + file_size > _MAX_SEARCH_BYTES:
+                    truncated = True
+                    continue
+                scanned_files += 1
+                scanned_bytes += file_size
                 ingested = self.ingest_file(path.relative_to(self.root).as_posix())
                 for chunk in ingested.get("chunks", []):
                     haystack = _tokens(chunk["heading"] + " " + chunk["content"])
                     score = len(terms & haystack) / len(terms)
                     if score:
-                        results.append({"score": round(score, 4), "chunk": chunk,
-                                        "retrieval_status": "lexical_candidate_not_semantic_verification"})
-        results.sort(key=lambda x: (-x["score"], x["chunk"]["source"]["path"], x["chunk"]["index"]))
+                        item = {"score": round(score, 4), "chunk": chunk,
+                                "retrieval_status": "lexical_candidate_not_semantic_verification"}
+                        key = (score, chunk["source"]["path"], chunk["index"], item)
+                        if len(ranked) < cap:
+                            heapq.heappush(ranked, key)
+                        elif key[:3] > ranked[0][:3]:
+                            heapq.heapreplace(ranked, key)
+            if scanned_files >= _MAX_SEARCH_FILES:
+                truncated = True
+                break
+        results = [item for _, _, _, item in sorted(
+            ranked, key=lambda row: (-row[0], row[1], row[2])
+        )]
         return {"ok": True, "status": "candidates_found" if results else "no_matching_chunks",
-                "results": results[:cap],
+                "results": results, "files_scanned": scanned_files,
+                "bytes_scanned": scanned_bytes, "entries_examined": min(examined_entries, _MAX_SEARCH_ENTRIES), "scan_truncated": truncated,
                 "warning": "Lexical retrieval ranks candidates; it does not establish relevance, entailment or truth."}

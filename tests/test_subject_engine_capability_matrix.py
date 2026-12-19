@@ -46,6 +46,10 @@ class SubjectEngineCapabilityMatrixTests(unittest.TestCase):
              {"lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1}),
             ("geography", "spherical_polygon_area",
              {"coordinates": [[0, 0], [0, 1], [1, 1], [1, 0]]}),
+            ("geography", "ellipsoidal_geodesic_distance",
+             {"lat1": -41.32, "lon1": 174.81, "lat2": 40.96, "lon2": -5.50}),
+            ("geography", "ellipsoidal_polygon_area",
+             {"coordinates": [[0, 0], [0, 1], [1, 1], [1, 0]]}),
             ("ict", "base_conversion", {"value": "101101", "source_base": 2, "target_base": 10}),
             ("ict", "truth_table", {"operator": "XOR"}),
             ("ict", "boolean_expression_truth_table", {"expression": "A AND NOT B"}),
@@ -135,7 +139,7 @@ class SubjectEngineCapabilityMatrixTests(unittest.TestCase):
             ("psychology", "z_score_standardization", {"values": [1, 2, 3]}),
             ("sociology_anthropology", "gini_coefficient", {"values": [0, 0, 10, 10]}),
         ]
-        self.assertEqual(len(cases), 55)
+        self.assertEqual(len(cases), 57)
         for subject, capability, payload in cases:
             with self.subTest(subject=subject, capability=capability):
                 self.execute(subject, capability, payload)

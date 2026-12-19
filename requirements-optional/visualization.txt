@@ -1,6 +1,3 @@
-# Server-side plotting/diagram dependencies. Browser libraries are documented separately.
-matplotlib>=3.9,<4
-plotly>=5.24,<7
-altair>=5.4,<7
-seaborn>=0.13,<1
-schemdraw>=0.19,<1
+# Aggregate visualization worker profile. Install only in a dedicated worker.
+-r visualization-light.txt
+-r visualization-heavy.txt

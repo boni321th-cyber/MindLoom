@@ -144,5 +144,140 @@ class EngineMetamorphicPropertyTests(unittest.TestCase):
                                              baseline["gini_coefficient"], abs_tol=1e-12))
 
 
+    def test_geography_distance_is_symmetric_and_zero_for_same_point(self):
+        points = [
+            ((0, 0), (0, 1)),
+            ((40.7128, -74.0060), (51.5074, -0.1278)),
+            ((-33.8688, 151.2093), (35.6762, 139.6503)),
+            ((89.0, 45.0), (88.0, -135.0)),
+            ((0, 179.5), (0, -179.5)),
+        ]
+        for start, end in points:
+            with self.subTest(start=start, end=end):
+                forward = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": end[0], "lon2": end[1],
+                })
+                reverse = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": end[0], "lon1": end[1],
+                    "lat2": start[0], "lon2": start[1],
+                })
+                self.assertTrue(math.isclose(
+                    forward["great_circle_distance_m"],
+                    reverse["great_circle_distance_m"],
+                    rel_tol=1e-12, abs_tol=1e-7,
+                ))
+                same = self.run_tool("geography", "great_circle_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": start[0], "lon2": start[1],
+                })
+                self.assertAlmostEqual(same["great_circle_distance_m"], 0.0, places=7)
+                self.assertIsNone(same["initial_bearing_deg"])
+
+    def test_geography_antimeridian_uses_shortest_spherical_arc(self):
+        result = self.run_tool("geography", "great_circle_distance", {
+            "lat1": 0, "lon1": 179.5, "lat2": 0, "lon2": -179.5,
+        })
+        # One degree along the equator, using the configured mean Earth radius.
+        expected = 2 * math.pi * 6_371_008.8 / 360
+        self.assertTrue(math.isclose(
+            result["great_circle_distance_m"], expected,
+            rel_tol=1e-12, abs_tol=1e-7,
+        ))
+
+    def test_geography_wgs84_distance_is_symmetric_and_polygon_area_rotation_invariant(self):
+        pairs = [
+            ((0, 0), (0, 1)),
+            ((40.7128, -74.0060), (51.5074, -0.1278)),
+            ((-41.32, 174.81), (40.96, -5.50)),
+            ((0, 179.5), (0, -179.5)),
+        ]
+        for start, end in pairs:
+            with self.subTest(start=start, end=end):
+                forward = self.run_tool("geography", "ellipsoidal_geodesic_distance", {
+                    "lat1": start[0], "lon1": start[1],
+                    "lat2": end[0], "lon2": end[1],
+                })
+                reverse = self.run_tool("geography", "ellipsoidal_geodesic_distance", {
+                    "lat1": end[0], "lon1": end[1],
+                    "lat2": start[0], "lon2": start[1],
+                })
+                self.assertTrue(math.isclose(
+                    forward["geodesic_distance_m"], reverse["geodesic_distance_m"],
+                    rel_tol=1e-12, abs_tol=1e-6,
+                ))
+        ring = [[10, 170], [10, -170], [-10, -170], [-10, 170]]
+        baseline = self.run_tool("geography", "ellipsoidal_polygon_area", {
+            "coordinates": ring,
+        })["area_m2"]
+        for offset in range(1, len(ring)):
+            rotated = ring[offset:] + ring[:offset]
+            actual = self.run_tool("geography", "ellipsoidal_polygon_area", {
+                "coordinates": rotated,
+            })["area_m2"]
+            self.assertTrue(math.isclose(baseline, actual, rel_tol=1e-12, abs_tol=0.01))
+
+    def test_geography_initial_bearing_tracks_east_and_west_direction(self):
+        east = self.run_tool("geography", "great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": 1,
+        })
+        west = self.run_tool("geography", "great_circle_distance", {
+            "lat1": 0, "lon1": 0, "lat2": 0, "lon2": -1,
+        })
+        self.assertAlmostEqual(east["initial_bearing_deg"], 90.0, places=10)
+        self.assertAlmostEqual(west["initial_bearing_deg"], 270.0, places=10)
+
+    def test_geography_spherical_rectangle_area_matches_independent_reference(self):
+        radius = 6_371_008.8
+        rectangles = [
+            (0, 0, 1, 1),
+            (-20, 170, 10, -179),
+            (70, -45, 80, 45),
+            (-75, 20, -60, 100),
+        ]
+        for south, west, north, east in rectangles:
+            with self.subTest(bounds=(south, west, north, east)):
+                result = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": [
+                        [south, west], [south, east],
+                        [north, east], [north, west],
+                    ],
+                })
+                expected = (
+                    math.radians((east - west + 180) % 360 - 180) * radius**2
+                    * (math.sin(math.radians(north)) - math.sin(math.radians(south)))
+                )
+                self.assertTrue(math.isclose(
+                    result["area_m2"], expected,
+                    rel_tol=1e-12, abs_tol=1e-4,
+                ))
+
+    def test_geography_polygon_area_is_invariant_to_winding_and_ring_closure(self):
+        polygons = [
+            [[0, 0], [0, 2], [2, 2], [2, 0]],
+            [[10, 170], [10, -170], [-10, -170], [-10, 170]],
+            [[70, -45], [70, 45], [80, 45], [80, -45]],
+        ]
+        for polygon in polygons:
+            with self.subTest(polygon=polygon):
+                baseline = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": polygon,
+                })
+                reversed_ring = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": list(reversed(polygon)),
+                })
+                explicitly_closed = self.run_tool("geography", "spherical_polygon_area", {
+                    "coordinates": polygon + [polygon[0]],
+                })
+                self.assertTrue(math.isclose(
+                    baseline["area_m2"], reversed_ring["area_m2"],
+                    rel_tol=1e-12, abs_tol=1e-5,
+                ))
+                self.assertTrue(math.isclose(
+                    baseline["area_m2"], explicitly_closed["area_m2"],
+                    rel_tol=1e-12, abs_tol=1e-5,
+                ))
+
+
 if __name__ == "__main__":
     unittest.main()

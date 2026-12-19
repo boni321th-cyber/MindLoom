@@ -20,6 +20,55 @@ class EngineRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             registry.register(item)
 
+
+    def test_registration_rejects_malformed_metadata_and_duplicate_fields(self):
+        registry = EngineRegistry()
+        invalid = [
+            EngineCapability(123, "1", "description", (), (), (), lambda _: {"ok": True}),
+            EngineCapability("x", "", "description", (), (), (), lambda _: {"ok": True}),
+            EngineCapability("x", "1", " ", (), (), (), lambda _: {"ok": True}),
+            EngineCapability("x", "1", "description", (), ("value", "value"), (), lambda _: {"ok": True}),
+            EngineCapability("x", "1", "description", (" biology",), (), (), lambda _: {"ok": True}),
+        ]
+        for item in invalid:
+            with self.subTest(item=item):
+                with self.assertRaises((TypeError, ValueError)):
+                    registry.register(item)
+
+    def test_handler_must_return_literal_boolean_ok(self):
+        for returned in ({"ok": "false"}, {"ok": 1}, {"ok": None}, {"value": 1}):
+            registry = EngineRegistry()
+            registry.register(EngineCapability(
+                "malformed", "1", "test", (), (), (), lambda _, value=returned: value
+            ))
+            result = registry.execute("malformed", {})
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["status"], "invalid_engine_output")
+
+    def test_handler_literal_false_is_execution_failure_not_success(self):
+        registry = EngineRegistry()
+        registry.register(EngineCapability(
+            "declined", "1", "test", (), (), (), lambda _: {"ok": False}
+        ))
+        result = registry.execute("declined", {})
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "execution_failed")
+
+
+    def test_registry_lookup_does_not_coerce_non_text_names(self):
+        registry = build_default_registry()
+        for name in (None, 123, [], {}):
+            with self.subTest(name=name):
+                self.assertIsNone(registry.get(name))
+
+    def test_execution_rejects_malformed_subject_identifier(self):
+        registry = build_default_registry()
+        for subject in (123, [], {}, ""):
+            with self.subTest(subject=subject):
+                result = registry.execute("safe_arithmetic", {"expression": "1+1"}, subject=subject)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status"], "invalid_input")
+
     def test_unknown_capability_is_not_executed(self):
         result = EngineRegistry().execute("not_real", {})
         self.assertFalse(result["ok"])

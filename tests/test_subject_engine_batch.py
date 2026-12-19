@@ -239,6 +239,28 @@ class SubjectEnginePolicyTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertAlmostEqual(result["result"]["orbital_period_years"], 1, places=5)
 
+    def test_kepler_period_avoids_intermediate_overflow_for_representable_result(self):
+        result = AstronomyEngine().execute("kepler_orbital_period", {
+            "semi_major_axis_au": 1e100, "central_mass_solar": 1})
+        self.assertTrue(result["ok"], result)
+        values = result["result"]
+        self.assertTrue(all(__import__("math").isfinite(values[key]) and values[key] > 0
+                            for key in ("orbital_period_seconds", "orbital_period_days",
+                                        "orbital_period_years")))
+        self.assertAlmostEqual(values["orbital_period_years"] / (1e150), 1.0, delta=0.02)
+
+    def test_kepler_period_scales_with_sqrt_central_mass(self):
+        engine = AstronomyEngine()
+        one_solar = engine.execute("kepler_orbital_period", {
+            "semi_major_axis_au": 1e40, "central_mass_solar": 1})
+        four_solar = engine.execute("kepler_orbital_period", {
+            "semi_major_axis_au": 1e40, "central_mass_solar": 4})
+        self.assertTrue(one_solar["ok"], one_solar)
+        self.assertTrue(four_solar["ok"], four_solar)
+        self.assertAlmostEqual(
+            one_solar["result"]["orbital_period_seconds"] /
+            four_solar["result"]["orbital_period_seconds"], 2.0, places=12)
+
     def test_new_english_engine_profiles_supplied_text(self):
         result = EnglishEngine().execute("text_profile", {"text": "A clear sentence. Another sentence."})
         self.assertTrue(result["ok"])

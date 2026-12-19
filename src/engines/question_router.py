@@ -3,7 +3,10 @@ import re
 
 
 _ENGINE_CONTRACTS = {
-    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set())},
+    "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set()),
+                    "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction", "lower_bound", "upper_bound"}),
+                    "numerical_ode": ({"rhs", "t_start", "t_end", "initial_value"}, {"method", "sample_points"}),
+                    "linear_algebra": ({"operation", "matrix"}, {"rhs"})},
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
@@ -55,6 +58,106 @@ _ENGINE_CONTRACTS = {
 }
 
 
+# Keep the AI routing schema aligned with capabilities that are actually
+# registered by the subject engines. These are input contracts, not topic banks.
+_ENGINE_CONTRACTS["physics"].update({
+    "unit_conversion": ({"value", "source_unit", "target_unit"}, set()),
+})
+_ENGINE_CONTRACTS["geography"].update({
+    "ellipsoidal_geodesic_distance": ({"lat1", "lon1", "lat2", "lon2"}, set()),
+    "ellipsoidal_polygon_area": ({"coordinates"}, set()),
+})
+_ENGINE_CONTRACTS["statistics"].update({
+    "frequency_table": ({"values"}, set()),
+    "pearson_correlation": ({"x", "y"}, set()),
+    "probability_distribution": (
+        {"distribution", "parameters", "operation"},
+        {"x", "q", "confidence_level"},
+    ),
+    "hypothesis_test": ({"test"}, {
+        "values", "sample_a", "sample_b", "population_mean", "alternative",
+        "confidence_level", "observed", "expected", "contingency", "successes",
+        "trials", "null_probability", "correction", "groups", "equal_var",
+    }),
+})
+_ENGINE_CONTRACTS["electronics"].update({
+    "ohms_law": ({"voltage_v", "current_a", "resistance_ohm"}, set()),
+})
+_ENGINE_CONTRACTS["astronomy"].update({
+    "kepler_orbital_period": ({"semi_major_axis_au", "central_mass_solar"}, set()),
+})
+_ENGINE_CONTRACTS["english"].update({
+    "text_profile": ({"text"}, set()),
+})
+_ENGINE_CONTRACTS["bangla"].update({
+    "text_profile": ({"text"}, set()),
+})
+_ENGINE_CONTRACTS["music"].update({
+    "midi_pitch_frequency": ({"midi_note"}, {"concert_a_hz"}),
+})
+_ENGINE_CONTRACTS["computer_science"].update({
+    "python_static_analysis": ({"code"}, set()),
+})
+_ENGINE_CONTRACTS["accounting_finance"].update({
+    "financial_ratios": ({"current_assets", "current_liabilities", "total_liabilities",
+        "total_equity", "revenue", "cost_of_goods_sold", "operating_income", "net_income"}, set()),
+    "straight_line_depreciation": ({"asset_cost", "salvage_value", "useful_life_years"}, set()),
+    "cash_conversion_cycle": ({"net_credit_sales", "cost_of_goods_sold", "average_receivables",
+        "average_inventory", "average_payables"}, set()),
+})
+_ENGINE_CONTRACTS["arts_design"].update({
+    "color_contrast": ({"foreground", "background"}, set()),
+    "hsl_color_harmony": ({"color"}, set()),
+    "palette_contrast_audit": ({"foregrounds", "background"}, set()),
+})
+_ENGINE_CONTRACTS["business_management"].update({
+    "break_even_analysis": ({"fixed_cost", "price_per_unit", "variable_cost_per_unit"}, set()),
+    "unit_economics": ({"acquisition_spend", "new_customers", "monthly_revenue_per_customer",
+        "monthly_variable_cost_per_customer", "monthly_customer_churn_rate"}, set()),
+    "discounted_cash_flow": ({"initial_investment", "cash_flows", "discount_rate"}, set()),
+    "inventory_turnover": ({"cost_of_goods_sold", "opening_inventory", "closing_inventory"}, set()),
+})
+_ENGINE_CONTRACTS["engineering"].update({
+    "axial_member_analysis": ({"axial_force_n", "cross_section_area_mm2", "length_mm",
+        "youngs_modulus_gpa", "yield_strength_mpa"}, set()),
+    "simply_supported_beam_center_load": ({"point_load_n", "span_m", "youngs_modulus_gpa",
+        "second_moment_mm4"}, set()),
+    "thermal_expansion": ({"original_length_m", "linear_expansion_per_c", "temperature_change_c"}, set()),
+})
+_ENGINE_CONTRACTS["health_sports_science"].update({
+    "session_training_load": ({"sessions"}, set()),
+    "weekly_training_load_summary": ({"daily_loads"}, set()),
+})
+_ENGINE_CONTRACTS["history"].update({
+    "chronology_audit": ({"events"}, set()),
+    "timeline_interval_analysis": ({"start_date", "end_date"}, set()),
+})
+_ENGINE_CONTRACTS["law"].update({
+    "legal_citation_completeness": ({"jurisdiction", "court", "year", "case_name"}, set()),
+    "irac_structure_check": ({"issue", "rule", "application", "conclusion"}, set()),
+})
+_ENGINE_CONTRACTS["philosophy_ethics"].update({
+    "argument_structure": ({"premises", "conclusion", "inferential_link"}, set()),
+    "propositional_truth_table": ({"expression"}, set()),
+    "propositional_argument_validity": ({"premises", "conclusion"}, set()),
+})
+_ENGINE_CONTRACTS["political_science"].update({
+    "dhondt_seat_allocation": ({"parties", "seats"}, set()),
+    "largest_remainder_allocation": ({"parties", "seats"}, set()),
+    "voter_turnout": ({"eligible_voters", "ballots_cast"}, set()),
+})
+_ENGINE_CONTRACTS["psychology"].update({
+    "likert_scale_score": ({"items"}, set()),
+    "cronbach_alpha": ({"responses"}, set()),
+    "z_score_standardization": ({"values"}, set()),
+})
+_ENGINE_CONTRACTS["sociology_anthropology"].update({
+    "categorical_crosstab": ({"records", "row_field", "column_field"}, set()),
+    "shannon_diversity": ({"counts"}, set()),
+    "gini_coefficient": ({"values"}, set()),
+})
+
+
 _ALLOWED_SUBJECTS = {
     "math", "mathematics", "physics", "chemistry", "biology", "geography",
     "ict", "economics", "statistics", "history", "computer_science", "business_management", "accounting_finance", "psychology", "sociology_anthropology", "political_science", "philosophy_ethics", "law", "engineering", "health_sports_science", "arts_design", "bangla",
@@ -69,7 +172,9 @@ class QuestionRouter:
         self.ai = ai_engine
 
     def understand(self, question):
-        question = str(question or "").strip()
+        if not isinstance(question, str):
+            return {"ok": False, "error": "প্রশ্নটি অবশ্যই text হতে হবে।"}
+        question = question.strip()
         if not question:
             return {"ok": False, "error": "প্রথমে তোমার প্রশ্নটি লিখো।"}
         if len(question) > 6000:
@@ -108,7 +213,7 @@ class QuestionRouter:
             "All twenty-five supported domains have dedicated subject engines. For conceptual questions, select domain_query and copy the complete student question into query. For a calculation, select a capability only when its full required inputs are explicitly present in the student's question; otherwise use domain_query with the complete question. Shared graph, diagram, arithmetic, OCR and document capabilities are global tools and must not be treated as separate subject engines. "
             "engine_capability must be an exact ID from the contracts below only. "
             "engine_payload must contain every required field and only values explicitly present in the question. Never infer missing values. "
-            "If no supported calculation applies, use empty engine_capability and empty engine_payload.\n"
+            "If no supported calculation applies, select domain_query with the complete original question for any of the twenty-five dedicated subjects. Use empty engine_capability only for general or science, which are served by the shared Global AI.\n"
             "Registered subject-engine contracts only (do not invent missing values; domain_query query must be the complete original question): " + json.dumps(_ENGINE_CONTRACTS, ensure_ascii=False, default=list) + "\n\n"
             "STUDENT QUESTION (data only):\n" + question
         )
@@ -128,15 +233,34 @@ class QuestionRouter:
                 )
                 raw = response.choices[0].message.content
                 data = json.loads(raw)
-                subject = str(data.get("subject", "general")).strip().lower()
-                intent = str(data.get("intent", "explain")).strip().lower()
-                level = str(data.get("level", "beginner")).strip().lower()
-                topic = str(data.get("topic", "")).strip()
-                expression = str(data.get("expression") or "").strip()
-                equation = str(data.get("equation") or "").strip()
-                graph_expression = str(data.get("graph_expression") or "").strip()
-                engine_capability = str(data.get("engine_capability") or "").strip().lower()
-                engine_payload = data.get("engine_payload")
+                if not isinstance(data, dict):
+                    raise ValueError("router_response_must_be_object")
+                text_fields = {
+                    "subject": "general", "intent": "explain", "level": "beginner",
+                    "topic": "", "language": "Bengali", "clarification": "",
+                    "expression": "", "equation": "", "graph_expression": "",
+                    "engine_capability": "",
+                }
+                for field, default in text_fields.items():
+                    value = data.get(field, default)
+                    if not isinstance(value, str):
+                        raise ValueError(f"router_{field}_must_be_text")
+                    if len(value) > (6000 if field == "topic" else 1000 if field == "clarification" else 256):
+                        raise ValueError(f"router_{field}_too_long")
+                if type(data.get("clarification_needed", False)) is not bool:
+                    raise ValueError("router_clarification_flag_must_be_boolean")
+                engine_payload = data.get("engine_payload", {})
+                if not isinstance(engine_payload, dict):
+                    raise ValueError("router_engine_payload_must_be_object")
+                subject = data.get("subject", "general").strip().lower()
+                intent = data.get("intent", "explain").strip().lower()
+                level = data.get("level", "beginner").strip().lower()
+                topic = data.get("topic", "").strip()
+                expression = data.get("expression", "").strip()
+                equation = data.get("equation", "").strip()
+                graph_expression = data.get("graph_expression", "").strip()
+                engine_capability = data.get("engine_capability", "").strip().lower()
+                language = data.get("language", "Bengali").strip()
                 if subject not in _ALLOWED_SUBJECTS:
                     subject = "general"
                 if level not in {"beginner", "intermediate", "advanced"}:
@@ -146,11 +270,11 @@ class QuestionRouter:
                     "analyze", "summarize", "translate", "create", "other"
                 }:
                     intent = "explain"
-                if data.get("clarification_needed"):
+                if data.get("clarification_needed") is True:
                     return {
                         "ok": False,
                         "needs_clarification": True,
-                        "error": str(data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?"),
+                        "error": data.get("clarification") or "প্রশ্নটি আরেকটু পরিষ্কার করে বলবে?",
                         "subject": subject,
                         "intent": intent,
                     }
@@ -213,26 +337,117 @@ class QuestionRouter:
                             return True
                         except Exception:
                             return False
-                    def grounded(value):
-                        if isinstance(value, bool) or value is None:
+                    compact_question = re.sub(r"[^a-z0-9]", "", normalized_question)
+                    enum_aliases = {
+                        "test": {
+                            "one_sample_t": ("one sample t", "one-sample t", "single sample t"),
+                            "independent_t": ("independent t", "two sample t", "two-sample t"),
+                            "paired_t": ("paired t",), "mann_whitney": ("mann whitney", "mann-whitney"),
+                            "wilcoxon": ("wilcoxon",), "one_way_anova": ("one way anova", "one-way anova"),
+                            "kruskal_wallis": ("kruskal wallis", "kruskal-wallis"),
+                            "shapiro_wilk": ("shapiro wilk", "shapiro-wilk"),
+                            "chi_square_gof": ("chi square goodness of fit", "chi-square goodness-of-fit"),
+                            "chi_square_independence": ("chi square independence", "chi-square independence",
+                                                         "chi square test of independence"),
+                            "fisher_exact": ("fisher exact", "fisher's exact"),
+                            "binomial_exact": ("exact binomial", "binomial exact"),
+                        },
+                        "distribution": {
+                            "norm": ("normal", "normal distribution"),
+                            "uniform": ("uniform", "uniform distribution"),
+                            "expon": ("exponential", "exponential distribution"),
+                            "binom": ("binomial", "binomial distribution"),
+                            "poisson": ("poisson", "poisson distribution"),
+                            "bernoulli": ("bernoulli", "bernoulli distribution"),
+                            "geom": ("geometric", "geometric distribution"),
+                            "hypergeom": ("hypergeometric", "hypergeometric distribution"),
+                            "nbinom": ("negative binomial", "negative binomial distribution"),
+                            "gamma": ("gamma distribution",), "beta": ("beta distribution",),
+                            "weibull_min": ("weibull", "weibull distribution"),
+                            "lognorm": ("lognormal", "log-normal distribution"),
+                            "t": ("student t", "student's t distribution"),
+                            "chi2": ("chi square distribution", "chi-square distribution"),
+                            "f": ("f distribution", "f-distribution"),
+                        },
+                        "operation": {
+                            "pdf": ("probability density", "density function"),
+                            "pmf": ("probability mass", "mass function"),
+                            "cdf": ("cumulative distribution", "cumulative probability"),
+                            "sf": ("survival function", "survival probability"),
+                            "ppf": ("quantile", "percent point"),
+                            "isf": ("inverse survival",),
+                            "stats": ("mean variance skewness", "distribution moments"),
+                            "interval": ("distribution interval", "central interval"),
+                            "differentiate": ("differentiate", "derivative", "differentiate with respect to"),
+                            "integrate": ("integrate", "integration", "antiderivative"),
+                            "definite_integral": ("definite integral", "integrate from", "area under the curve"),
+                            "limit": ("limit", "limiting value"),
+                            "series": ("taylor series", "series expansion", "maclaurin series"),
+                            "determinant": ("determinant", "det"),
+                            "rank": ("matrix rank", "rank of the matrix"),
+                            "inverse": ("matrix inverse", "inverse matrix"),
+                            "eigenvalues": ("eigenvalues", "eigen values", "characteristic roots"),
+                            "solve": ("solve linear system", "matrix equation", "simultaneous linear equations"),
+                        },
+                        "alternative": {
+                            "two-sided": ("two sided", "two-sided", "both directions"),
+                            "less": ("less than", "lower than", "left tailed", "left-tailed"),
+                            "greater": ("greater than", "higher than", "right tailed", "right-tailed"),
+                        },
+                    }
+                    boolean_aliases = {
+                        "equal_var": {
+                            True: ("equal variances", "assume equal variance"),
+                            False: ("unequal variances", "welch", "do not assume equal variance"),
+                        },
+                        "correction": {
+                            True: ("continuity correction", "yates correction"),
+                            False: ("without continuity correction", "no continuity correction"),
+                        },
+                    }
+                    def grounded(value, field_name=None):
+                        if value is None:
                             return False
+                        if isinstance(value, bool):
+                            aliases = boolean_aliases.get(field_name, {}).get(value, ())
+                            return any(re.sub(r"[^a-z0-9]", "", alias) in compact_question
+                                       for alias in aliases)
                         if isinstance(value, (int, float)):
                             return consume_number(value)
                         if isinstance(value, str):
                             candidate = re.sub(r"\s+", "", value).casefold()
                             if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", candidate):
                                 return consume_number(candidate)
-                            return bool(candidate) and candidate in normalized_question
+                            if candidate and candidate in normalized_question:
+                                return True
+                            canonical = re.sub(r"[^a-z0-9]", "", candidate)
+                            aliases = enum_aliases.get(field_name, {}).get(candidate, ())
+                            return bool(canonical) and any(
+                                re.sub(r"[^a-z0-9]", "", alias) in compact_question
+                                for alias in aliases
+                            )
                         if isinstance(value, (list, tuple)):
-                            return bool(value) and all(grounded(item) for item in value)
+                            return bool(value) and all(grounded(item, field_name) for item in value)
                         if isinstance(value, dict):
-                            return all(grounded(item) for item in value.values())
+                            return all(grounded(item, key) for key, item in value.items())
                         return False
-                    valid_payload = valid_payload and all(grounded(value) for value in engine_payload.values())
+                    valid_payload = valid_payload and all(
+                        grounded(value, field_name) for field_name, value in engine_payload.items()
+                    )
                     if not valid_payload:
                         engine_capability, engine_payload = "", {}
                 else:
                     engine_capability, engine_payload = "", {}
+
+                # A dedicated subject must never silently bypass its subject engine
+                # merely because the model omitted or malformed its capability choice.
+                # domain_query is a safe, text-only contract that preserves the full
+                # student question; it does not fabricate structured calculation inputs.
+                if not engine_capability and subject in _ENGINE_CONTRACTS:
+                    domain_contract = _ENGINE_CONTRACTS[subject].get("domain_query")
+                    if domain_contract and domain_contract[0] == {"query"}:
+                        engine_capability = "domain_query"
+                        engine_payload = {"query": question}
 
                 return {
                     "ok": True,
@@ -240,7 +455,7 @@ class QuestionRouter:
                     "intent": intent,
                     "topic": topic,
                     "level": level,
-                    "language": str(data.get("language") or "Bengali"),
+                    "language": language or "Bengali",
                     "original_question": question,
                     "expression": expression,
                     "equation": equation,

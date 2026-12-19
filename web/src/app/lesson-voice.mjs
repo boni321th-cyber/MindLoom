@@ -2,7 +2,11 @@ export function lessonSpeechConfig(step) {
   if (!step || typeof step !== "object" || Array.isArray(step)) {
     throw new TypeError("A lesson step must be an object.");
   }
-  const text = typeof step.say === "string" ? step.say.trim().replace(/\s+/g, " ") : "";
+  const text = typeof step.say === "string"
+    ? step.say.replace(/\r\n?/g, "\n").trim()
+      .split("\n").map((line) => line.replace(/[ \t]+/g, " ").trim()).join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+    : "";
   if (!text) throw new TypeError("A lesson step requires spoken text.");
   const draw = step.draw && typeof step.draw === "object" ? step.draw : {};
   const boardText = [draw.content, draw.expression]
@@ -38,9 +42,16 @@ export function createLessonSpeechController(synthesis, createUtterance, callbac
     onError("");
     const utterance = createUtterance(config.text);
     utterance.lang = config.language;
-    utterance.rate = 0.88;
+    // Let the selected natural voice use its native speaking rhythm.
+    // A forced 0.88 rate made explanations sound unnaturally slow.
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
     const voices = typeof synthesis.getVoices === "function" ? synthesis.getVoices() : [];
+    const locale = config.language.toLowerCase();
     const preferred = voices.find((voice) =>
+      typeof voice.lang === "string" && voice.lang.toLowerCase() === locale
+    ) || voices.find((voice) =>
       typeof voice.lang === "string" &&
       voice.lang.toLowerCase().startsWith(config.language.slice(0, 2))
     );

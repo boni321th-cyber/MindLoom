@@ -24,6 +24,8 @@ capabilities plus 23 calls across the eleven previously source-only engines:
 - Psychology: Likert scoring and Cronbach's alpha from supplied response matrices.
 - Sociology & Anthropology: categorical cross-tabulation and Shannon diversity.
 
+Geography now additionally exposes optional GeographicLib-backed WGS84 ellipsoidal distance/bearing and polygon-area operations; the original spherical tools remain available and retain their explicit spherical model.
+
 The additional domain handlers are implemented in
 `src/engines/cross_discipline_capabilities.py` and registered by the relevant
 subject engine. Their inputs are supplied at call time; no example topic,
@@ -210,3 +212,23 @@ The Next.js lesson player uses a tested pure mapping helper to pair the current 
 The general writing response contract now enforces actual text values for titles, prose, table headers/cells, list items and code-language labels, and a boolean type for `source_supported`. It rejects malformed values rather than coercing arbitrary objects into display strings. Negative tests cover these cases. This is structural validation only, not factual or pedagogical verification.
 
 The injectable browser speech controller has regression coverage for voice selection, playback state transitions, completion, provider errors and late callbacks from canceled utterances. Late events from an older step must not reset the state or error status of the currently active step.
+
+
+## WGS84 geodesy adapter (2026-12-18)
+
+The Geography engine now keeps the existing mean-radius spherical calculations
+and adds two separately named optional capabilities backed by GeographicLib:
+`ellipsoidal_geodesic_distance` uses the WGS84 inverse geodesic for distance
+and initial azimuth; `ellipsoidal_polygon_area` uses GeographicLib's WGS84
+polygon accumulator and returns area plus perimeter. This avoids silently
+changing the model or output fields of the existing spherical capabilities.
+
+The geospatial optional manifest includes `geographiclib>=2,<3`; the unit-test
+workflow installs it and exercises the actual library API. If the optional
+package is absent at runtime, these two capabilities fail with an explicit
+dependency error instead of silently falling back to the spherical model.
+Inputs remain [latitude, longitude], strictly numeric, finite and range checked.
+GeographicLib accumulates self-intersections algebraically; this adapter is not
+a GIS topology validator. Tests include the published inverse-geodesic example,
+WGS84 polygon winding/closure invariance, antimeridian cases and metamorphic
+distance symmetry / ring-rotation checks.

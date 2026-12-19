@@ -19,3 +19,11 @@ services:
         sync: false
       - key: MINDLOOM_ALLOWED_ORIGINS
         sync: false
+      - key: MINDLOOM_REDIS_URL
+        sync: false
+      - key: MINDLOOM_REQUIRE_DISTRIBUTED_LIMITS
+        value: "false"
+      - key: MINDLOOM_PROVIDER_RPM
+        value: "60"
+      - key: MINDLOOM_PROVIDER_CONCURRENCY
+        value: "12"

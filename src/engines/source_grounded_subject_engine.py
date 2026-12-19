@@ -13,6 +13,9 @@ from typing import Any, Callable
 
 from src.engines.demand_driven_subject_engine import CapabilitySpec, DemandDrivenSubjectEngine
 
+_MAX_INGEST_BATCH_CHARS = 5_000_000
+_MAX_STORED_PASSAGES = 10_000
+_MAX_STORED_CHARS = 50_000_000
 _TOKEN = re.compile(r"[\w\u0980-\u09ff]+", re.UNICODE)
 
 
@@ -31,6 +34,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         # A trusted server boundary must inject authorization; default deny.
         self._reviewer_authorizer = reviewer_authorizer
         self._knowledge: dict[str, dict[str, Any]] = {}
+        self._knowledge_chars = 0
         self._knowledge_lock = RLock()
         self.declare_capability(CapabilitySpec(
             "domain_query",
@@ -64,6 +68,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 stored = len(self._knowledge)
             return {"accepted": 0, "rejected": 1, "duplicates": 0, "stored": stored}
         accepted = rejected = duplicates = 0
+        batch_chars = 0
         with self._knowledge_lock:
             for item in passages:
                 if not isinstance(item, dict):
@@ -95,6 +100,10 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     continue
                 passage_id = passage_id.strip()
                 passage_text = passage_text.strip()
+                passage_chars = len(passage_text)
+                if batch_chars + passage_chars > _MAX_INGEST_BATCH_CHARS:
+                    rejected += 1
+                    continue
                 digest = hashlib.sha256(passage_text.encode("utf-8")).hexdigest()
                 source_record = {"title": title.strip(), "locator": locator.strip()}
                 for key, value in optional_values.items():
@@ -107,10 +116,16 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     else:
                         rejected += 1
                     continue
+                if (len(self._knowledge) >= _MAX_STORED_PASSAGES
+                        or self._knowledge_chars + passage_chars > _MAX_STORED_CHARS):
+                    rejected += 1
+                    continue
                 self._knowledge[passage_id] = {
                     "id": passage_id, "text": passage_text, "source": source_record,
                     "content_sha256": digest, "review": None,
                 }
+                self._knowledge_chars += passage_chars
+                batch_chars += passage_chars
                 accepted += 1
             stored = len(self._knowledge)
         return {"accepted": accepted, "rejected": rejected, "duplicates": duplicates,
@@ -155,6 +170,7 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                     "stored": stored, "status": "invalid_source_provenance"}
         passages = []
         rejected_pages = 0
+        extracted_chars = 0
         for page in pages:
             if not isinstance(page, dict) or page.get("status") != "extracted":
                 rejected_pages += 1
@@ -166,6 +182,10 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
                 or not page_text.strip() or len(page_text) > 200_000):
                 rejected_pages += 1
                 continue
+            if extracted_chars + len(page_text) > _MAX_INGEST_BATCH_CHARS:
+                rejected_pages += 1
+                continue
+            extracted_chars += len(page_text)
             passages.append({
                 "id": f"{document_digest.lower()}:page:{page_number}",
                 "text": page_text,
@@ -200,6 +220,10 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         if authorized is not True:
             return False
         with self._knowledge_lock:
+            # Authorization may be revoked/reconfigured while the callback runs.
+            # Do not commit a review using a policy that is no longer active.
+            if self._reviewer_authorizer is not authorizer:
+                return False
             passage = self._knowledge.get(passage_id)
             if passage is None:
                 return False
@@ -252,11 +276,30 @@ class SourceGroundedSubjectEngine(DemandDrivenSubjectEngine):
         except Exception as exc:
             shared = {"matches": [], "status": "shared_store_error",
                       "error": type(exc).__name__}
-        shared_matches = [{
-            "id": item["chunk_id"], "text": item["content"],
-            "source": item["source"], "review": item["review"],
-            "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
-        } for item in shared.get("matches", [])]
+        if not isinstance(shared, dict):
+            shared = {"matches": [], "status": "shared_store_invalid_response"}
+        raw_shared_matches = shared.get("matches", [])
+        if not isinstance(raw_shared_matches, list):
+            raw_shared_matches = []
+            shared["status"] = "shared_store_invalid_matches"
+        shared_matches = []
+        for item in raw_shared_matches[:20]:
+            if not isinstance(item, dict):
+                continue
+            chunk_id = item.get("chunk_id")
+            content = item.get("content")
+            source = item.get("source")
+            review = item.get("review")
+            if (not isinstance(chunk_id, str) or not chunk_id.strip()
+                    or not isinstance(content, str) or not content.strip()
+                    or len(content) > 200_000
+                    or not isinstance(source, dict) or not isinstance(review, dict)):
+                continue
+            shared_matches.append({
+                "id": chunk_id, "text": content,
+                "source": dict(source), "review": dict(review),
+                "retrieval": {"method": "shared_rag", "rank": item.get("retrieval_score")},
+            })
         combined = shared_matches + candidates[:20]
         # Citation records are derived only from retrieved, reviewed passages. Keep
         # document/page provenance visible to downstream answer generation and UI.

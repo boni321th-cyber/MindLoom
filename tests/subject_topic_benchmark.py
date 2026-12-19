@@ -270,6 +270,34 @@ ADDITIONAL_SUBJECT_CASES = {
     ],
 }
 
+def validate_benchmark_coverage(registered_subjects, case_map):
+    """Fail before model calls if any registered engine lacks a balanced prompt set."""
+    registered = set(registered_subjects)
+    covered = set(case_map)
+    errors = []
+    for subject in sorted(registered - covered):
+        errors.append(f"missing_subject:{subject}")
+    for subject in sorted(covered - registered):
+        errors.append(f"unregistered_subject:{subject}")
+    for subject, questions in case_map.items():
+        if not isinstance(questions, (list, tuple)):
+            errors.append(f"invalid_prompt_collection:{subject}")
+            continue
+        if len(questions) < 6:
+            errors.append(f"insufficient_prompt_coverage:{subject}")
+            continue
+        normalized = [
+            question.strip().casefold()
+            for question in questions
+            if isinstance(question, str) and question.strip() and len(question) <= 1000
+        ]
+        if len(normalized) != len(questions):
+            errors.append(f"invalid_prompt_text:{subject}")
+        if len(set(normalized)) != len(normalized):
+            errors.append(f"duplicate_prompt:{subject}")
+    return errors
+
+
 _LEVEL_STEP_RANGES = {"beginner": (8,11), "intermediate": (6,8), "advanced": (5,7)}
 
 def assess_lesson_structure(lesson, level):
@@ -296,13 +324,33 @@ def assess_lesson_structure(lesson, level):
             "step_count":len(steps)}
 
 def human_review_template():
-    return {"scale":"0=unacceptable, 1=weak, 2=partial, 3=good, 4=excellent",
-      "scores_0_to_4":{k:None for k in (
-       "factual_accuracy","conceptual_completeness","reasoning_validity",
-       "level_appropriateness","examples_and_transfer","misconception_prevention",
-       "active_recall","spoken_language_quality","board_visual_quality",
-       "uncertainty_and_source_honesty")},
-      "critical_error":None,"reviewer_notes":""}
+    dimensions = {
+        "factual_accuracy": "Claims, calculations and terminology are correct; errors are not hidden by fluent wording.",
+        "conceptual_completeness": "The central idea and necessary relationships are explained without major gaps.",
+        "reasoning_validity": "Steps follow logically; assumptions, units and evidence are used correctly.",
+        "level_appropriateness": "Prerequisites, vocabulary, pace and depth fit the declared learner level.",
+        "examples_and_transfer": "Examples are relevant and learners are prompted to apply the idea in a new context.",
+        "misconception_prevention": "Likely misconceptions are anticipated, contrasted and corrected with reasons.",
+        "active_recall": "Learners must retrieve or generate an answer before being shown the answer.",
+        "self_explanation": "Prompts ask learners to explain why a step works or connect the idea to prior knowledge.",
+        "spaced_practice_design": "The lesson gives a realistic cue for revisiting key ideas after a delay; it does not pretend one session proves retention.",
+        "interleaving_and_cumulative_review": "Practice meaningfully mixes related problem types or revisits earlier knowledge when appropriate to the subject.",
+        "feedback_actionability": "Feedback identifies the error or gap and gives a useful next step, not only praise or the final answer.",
+        "cognitive_load_and_clarity": "Information is chunked, notation is introduced before use, and decorative detail does not compete with the concept.",
+        "spoken_language_quality": "Narration is natural, pronounceable, paced and appropriate in the selected language.",
+        "board_visual_quality": "Written/visual content is legible, accurate, labelled and useful for following the explanation.",
+        "multimodal_alignment": "Speech, board text, equations, diagrams and graph steps refer to the same concept and sequence.",
+        "uncertainty_and_source_honesty": "Sources, assumptions, uncertainty and tool limitations are represented honestly; unsupported claims are not presented as verified.",
+    }
+    return {
+        "rubric_version": "2.0-learning-science",
+        "scale": "0=unacceptable, 1=weak, 2=partial, 3=good, 4=excellent",
+        "dimension_guidance": dimensions,
+        "scores_0_to_4": {key: None for key in dimensions},
+        "critical_error": None,
+        "reviewer_notes": "",
+        "review_warning": "Scores require a human reviewer. This rubric is not an automated factuality judge or a measured learning-gain result.",
+    }
 
 
 
@@ -312,13 +360,19 @@ def main() -> int:
     args=parser.parse_args()
     if not os.getenv("GROQ_API_KEY"):
         raise SystemExit("GROQ_API_KEY is required; no live benchmark was run.")
+    core=GlobalCore()
+    if set(TOPIC_CASES) & set(ADDITIONAL_SUBJECT_CASES):
+        raise SystemExit("Benchmark prompt maps contain duplicate subject keys.")
+    all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
+    coverage_errors=validate_benchmark_coverage(core.subjects, all_cases)
+    if coverage_errors:
+        raise SystemExit("Benchmark coverage validation failed: " + "; ".join(coverage_errors))
     ai=AIEngine()
     if not ai.client:
         raise SystemExit("Groq client initialization failed; no live benchmark was run.")
-    core=GlobalCore()
-    all_cases={**TOPIC_CASES,**ADDITIONAL_SUBJECT_CASES}
     report={"created_at":datetime.now(timezone.utc).isoformat(),
-      "benchmark_version":"3.0","mode":"lesson_structure_plus_human_review",
+      "benchmark_version":"3.2","mode":"coverage_checked_lesson_structure_plus_learning_science_human_review",
+      "coverage_validation":{"passed":True,"minimum_prompts_per_subject":6,"duplicate_prompts_rejected":True},
       "prompt_count":sum(len(questions) for questions in all_cases.values()),
       "subjects_with_prompt_coverage":sorted(all_cases),
       "subjects_without_prompt_coverage":sorted(set(core.subjects)-set(all_cases)),
