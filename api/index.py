@@ -269,7 +269,7 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
     if isinstance(lesson, dict) and lesson.get("_reason") in {
         "generation_failed", "provider_not_configured"
     }:
-        if lesson.get("_reason") == "provider_not_configured":
+        if not str(getattr(ai, "api_key", "") or "").strip():
             detail = "Groq API key is not configured on the API server. Check the server-side GROQ_API_KEY setting."
         else:
             detail = "Groq is configured but all lesson-generation model attempts failed. Check /api/health/ai for the connection status."
