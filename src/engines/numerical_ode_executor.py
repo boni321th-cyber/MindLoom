@@ -15,6 +15,12 @@ import sympy as sp
 _MAX_CHARS = 240
 _MAX_NODES = 96
 _MAX_OPS = 300
+_MAX_FUNCTION_EVALUATIONS = 20_000
+
+
+class _EvaluationBudgetExceeded(RuntimeError):
+    """Stop adaptive integration before pathological RHS evaluation growth."""
+
 _T = sp.Symbol("t", real=True)
 _Y = sp.Symbol("y", real=True)
 _FUNCTIONS = {
@@ -117,7 +123,13 @@ class NumericalODEExecutor:
             expression = _rhs_expression(expression_text)
             function = sp.lambdify((_T, _Y), expression, modules=["math"])
 
+            evaluations = 0
+
             def derivative(time, state):
+                nonlocal evaluations
+                evaluations += 1
+                if evaluations > _MAX_FUNCTION_EVALUATIONS:
+                    raise _EvaluationBudgetExceeded("ode_evaluation_budget_exceeded")
                 value = float(function(float(time), float(state[0])))
                 if not math.isfinite(value):
                     raise ValueError("ode_derivative_not_finite")
@@ -143,6 +155,7 @@ class NumericalODEExecutor:
                 "t_end": t_end,
                 "sample_points": samples,
                 "function_evaluations": int(solution.nfev),
+                "evaluation_budget": _MAX_FUNCTION_EVALUATIONS,
                 "solver_status": int(solution.status),
                 "tool": "SciPy solve_ivp",
                 "tool_version": scipy_version,
@@ -151,5 +164,7 @@ class NumericalODEExecutor:
             }
         except ImportError:
             return {"ok": False, "error": "scipy_unavailable"}
+        except _EvaluationBudgetExceeded:
+            return {"ok": False, "error": "ode_evaluation_budget_exceeded"}
         except (SyntaxError, TypeError, ValueError, ArithmeticError, OverflowError, RecursionError, sp.SympifyError) as exc:
             return {"ok": False, "error": "ode_execution_failed", "detail": str(exc)[:160]}
