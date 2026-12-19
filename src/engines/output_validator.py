@@ -12,7 +12,7 @@ _SUBJECT_ENGINE_CAPABILITIES = {
     # Shared reviewed-source retrieval capabilities.
     "domain_query", "knowledge_search",
     # Mathematics, Physics, Chemistry, Biology and Geography.
-    "linear_equation", "projectile_motion", "linear_kinematics",
+    "linear_equation", "symbolic_calculus", "projectile_motion", "linear_kinematics",
     "work_and_energy", "unit_conversion", "molecule_analysis",
     "reaction_balance", "chemical_equilibrium", "dna_sequence_analysis",
     "great_circle_distance", "spherical_polygon_area",
@@ -140,7 +140,17 @@ class EngineOutputValidator:
                         and math.isfinite(float(actual))
                         and math.isclose(float(actual), float(expected), rel_tol=1e-8, abs_tol=1e-12))
             try:
-                if capability == "chemical_equilibrium":
+                if capability == "symbolic_calculus":
+                    from src.engines.symbolic_calculus_executor import SymbolicCalculusExecutor
+                    recomputed = SymbolicCalculusExecutor().execute(input_payload)
+                    if recomputed.get("ok") is not True:
+                        return self._blocked("SymPy could not recompute the submitted calculus operation.")
+                    for field in ("operation", "expression", "variable", "result", "order", "point", "direction", "method"):
+                        if payload.get(field) != recomputed.get(field):
+                            return self._blocked(f"Symbolic calculus field {field} does not match recomputation.")
+                    checks.append("sympy_calculus_recomputed_from_original_input")
+                    domain_checked = True
+                elif capability == "chemical_equilibrium":
                     raw_temperature = input_payload.get("temperature_k")
                     raw_pressure = input_payload.get("pressure_atm")
                     composition = input_payload.get("composition")
