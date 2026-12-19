@@ -30,7 +30,7 @@ function apiUrl(path: string) {
 }
 
 export default function Home() {
-  const [sb, setSb] = useState<SupabaseClient | null>(() => getSupabase());
+  const [sb, setSb] = useState<SupabaseClient | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
@@ -77,6 +77,13 @@ export default function Home() {
 
     async function initializeAuth() {
       let client = sb;
+      if (!client) {
+        client = getSupabase();
+        if (client && active) {
+          setSb(client);
+          return;
+        }
+      }
       if (!client) {
         try {
           const response = await fetch(apiUrl("/api/auth/config"), { cache: "no-store" });
