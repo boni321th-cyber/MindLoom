@@ -1065,7 +1065,7 @@ The inspected production `main` snapshot contains all 25 subject engine modules 
 
 The audit branch now adds a non-invasive readiness guard. GlobalCore checks the discoverability of all mapped subject modules and the shared cross-discipline module using import metadata only; it does not import optional scientific packages or instantiate every engine during health checks. Missing modules are reported explicitly and cause `GET /api/health` to return `degraded`. This verifies package-tree presence, not that every engine constructor/capability executes successfully.
 
-The API changes retain the existing guest policy and Supabase authentication/persistence implementation. No API file was copied from another branch; only health status propagation changed. Exact branch and blob evidence is recorded in `docs/PRODUCTION_ENGINE_ROUTING_AUDIT.md`.
+The API changes retain the existing guest policy and Supabase authentication/persistence implementation. The current batch only changes health status propagation; earlier branch changes also add the `NEXT_PUBLIC_SUPABASE_ANON_KEY` environment fallback and preserve distinct Supabase 401/403 responses. No API file was copied from another branch. Exact branch and blob evidence is recorded in `docs/PRODUCTION_ENGINE_ROUTING_AUDIT.md`.
 
 ## Library footprint classification and additions (2026-12-19)
 
