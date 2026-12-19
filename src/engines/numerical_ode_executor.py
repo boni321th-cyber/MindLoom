@@ -89,8 +89,6 @@ def _rhs_expression(source: str) -> sp.Expr:
         raise ValueError("rhs_syntax_not_supported")
 
     expression = build(tree.body)
-    if not expression.has(_T) and not expression.has(_Y):
-        raise ValueError("rhs_must_depend_on_t_or_y")
     return expression
 
 
