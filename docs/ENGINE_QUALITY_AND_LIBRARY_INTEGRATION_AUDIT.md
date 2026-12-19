@@ -981,3 +981,10 @@ The demand-driven subject engine already stores required input fields in every C
 ## Subject capability declaration normalization (2026-12-19)
 
 DemandDrivenSubjectEngine now rejects required_fields declarations that contain leading/trailing whitespace, empty values, non-text values or names longer than 128 characters. Previously, a padded field name could be stored and later used literally during payload lookup, producing an avoidable contract mismatch. This aligns subject capability declaration validation with the exact normalized-field contract used by the shared EngineRegistry. No new tests or capabilities were added.
+
+
+## Physics output-verification domain alignment (2026-12-19)
+
+The independent output validator now mirrors the Physics handlers' supported input domains instead of coercing arbitrary values directly to floats. Projectile verification requires finite numeric inputs, speed and height >= 0, angle within [0, 90], positive gravity, and now verifies the returned gravity value as well as trajectory fields. Kinematics verification requires finite numeric inputs and nonnegative time; it checks that average velocity is null at zero elapsed time and finite/recomputed otherwise. Work-and-energy verification requires finite numeric inputs, nonnegative displacement and speed, and positive mass; it also checks the returned angle and finite recomputed work/kinetic energy. Recomputations that exceed the finite numeric range are blocked.
+
+This closes a direct-validator trust gap: previously, an input/output pair could be classified as independently recomputed without first checking the handler's physical input domain. The checks are deterministic equation/domain checks, not proof that the real-world model assumptions (ideal projectile, constant acceleration, constant force, non-relativistic kinetic energy) hold. No tests or dummy data were added.
