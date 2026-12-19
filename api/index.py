@@ -143,6 +143,22 @@ def _rest_rows(table: str, query: str, token: str, limit: int = 100) -> list[dic
     return rows if isinstance(rows, list) else []
 
 
+@app.get("/api/auth/config")
+async def auth_config() -> dict[str, Any]:
+    """Expose only the public Supabase client configuration to the browser."""
+    try:
+        url, publishable_key = _supabase_config()
+    except HTTPException as exc:
+        if exc.status_code == 503:
+            return {"configured": False}
+        raise
+    return {
+        "configured": True,
+        "url": url,
+        "publishable_key": publishable_key,
+    }
+
+
 @app.get("/api/health/libraries")
 async def library_health(subject: str | None = Query(default=None, max_length=64)) -> dict[str, Any]:
     """Inspect optional dependency discoverability without importing heavy packages."""
