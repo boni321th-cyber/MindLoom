@@ -153,6 +153,13 @@ def _free_tier_quota(token: str, action: str, *, consume: bool = True) -> dict[s
         raise HTTPException(status_code=503, detail="Free Tier usage service returned an invalid response.")
     if consume and not data.get("allowed"):
         reason = data.get("reason") or "usage_limit_reached"
+        reset_field = "daily_resets_at" if reason == "daily_limit_reached" else "monthly_resets_at"
+        retry_after = 3600
+        try:
+            reset_at = datetime.fromisoformat(str(data.get(reset_field)).replace("Z", "+00:00"))
+            retry_after = max(1, int((reset_at - datetime.now(timezone.utc)).total_seconds()))
+        except (TypeError, ValueError):
+            pass
         raise HTTPException(
             status_code=429,
             detail={
@@ -163,6 +170,7 @@ def _free_tier_quota(token: str, action: str, *, consume: bool = True) -> dict[s
                 "plan": "free",
                 "usage": data,
             },
+            headers={"Retry-After": str(retry_after)},
         )
     return data
 
@@ -308,6 +316,9 @@ async def create_lesson(payload: LessonRequest,
                         authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if not payload.question.strip():
         raise HTTPException(status_code=422, detail="প্রশ্নটি খালি রাখা যাবে না।")
+    # Do not spend a quota unit when the AI provider is not configured.
+    if not _ai().client:
+        raise HTTPException(status_code=503, detail="AI lesson provider is not configured.")
     # Invalid supplied credentials never downgrade to guest access.
     if authorization is None:
         user, token = None, None
@@ -402,6 +413,8 @@ async def generate_assessment(payload: AssessmentGenerateRequest,
     client = _ai().client
     if not client:
         raise HTTPException(status_code=503, detail="AI assessment provider is not configured.")
+    if not _service_key():
+        raise HTTPException(status_code=503, detail="Assessment storage is not configured on the API server.")
     usage = await run_in_threadpool(_free_tier_quota, token, "assessments")
     prompt = (
         "Create exactly 5 fair multiple-choice questions based ONLY on the supplied lesson JSON. "
@@ -461,8 +474,6 @@ async def generate_assessment(payload: AssessmentGenerateRequest,
             continue
     if not generated:
         raise HTTPException(status_code=503, detail="এই পাঠ থেকে নির্ভরযোগ্য অনুশীলনী তৈরি করা যায়নি।")
-    if not _service_key():
-        raise HTTPException(status_code=503, detail="Assessment storage is not configured on the API server.")
     rows_to_save = [
         {"student_id": user["id"], "session_id": str(payload.session_id),
          "subject": session["subject"], "topic_key": session["topic_key"],
