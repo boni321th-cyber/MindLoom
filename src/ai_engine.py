@@ -202,7 +202,7 @@ class AIEngine:
     Every step still has exactly one 'say' (1-2 spoken sentences) and one 'draw'.
     """
     def __init__(self):
-        self.api_key = os.getenv("GROQ_API_KEY", "")
+        self.api_key = os.getenv("GROQ_API_KEY", "").strip()
         self.models = [
             "openai/gpt-oss-120b",
             "openai/gpt-oss-20b",
