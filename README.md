@@ -1644,3 +1644,8 @@ Unit conversion is no longer only an echo/metadata check. The output validator n
 ### Kinematics optional-output compatibility (2026-12-19)
 
 The existing public validator contract permits callers to provide only final velocity and displacement for independent kinematics verification. The new domain checks initially treated average velocity as mandatory whenever time was nonzero, causing an existing CI regression. The validator now recomputes average velocity when the engine includes that optional field, and validates its null contract at zero time when present, without requiring older/minimal callers to add it. No tests were added.
+
+
+### Chemistry output verification upgrade (2026-12-19)
+
+Molecule analysis now independently reruns RDKit parsing from the original SMILES and checks canonical SMILES, molecular formula, average molar mass, atom count, bond count and RDKit provenance against the engine result. Cantera equilibrium validation now creates a fresh Solution for the submitted allowlisted mechanism, repeats TP equilibrium from the original temperature, pressure and composition, and compares the resulting temperature, pressure and retained species mole fractions. This upgrades both successful paths from structural/invariant checks to recomputed library results. The second execution uses the same scientific library as the producing adapter, so it is a reproducibility check, not an independent implementation or experimental validation. Chemistry dependencies remain in the optional chemistry worker requirements, not the base API requirements. No tests or dummy chemistry data were added.
