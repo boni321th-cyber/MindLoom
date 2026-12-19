@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import importlib.util
 from threading import RLock
 from typing import Any, Callable
 
@@ -134,11 +135,32 @@ class GlobalCore:
         return {"subject": key, "engine_version": engine.version, **result}
 
     def health(self) -> dict[str, Any]:
+        # Verify the production package tree without importing optional scientific
+        # dependencies or eagerly constructing every subject engine.
+        module_status: dict[str, bool] = {}
+        for subject, module_name in _ENGINE_MODULES.items():
+            module_path = f"src.engines.{module_name}"
+            try:
+                module_status[subject] = importlib.util.find_spec(module_path) is not None
+            except (ImportError, ModuleNotFoundError, ValueError):
+                module_status[subject] = False
+        try:
+            shared_capabilities_present = (
+                importlib.util.find_spec("src.engines.cross_discipline_capabilities") is not None
+            )
+        except (ImportError, ModuleNotFoundError, ValueError):
+            shared_capabilities_present = False
+        missing_subjects = sorted(subject for subject, present in module_status.items()
+                                  if not present)
+        ready = not missing_subjects and shared_capabilities_present
         with self._lock:
             return {
-                "status": "ready",
+                "status": "ready" if ready else "degraded",
                 "architecture": "twenty_five_subject_engines_plus_shared_global_ai_and_tools",
                 "registered_subject_engines": list(self.subjects),
+                "subject_engine_module_status": module_status,
+                "missing_subject_engines": missing_subjects,
+                "shared_cross_discipline_capabilities_present": shared_capabilities_present,
                 "global_ai_subjects": list(self.global_ai_subjects),
                 "shared_global_capabilities": ["safe_arithmetic", "symbolic_math",
                                                "graph_engine", "diagram_lesson",
