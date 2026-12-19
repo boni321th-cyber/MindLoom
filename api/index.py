@@ -501,6 +501,8 @@ async def generate_assessment(payload: AssessmentGenerateRequest,
             if len(valid) == 5:
                 generated = valid
                 break
+        except HTTPException:
+            raise
         except Exception:
             continue
     if not generated:
