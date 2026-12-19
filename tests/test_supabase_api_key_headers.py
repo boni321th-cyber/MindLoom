@@ -78,6 +78,23 @@ class SupabaseApiKeyHeaderTests(unittest.TestCase):
                 ("https://vercel-project.supabase.co", "sb_publishable_vercel"),
             )
 
+    def test_existing_next_supabase_variable_names_configure_api(self):
+        from api.index import _supabase_config
+
+        with patch.dict(
+            os.environ,
+            {
+                "SUPABASE_URL": "https://existing-project.supabase.co",
+                "NEXT_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_existing",
+                "SUPABASE_SECRET_KEY": "sb_secret_backend_only",
+            },
+            clear=True,
+        ):
+            self.assertEqual(
+                _supabase_config(),
+                ("https://existing-project.supabase.co", "sb_publishable_existing"),
+            )
+
     def test_server_only_variables_take_precedence_over_next_public_fallbacks(self):
         from api.index import _supabase_config
 
