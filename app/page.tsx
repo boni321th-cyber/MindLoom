@@ -1,8 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { getSupabase } from "../lib/supabase";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { configureSupabase, getSupabase } from "../lib/supabase";
 
 type LessonStep = { say: string; draw?: { content?: string; expression?: string } };
 type Lesson = {
@@ -30,7 +30,7 @@ function apiUrl(path: string) {
 }
 
 export default function Home() {
-  const sb = getSupabase();
+  const [sb, setSb] = useState<SupabaseClient | null>(() => getSupabase());
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
@@ -72,20 +72,52 @@ export default function Home() {
   }
 
   useEffect(() => {
-    if (!sb) { setReady(true); return; }
     let active = true;
-    sb.auth.getSession().then(({ data }) => {
+    let unsubscribe: (() => void) | undefined;
+
+    async function initializeAuth() {
+      let client = sb;
+      if (!client) {
+        try {
+          const response = await fetch(apiUrl("/api/auth/config"), { cache: "no-store" });
+          const config = await response.json();
+          if (response.ok && config.configured && config.url && config.publishable_key) {
+            client = configureSupabase(config.url, config.publishable_key);
+            if (client && active) {
+              setSb(client);
+              return;
+            }
+          }
+        } catch {
+          // Keep guest lessons available if account configuration is unavailable.
+        }
+      }
+
+      if (!client) {
+        if (active) setReady(true);
+        return;
+      }
+
+      const { data, error: sessionError } = await client.auth.getSession();
       if (!active) return;
+      if (sessionError) setAuthMsg(sessionError.message);
       setSession(data.session);
       if (data.session) load(data.session.access_token).catch((e) => setError(e.message));
       setReady(true);
-    });
-    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      if (next) load(next.access_token).catch((e) => setError(e.message));
-      else setProgress(null);
-    });
-    return () => { active = false; subscription.unsubscribe(); };
+
+      const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => {
+        setSession(next);
+        if (next) load(next.access_token).catch((e) => setError(e.message));
+        else setProgress(null);
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    }
+
+    void initializeAuth();
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, [sb]);
 
   useEffect(() => {
