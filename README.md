@@ -1695,3 +1695,22 @@ The optional `requirements-optional/visualization.txt` worker set now includes P
 Deploy PyVista in an isolated visualization worker with bounded input file size, point/cell counts, memory, render time and output dimensions. For headless Linux rendering, validate the VTK/EGL runtime (including the system EGL/OpenGL libraries) in the actual deployment image. Return a browser-consumable artifact or scene representation; do not expose a server desktop window or accept arbitrary VTK/Python pipeline code from learners. Browser interactivity should be implemented with a supported web renderer such as vtk.js or Three.js, not assumed from a server-side PyVista plot.
 
 Additional candidate libraries and their readiness are tracked in `docs/SCIENTIFIC_LIBRARY_ROADMAP.md`. Candidates are not installed merely because they appear in the roadmap; each needs a concrete engine use case, worker boundary, licence/dependency review and runtime evidence. No tests or fabricated data were added.
+
+### Scientific library weight profiles (2026-12-19)
+
+Visualization dependencies are split into explicit worker profiles:
+
+- `requirements-optional/visualization-light.txt`: Matplotlib, Plotly, Altair, Seaborn, Schemdraw, meshio and trimesh. This avoids the VTK runtime.
+- `requirements-optional/visualization-heavy.txt`: PyVista, which brings the native VTK visualization stack.
+- `requirements-optional/visualization.txt`: aggregate profile including both groups.
+- `requirements-optional/data-analytics.txt`: now also includes optional Dask Array and Zarr for chunked/out-of-core datasets.
+
+The terms lightweight/heavyweight describe deployment footprint, not educational quality. All remain optional worker dependencies; do not install the aggregate visualization or scientific worker sets in the base API. See `docs/SCIENTIFIC_LIBRARY_ROADMAP.md` for the subject-by-subject library tiers, candidates and integration gates.
+
+### Production engine package and routing audit (2026-12-19)
+
+The inspected `main` snapshot (`ae7e574858de61db92c6d32aa2a31455abb678a5`) already contains all 25 subject modules, `GlobalCore`, and `cross_discipline_capabilities.py`. The production `api/index.py` lesson route uses `QuestionRouter` → `TaskPlanner` → `ExecutionOrchestrator`; the orchestrator dispatches subject capabilities through `get_global_core().route()`. The inspected API does not call `get_lesson_engine()`.
+
+Guest requests without an Authorization header remain allowed; a supplied Bearer token is validated with Supabase and invalid supplied credentials do not fall back to guest mode. Authenticated lesson persistence remains on the existing Supabase path. No API replacement or auth/schema change was made.
+
+The audit branch now adds a deployment guard: `GlobalCore.health()` checks discoverability of all 25 mapped engine modules plus the shared cross-discipline module without eagerly importing heavy scientific packages. `GET /api/health` reports `degraded` if any required module is missing. This checks packaged module presence, not complete capability execution. See `docs/PRODUCTION_ENGINE_ROUTING_AUDIT.md` for exact inspected blob SHAs and limitations.
