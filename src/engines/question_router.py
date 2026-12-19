@@ -378,7 +378,7 @@ class QuestionRouter:
                             "interval": ("distribution interval", "central interval"),
                             "differentiate": ("differentiate", "derivative", "differentiate with respect to"),
                             "integrate": ("integrate", "integration", "antiderivative"),
-                            "definite_integral": ("definite integral", "integrate from", "area under the curve"),\n                            "definite_integral": ("definite integral", "integrate from", "area under the curve"),
+                            "definite_integral": ("definite integral", "integrate from", "area under the curve"),
                             "limit": ("limit", "limiting value"),
                             "series": ("taylor series", "series expansion", "maclaurin series"),
                         },
