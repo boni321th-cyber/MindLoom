@@ -151,7 +151,7 @@ def _free_tier_quota(token: str, action: str, *, consume: bool = True) -> dict[s
     )
     if not isinstance(data, dict) or "allowed" not in data:
         raise HTTPException(status_code=503, detail="Free Tier usage service returned an invalid response.")
-    if not data.get("allowed"):
+    if consume and not data.get("allowed"):
         reason = data.get("reason") or "usage_limit_reached"
         raise HTTPException(
             status_code=429,
