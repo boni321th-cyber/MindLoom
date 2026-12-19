@@ -23,7 +23,7 @@ Relevant inspected main-branch files:
 
 The production lesson route explicitly allows requests with no Authorization header as guest requests. If an Authorization header is supplied, it validates the Bearer token with Supabase Auth; invalid supplied credentials do not silently downgrade to guest. Authenticated lesson sessions and activity events are persisted through the existing Supabase REST path.
 
-The audit branch does not replace the API with a copied version. Its API change is limited to health reporting: the existing auth, guest-access, Supabase request, persistence and lesson-route code is retained.
+The audit branch does not replace the API with a copied version. The current batch changes only health reporting. The branch also contains earlier, narrow Supabase compatibility improvements versus the inspected main snapshot: an additional `NEXT_PUBLIC_SUPABASE_ANON_KEY` fallback and distinct HTTP 401 versus 403 error handling. The guest-access policy, Bearer-token validation, Supabase persistence and lesson-route structure remain intact.
 
 ## Additional production-readiness guard added in the audit branch
 
