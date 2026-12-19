@@ -74,10 +74,11 @@ class DemandDrivenSubjectEngine:
             raise ValueError("description must be non-empty text.")
         if not callable(spec.loader):
             raise TypeError("Capability loader must be callable.")
-        if (not isinstance(spec.required_fields, tuple)
-            or any(not isinstance(field, str) or not field.strip()
-                   for field in spec.required_fields)):
-            raise TypeError("required_fields must be a tuple of non-empty text fields.")
+        if not isinstance(spec.required_fields, tuple):
+            raise TypeError("required_fields must be a tuple of normalized text fields.")
+        if any(not isinstance(field, str) or not field or field != field.strip()
+               or len(field) > 128 for field in spec.required_fields):
+            raise ValueError("required_fields must contain normalized non-empty text of at most 128 characters.")
         if len(set(spec.required_fields)) != len(spec.required_fields):
             raise ValueError("required_fields must not contain duplicates.")
         if not isinstance(spec.version, str) or not spec.version.strip():
