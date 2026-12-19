@@ -374,7 +374,7 @@ class QuestionRouter:
                             "ppf": ("quantile", "percent point"),
                             "isf": ("inverse survival",),
                             "stats": ("mean variance skewness", "distribution moments"),
-                            "interval": ("distribution interval", "central interval"),
+                            "interval": ("distribution interval", "central interval"),\n                            "differentiate": ("differentiate", "derivative", "differentiate with respect to"),\n                            "integrate": ("integrate", "integration", "antiderivative"),\n                            "limit": ("limit", "limiting value"),\n                            "series": ("taylor series", "series expansion", "maclaurin series"),
                         },
                         "alternative": {
                             "two-sided": ("two sided", "two-sided", "both directions"),
