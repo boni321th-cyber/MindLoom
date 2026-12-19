@@ -35,11 +35,16 @@ def _symbolic_calculus(payload: dict[str, Any]) -> dict[str, Any]:
     return SymbolicCalculusExecutor().execute(payload)
 
 
+def _numerical_ode(payload: dict[str, Any]) -> dict[str, Any]:
+    from src.engines.numerical_ode_executor import NumericalODEExecutor
+    return NumericalODEExecutor().execute(payload)
+
+
 class MathematicsEngine(SourceGroundedSubjectEngine):
     """One Mathematics engine; no fixed curriculum or topic-specific engines."""
 
     def __init__(self) -> None:
-        super().__init__("mathematics", "Mathematics", version="1.3.0")
+        super().__init__("mathematics", "Mathematics", version="1.4.0")
         self.declare_capability(CapabilitySpec(
             "linear_equation", "Solve and substitute-check a polynomial equation up to degree four",
             lambda: _solve, ("equation",), version="1.1.0"))
@@ -47,6 +52,11 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
             "symbolic_calculus",
             "Perform bounded SymPy differentiation, integration, limits and Taylor-series expansion",
             lambda: _symbolic_calculus, ("operation", "expression"), version="1.0.0"))
+        self.declare_capability(CapabilitySpec(
+            "numerical_ode",
+            "Numerically solve a bounded scalar first-order initial-value differential equation using SciPy",
+            lambda: _numerical_ode, ("rhs", "t_start", "t_end", "initial_value"),
+            version="1.0.0"))
 
 
 def create_engine() -> MathematicsEngine:
