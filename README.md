@@ -1010,3 +1010,22 @@ connectivity or user permissions.
 ## Guest access (no sign-in)
 
 MindLoom allows visitors to generate AI lessons without creating an account or signing in. Guest lessons are processed through the public lesson endpoint and are not associated with a student profile. Student-specific progress, mastery tracking, saved learning history, and authenticated assessment submission remain available only after sign-in. Do not enter personal or sensitive information into guest prompts; guest lesson history is not guaranteed to persist.
+
+## Groq AI connection diagnostics
+
+The public `GET /api/health/ai` endpoint checks whether the server has a
+`GROQ_API_KEY`, whether the Groq client initializes, and whether at least one
+configured model is available to that key. It uses the provider's model-list
+endpoint and does not generate a lesson or expose the key.
+
+Possible statuses include `not_configured`, `client_initialization_failed`,
+`authentication_failed`, `rate_limited`, `provider_unavailable`,
+`no_configured_models_available`, and `connected`. A `connected` result
+confirms credential authentication and model visibility; it does not guarantee
+that every generation request will succeed.
+
+Set `GROQ_API_KEY` only as a server-side environment variable in the API
+hosting project. Never put it in a `NEXT_PUBLIC_*` variable, frontend code,
+README examples, or Git commits. The ordinary `/api/health` endpoint reports
+configuration presence only; use `/api/health/ai` when actual provider
+connectivity needs to be checked.
