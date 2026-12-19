@@ -692,6 +692,6 @@ Return strictly valid JSON matching this schema:
                 {"say": "সংযোগ ঠিক করে আবার চেষ্টা করো।" if bn else "Restore the model connection and try again.", "draw": {"type": "text", "content": ""}},
             ],
             "_model": "fallback",
-            "_reason": "generation_failed",
+            "_reason": "generation_failed" if self.client else "provider_not_configured",
             "_grounded": False,
         }
