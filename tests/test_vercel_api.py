@@ -65,6 +65,46 @@ class VercelApiSmokeTests(unittest.TestCase):
         response = self.client.post("/api/lesson", json={"question": "x" * 6001})
         self.assertEqual(response.status_code, 422)
 
+    def test_guest_lesson_is_allowed_without_auth_and_does_not_save_progress(self):
+        lesson = {"ok": True, "lesson": {"steps": [{"text": "A"}, {"text": "B"}, {"text": "C"}]}}
+        with patch("api.index._create_lesson", return_value=lesson) as generate, \
+             patch("api.index._verified_student") as verify, \
+             patch("api.index._db_request") as database:
+            response = self.client.post("/api/lesson", json={"question": "Explain a simple idea"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), lesson)
+        generate.assert_called_once()
+        verify.assert_not_called()
+        database.assert_not_called()
+
+    def test_supplied_invalid_bearer_token_is_not_downgraded_to_guest(self):
+        from fastapi import HTTPException
+        lesson = {"ok": True}
+        with patch("api.index._verified_student", side_effect=HTTPException(status_code=401, detail="Invalid access token.")) as verify, \
+             patch("api.index._create_lesson", return_value=lesson) as generate:
+            response = self.client.post(
+                "/api/lesson",
+                json={"question": "Explain a simple idea"},
+                headers={"Authorization": "Bearer invalid-token"},
+            )
+        self.assertEqual(response.status_code, 401)
+        generate.assert_not_called()
+        verify.assert_called_once()
+
+    def test_valid_bearer_token_is_verified_before_lesson_generation(self):
+        lesson = {"ok": True}
+        student = {"id": "student-123", "token": "valid-token"}
+        with patch("api.index._verified_student", return_value=student) as verify, \
+             patch("api.index._create_lesson", return_value=lesson) as generate:
+            response = self.client.post(
+                "/api/lesson",
+                json={"question": "Explain a simple idea"},
+                headers={"Authorization": "Bearer valid-token"},
+            )
+        self.assertEqual(response.status_code, 200)
+        verify.assert_called_once()
+        generate.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
