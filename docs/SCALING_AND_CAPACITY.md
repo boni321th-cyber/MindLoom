@@ -21,7 +21,7 @@ distributed job queue. No concurrent-user capacity number is currently certified
 - Set `MINDLOOM_REQUIRE_DISTRIBUTED_LIMITS=true` to fail closed if Redis is absent
   or unavailable. Do this only after provisioning Redis and validating connectivity.
 
-The API lesson generation path uses this gate before the model call. Requests
+Both lesson generation and assessment model calls use this gate before each provider operation. Requests
 rejected by the provider RPM/concurrency gate receive HTTP 429. If required shared
 capacity control is unavailable, generation fails closed with HTTP 503.
 
