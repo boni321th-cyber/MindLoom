@@ -171,6 +171,63 @@ async def health() -> dict[str, Any]:
     }
 
 
+@app.get("/api/health/ai")
+async def ai_provider_health() -> dict[str, Any]:
+    """Verify Groq credentials and model access without generating billable tokens."""
+    ai = _ai()
+    configured_models = list(ai.models)
+    if not str(getattr(ai, "api_key", "") or "").strip():
+        return {
+            "status": "not_configured",
+            "key_present": False,
+            "client_initialized": bool(ai.client),
+            "configured_models": configured_models,
+        }
+    if ai.client is None:
+        return {
+            "status": "client_initialization_failed",
+            "key_present": True,
+            "client_initialized": False,
+            "configured_models": configured_models,
+        }
+
+    try:
+        response = await run_in_threadpool(ai.client.models.list)
+        available = {
+            str(getattr(model, "id", "") or "")
+            for model in getattr(response, "data", [])
+        }
+        available.discard("")
+        matched = [name for name in configured_models if name in available]
+        missing = [name for name in configured_models if name not in available]
+        return {
+            "status": "connected" if matched else "no_configured_models_available",
+            "key_present": True,
+            "client_initialized": True,
+            "configured_models": configured_models,
+            "available_configured_models": matched,
+            "unavailable_configured_models": missing,
+        }
+    except Exception as exc:
+        provider_code = getattr(exc, "status_code", None)
+        if provider_code in (401, 403):
+            status = "authentication_failed"
+        elif provider_code == 429:
+            status = "rate_limited"
+        elif provider_code is not None and provider_code >= 500:
+            status = "provider_unavailable"
+        else:
+            status = "connection_failed"
+        return {
+            "status": status,
+            "key_present": True,
+            "client_initialized": True,
+            "provider_status_code": provider_code,
+            "error_type": type(exc).__name__,
+            "configured_models": configured_models,
+        }
+
+
 def _create_lesson(payload: LessonRequest, token: str | None = None,
                    user: dict[str, Any] | None = None) -> dict[str, Any]:
     ai = _ai()
@@ -209,6 +266,14 @@ def _create_lesson(payload: LessonRequest, token: str | None = None,
         intent=route.get("intent", "explain"),
         engine_context=format_engine_context(execution),
     )
+    if isinstance(lesson, dict) and lesson.get("_reason") in {
+        "generation_failed", "provider_not_configured"
+    }:
+        if not str(getattr(ai, "api_key", "") or "").strip():
+            detail = "Groq API key is not configured on the API server. Check the server-side GROQ_API_KEY setting."
+        else:
+            detail = "Groq is configured but all lesson-generation model attempts failed. Check /api/health/ai for the connection status."
+        raise HTTPException(status_code=503, detail=detail)
     if not isinstance(lesson, dict) or len(lesson.get("steps", [])) < 3:
         return {"ok": False, "stage": "lesson_generation",
                 "error": "এই মুহূর্তে পাঠ তৈরি করা যাচ্ছে না।", "route": route,
