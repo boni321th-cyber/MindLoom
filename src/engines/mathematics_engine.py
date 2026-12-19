@@ -37,7 +37,7 @@ class MathematicsEngine(SourceGroundedSubjectEngine):
         super().__init__("mathematics", "Mathematics", version="1.1.0")
         self.declare_capability(CapabilitySpec(
             "linear_equation", "Solve and substitute-check a polynomial equation up to degree four",
-            lambda: _solve, ("equation",), version="1.1.0"))
+            lambda: _solve, ("equation",), version="1.1.0"))\n        self.declare_capability(CapabilitySpec(\n            "symbolic_calculus",\n            "Perform bounded SymPy differentiation, integration, limits and Taylor-series expansion",\n            lambda: _symbolic_calculus, ("operation", "expression"), version="1.0.0"))
 
 
 def create_engine() -> MathematicsEngine:
