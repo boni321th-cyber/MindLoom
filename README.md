@@ -1639,3 +1639,8 @@ Existing CI exposed an error-classification regression in the required_fields ha
 ### Physics Pint conversion independent recomputation (2026-12-19)
 
 Unit conversion is no longer only an echo/metadata check. The output validator now creates a fresh Pint UnitRegistry and recomputes the conversion directly from the original numeric value, source unit and target unit. It compares the converted magnitude, canonical target-unit string, dimensionality and Pint version with the engine response; malformed/incompatible units and mismatches are blocked. This is an independent execution of the conversion from the original inputs, but it uses the same Pint library as the producing engine, so it is not an independent scientific implementation or cross-library proof. Successful conversions can now receive ready_with_checks when all checks pass. No tests were added.
+
+
+### Kinematics optional-output compatibility (2026-12-19)
+
+The existing public validator contract permits callers to provide only final velocity and displacement for independent kinematics verification. The new domain checks initially treated average velocity as mandatory whenever time was nonzero, causing an existing CI regression. The validator now recomputes average velocity when the engine includes that optional field, and validates its null contract at zero time when present, without requiring older/minimal callers to add it. No tests were added.
