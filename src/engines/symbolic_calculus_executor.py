@@ -95,7 +95,7 @@ class SymbolicCalculusExecutor:
         operation = payload.get("operation")
         source = payload.get("expression")
         variable = payload.get("variable", "x")
-        if operation not in {"differentiate", "integrate", "limit", "series"}:
+        if not isinstance(operation, str) or operation not in {"differentiate", "integrate", "limit", "series"}:
             return {"ok": False, "error": "unsupported_calculus_operation"}
         if not isinstance(source, str) or not isinstance(variable, str) or variable != "x":
             return {"ok": False, "error": "expression_and_supported_variable_x_required"}
@@ -106,7 +106,7 @@ class SymbolicCalculusExecutor:
         if isinstance(point, bool) or not isinstance(point, (int, float)) or not math.isfinite(float(point)) or abs(float(point)) > 10**6:
             return {"ok": False, "error": "point_must_be_a_finite_bounded_number"}
         direction = payload.get("direction", "+-")
-        if direction not in {"+-", "+", "-"}:
+        if not isinstance(direction, str) or direction not in {"+-", "+", "-"}:
             return {"ok": False, "error": "invalid_limit_direction"}
         try:
             expression = _expression(source)
