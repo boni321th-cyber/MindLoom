@@ -74,7 +74,11 @@ installed during API startup.
 
 
 
-### Free Tier product limits
+### Scaling and Capacity Controls
+
+See [docs/SCALING_AND_CAPACITY.md](docs/SCALING_AND_CAPACITY.md) for the Redis-backed shared provider admission gate, deployment requirements, and the staged capacity-validation protocol. The gate reports process-local fallback explicitly until Redis is configured; no concurrent-user capacity is claimed without load-test evidence.
+
+## Free Tier product limits
 
 MindLoom's initial product plan is a real $0 Free tier: all 25 subject engines,
 browser-native voice and visuals remain available. Authenticated accounts get
