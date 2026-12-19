@@ -5,7 +5,8 @@ import re
 _ENGINE_CONTRACTS = {
     "mathematics": {"domain_query": ({"query"}, set()), "linear_equation": ({"equation"}, set()),
                     "symbolic_calculus": ({"operation", "expression"}, {"variable", "point", "order", "direction", "lower_bound", "upper_bound"}),
-                    "numerical_ode": ({"rhs", "t_start", "t_end", "initial_value"}, {"method", "sample_points"})},
+                    "numerical_ode": ({"rhs", "t_start", "t_end", "initial_value"}, {"method", "sample_points"}),
+                    "linear_algebra": ({"operation", "matrix"}, {"rhs"})},
     "physics": {
         "domain_query": ({"query"}, set()),
         "projectile_motion": ({"speed_m_s", "angle_deg"}, {"gravity_m_s2", "initial_height_m"}),
