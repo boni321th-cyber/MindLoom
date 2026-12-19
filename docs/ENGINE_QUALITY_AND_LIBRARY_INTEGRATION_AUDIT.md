@@ -1058,3 +1058,17 @@ The optional visualization worker manifest now declares PyVista and meshio. PyVi
 PyVista deployment requires a real headless-rendering check in the target Linux image. The current installation documentation describes EGL off-screen rendering with VTK 9.5+ when the EGL runtime is installed; this must be validated against the actual Render image, not assumed. Browser interactivity needs a client renderer or a separately validated remote-rendering design. Uploaded geometry must be processed in a bounded worker with strict file, mesh, memory, time and output limits.
 
 The roadmap evaluates Open3D, trimesh, vedo, Gmsh, FEniCSx, xarray/Dask, scikit-image, napari, MNE-Python, GemPy, vtk.js/Three.js and trame. These remain candidates, not installed or integrated capabilities. Selection is based on concrete engine gaps, deployment feasibility and scientific validation rather than package count. No tests or fabricated data were added.
+
+## Production package parity and runtime readiness (2026-12-19)
+
+The inspected production `main` snapshot contains all 25 subject engine modules mapped by `src/engines/global_core.py`, plus `cross_discipline_capabilities.py`. Its `api/index.py` lesson route uses QuestionRouter, TaskPlanner and ExecutionOrchestrator; the orchestrator routes subject capabilities through GlobalCore. The reported `get_lesson_engine()` call was not present in the inspected API file. This is a repository snapshot audit, not proof of the currently deployed Vercel/Render commit.
+
+The audit branch now adds a non-invasive readiness guard. GlobalCore checks the discoverability of all mapped subject modules and the shared cross-discipline module using import metadata only; it does not import optional scientific packages or instantiate every engine during health checks. Missing modules are reported explicitly and cause `GET /api/health` to return `degraded`. This verifies package-tree presence, not that every engine constructor/capability executes successfully.
+
+The API changes retain the existing guest policy and Supabase authentication/persistence implementation. No API file was copied from another branch; only health status propagation changed. Exact branch and blob evidence is recorded in `docs/PRODUCTION_ENGINE_ROUTING_AUDIT.md`.
+
+## Library footprint classification and additions (2026-12-19)
+
+The visualization dependency group is now separated into `visualization-light.txt` (Matplotlib, Plotly, Altair, Seaborn, Schemdraw, meshio and trimesh) and `visualization-heavy.txt` (PyVista/VTK). The existing aggregate `visualization.txt` includes both profiles for workers that explicitly need the full stack. The optional data-analytics worker now includes Dask Array and Zarr for chunked/out-of-core scientific arrays.
+
+Lightweight/moderate versus heavyweight classification is documented in `docs/SCIENTIFIC_LIBRARY_ROADMAP.md`. It is based on native runtime footprint and deployment complexity, not importance. Open3D, FEniCSx/PETSc, Gmsh, vedo, napari, MNE-Python, GemPy and trame remain candidates where they require further use-case and deployment review. They were not installed speculatively. No tests, dummy engines or fabricated datasets were added.
