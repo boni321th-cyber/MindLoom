@@ -57,3 +57,70 @@ Global AI path.
 This change is on the audit PR branch. It is not live until the branch is
 reviewed/merged and Render deploys the corresponding commit. Live OpenAPI and
 lesson POST checks must be repeated against the exact Render deployment SHA.
+
+
+## Live verification procedure (PowerShell)
+
+Do not use `/api/health = ok` as proof that lesson generation works. Run the
+checks below against the exact Render service URL after its deployment SHA is
+confirmed. These commands do not send an Authorization header, so the POST is a
+Guest Mode integration check.
+
+```powershell
+$base = "https://YOUR-RENDER-SERVICE.onrender.com"
+
+# 1. Confirm the live OpenAPI subject contract.
+$openapi = Invoke-RestMethod "$base/openapi.json"
+$pattern = $openapi.components.schemas.LessonRequest.properties.subject.pattern
+$subjects = ($pattern -replace '^\^\(', '' -replace '\)\$$', '') -split '\|'
+"OpenAPI accepted values: $($subjects.Count)"
+$subjects
+if ($subjects.Count -ne 27) { throw "Expected 25 dedicated subjects plus general and science." }
+
+# 2. Confirm architecture health reports all 25 subject modules.
+$health = Invoke-RestMethod "$base/api/health"
+$health.status
+$health.engine_architecture.architecture
+"Registered dedicated engines: $($health.engine_architecture.registered_subject_engines.Count)"
+"Missing engines: $($health.engine_architecture.missing_subject_engines -join ', ')"
+if ($health.engine_architecture.status -ne "ready") { throw "Engine architecture is not ready." }
+if ($health.engine_architecture.registered_subject_engines.Count -ne 25) { throw "Expected 25 registered engines." }
+if ($health.engine_architecture.missing_subject_engines.Count -ne 0) { throw "One or more engine modules are missing." }
+
+# 3. Guest Mode live lesson POST. No Authorization header is sent.
+$body = @{
+    question = "Explain what a derivative means in calculus, step by step, with an intuitive example."
+    subject  = "mathematics"
+    level    = "beginner"
+} | ConvertTo-Json
+$lesson = Invoke-RestMethod -Method Post -Uri "$base/api/lesson" -ContentType "application/json" -Body $body -TimeoutSec 180
+if (-not $lesson.ok) { throw "Guest lesson generation failed: $($lesson | ConvertTo-Json -Depth 12)" }
+if ($lesson.lesson.steps.Count -lt 3) { throw "Lesson response has fewer than three steps." }
+$lesson.route.subject
+$lesson.engine_architecture
+$lesson.engine_execution.status
+$lesson.engine_execution.executions | ConvertTo-Json -Depth 12
+$subjectExecution = @($lesson.engine_execution.executions | Where-Object { $_.subject -eq "mathematics" })
+if ($subjectExecution.Count -lt 1) { throw "Lesson succeeded but the Mathematics subject engine was not invoked." }
+if (-not ($subjectExecution | Where-Object { $_.ok -eq $true })) { throw "Mathematics engine execution did not succeed." }
+"PASS: guest lesson generated and Mathematics engine execution is present."
+```
+
+Interpretation:
+- OpenAPI must report 27 accepted values: 25 dedicated subject names plus
+  `general` and `science`.
+- `/api/health` must report 25 registered engines, no missing modules and
+  `engine_architecture.status = ready`.
+- A successful lesson response alone is insufficient. The response's
+  `engine_execution.executions` must contain a successful entry whose
+  `subject` is the selected dedicated subject.
+- If OpenAPI still reports 13 values, Render is not serving the commit that
+  contains the 25-subject API schema. If OpenAPI is correct but the lesson
+  response lacks a matching subject execution, capture the response JSON and
+  Render logs; do not treat the AI-generated lesson as proof of engine routing.
+- Repeat the POST with another subject only after the Mathematics check passes.
+  Use no Authorization header for Guest Mode. Separately test authenticated
+  requests with a valid token and invalid-token rejection; never use an invalid
+  token to test guest fallback.
+- Record the Render deployment's resolved commit SHA alongside these results.
+  GitHub CI passing does not establish which commit Render is serving.
